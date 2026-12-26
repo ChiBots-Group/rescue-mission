@@ -35,8 +35,7 @@ Automated checks exercise registry failures, collision queries, camera rays,
 command limits, fixed-tick reproducibility, full delivery on both missions and
 initialization and mission switching in a browser API test harness. The user reported a macOS Firefox 162.0.2 (aarch64) direct-file pass
 when opening from both the link and Finder. Both missions worked, including
-keyboard controls, minimap, target recovery and the delivery zone. A static
-HTTPS smoke test remains open for the foundation artifact.
+keyboard controls, minimap, target recovery and the delivery zone. The user also confirmed the [Stage 2 GitHub Pages HTTPS preview](https://chibots-group.github.io/rescue-mission/preview/stage-2/) passed in Firefox and Chrome 159.0.8154.113 (Official Build, arm64).
 
 The header links to the ChiBots website and the project repository in separate
 tabs so players can keep the game open.
