@@ -1,0 +1,141 @@
+[
+  {
+    "formatVersion": 1,
+    "kind": "asset",
+    "id": "core/person",
+    "source": "procedural",
+    "colors": [
+      "#e7a82b",
+      "#f5d8a4",
+      "#fff0ac"
+    ]
+  },
+  {
+    "formatVersion": 1,
+    "kind": "asset",
+    "id": "core/marker",
+    "source": "procedural",
+    "colors": [
+      "#559fe7",
+      "#cceeff",
+      "#f4faff"
+    ]
+  },
+  {
+    "formatVersion": 1,
+    "kind": "target",
+    "id": "core/victim",
+    "assetRef": "core/person",
+    "reach": 1.15,
+    "facing": 0.55
+  },
+  {
+    "formatVersion": 1,
+    "kind": "target",
+    "id": "core/marker-target",
+    "assetRef": "core/marker",
+    "reach": 0.8,
+    "facing": 0.55
+  },
+  {
+    "formatVersion": 1,
+    "kind": "robot",
+    "id": "core/prototype-rover",
+    "radius": 0.19,
+    "speed": 1.8,
+    "turnSpeed": 2.25
+  },
+  {
+    "formatVersion": 1,
+    "kind": "world",
+    "id": "prototype/world",
+    "tiles": [
+      "1111111111111",
+      "1000001000001",
+      "1000001000001",
+      "1000000000001",
+      "1110111110111",
+      "1000001000001",
+      "1000001000001",
+      "1000000000001",
+      "1011111111101",
+      "1000000000001",
+      "1000000000001",
+      "1111111111111"
+    ],
+    "home": {
+      "x": 2.5,
+      "y": 10.2
+    },
+    "spawn": {
+      "x": 2.5,
+      "y": 10.2,
+      "heading": -1.5707963267948966
+    },
+    "target": {
+      "x": 10.5,
+      "y": 1.7,
+      "definitionRef": "core/victim"
+    }
+  },
+  {
+    "formatVersion": 1,
+    "kind": "mission",
+    "id": "prototype/rescue",
+    "title": "Prototype 0.1 compatibility mission",
+    "worldRef": "prototype/world",
+    "robotRef": "core/prototype-rover",
+    "deliveryRadius": 0.85
+  },
+  {
+    "formatVersion": 1,
+    "kind": "world",
+    "id": "training/world",
+    "tiles": [
+      "1111111",
+      "1000001",
+      "1000001",
+      "1000001",
+      "1111111"
+    ],
+    "home": {
+      "x": 1.5,
+      "y": 2.5
+    },
+    "spawn": {
+      "x": 1.5,
+      "y": 2.5,
+      "heading": 0
+    },
+    "target": {
+      "x": 4.5,
+      "y": 2.5,
+      "definitionRef": "core/marker-target"
+    }
+  },
+  {
+    "formatVersion": 1,
+    "kind": "mission",
+    "id": "training/recovery",
+    "title": "Training Room",
+    "worldRef": "training/world",
+    "robotRef": "core/prototype-rover",
+    "deliveryRadius": 0.7
+  },
+  {
+    "formatVersion": 1,
+    "kind": "manifest",
+    "id": "core/foundation",
+    "packageVersion": "0.2.0",
+    "entryMissionRefs": [
+      "prototype/rescue",
+      "training/recovery"
+    ]
+  },
+  {
+    "formatVersion": 1,
+    "kind": "draft",
+    "id": "training/example-draft",
+    "missionRef": "training/recovery"
+  }
+]

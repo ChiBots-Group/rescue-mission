@@ -1,0 +1,383 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Stage 2 foundation records",
+  "type": "array",
+  "items": {
+    "oneOf": [
+      {
+        "$ref": "#/$defs/world"
+      },
+      {
+        "$ref": "#/$defs/mission"
+      },
+      {
+        "$ref": "#/$defs/robot"
+      },
+      {
+        "$ref": "#/$defs/target"
+      },
+      {
+        "$ref": "#/$defs/asset"
+      },
+      {
+        "$ref": "#/$defs/manifest"
+      },
+      {
+        "$ref": "#/$defs/draft"
+      }
+    ]
+  },
+  "$defs": {
+    "world": {
+      "type": "object",
+      "properties": {
+        "tiles": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "pattern": "^[01]+$"
+          }
+        },
+        "home": {
+          "type": "object",
+          "properties": {
+            "x": {
+              "type": "number"
+            },
+            "y": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "x",
+            "y"
+          ]
+        },
+        "spawn": {
+          "type": "object",
+          "properties": {
+            "x": {
+              "type": "number"
+            },
+            "y": {
+              "type": "number"
+            },
+            "heading": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "x",
+            "y",
+            "heading"
+          ]
+        },
+        "target": {
+          "type": "object",
+          "properties": {
+            "x": {
+              "type": "number"
+            },
+            "y": {
+              "type": "number"
+            },
+            "definitionRef": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9.-]*(/[a-z0-9][a-z0-9.-]*)*$"
+            }
+          },
+          "required": [
+            "x",
+            "y",
+            "definitionRef"
+          ]
+        },
+        "obstacles": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "x": {
+                    "type": "number"
+                  },
+                  "y": {
+                    "type": "number"
+                  },
+                  "shape": {
+                    "const": "circle"
+                  },
+                  "radius": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  }
+                },
+                "required": [
+                  "x",
+                  "y",
+                  "shape",
+                  "radius"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "x": {
+                    "type": "number"
+                  },
+                  "y": {
+                    "type": "number"
+                  },
+                  "shape": {
+                    "const": "box"
+                  },
+                  "width": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  },
+                  "height": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  }
+                },
+                "required": [
+                  "x",
+                  "y",
+                  "shape",
+                  "width",
+                  "height"
+                ]
+              }
+            ]
+          }
+        },
+        "formatVersion": {
+          "const": 1
+        },
+        "kind": {
+          "const": "world"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9.-]*(/[a-z0-9][a-z0-9.-]*)*$"
+        }
+      },
+      "required": [
+        "tiles",
+        "home",
+        "spawn",
+        "target",
+        "formatVersion",
+        "kind",
+        "id"
+      ]
+    },
+    "mission": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "worldRef": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9.-]*(/[a-z0-9][a-z0-9.-]*)*$"
+        },
+        "robotRef": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9.-]*(/[a-z0-9][a-z0-9.-]*)*$"
+        },
+        "deliveryRadius": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "formatVersion": {
+          "const": 1
+        },
+        "kind": {
+          "const": "mission"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9.-]*(/[a-z0-9][a-z0-9.-]*)*$"
+        }
+      },
+      "required": [
+        "title",
+        "worldRef",
+        "robotRef",
+        "deliveryRadius",
+        "formatVersion",
+        "kind",
+        "id"
+      ]
+    },
+    "robot": {
+      "type": "object",
+      "properties": {
+        "radius": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "speed": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "turnSpeed": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "formatVersion": {
+          "const": 1
+        },
+        "kind": {
+          "const": "robot"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9.-]*(/[a-z0-9][a-z0-9.-]*)*$"
+        }
+      },
+      "required": [
+        "radius",
+        "speed",
+        "turnSpeed",
+        "formatVersion",
+        "kind",
+        "id"
+      ]
+    },
+    "target": {
+      "type": "object",
+      "properties": {
+        "assetRef": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9.-]*(/[a-z0-9][a-z0-9.-]*)*$"
+        },
+        "reach": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "facing": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 3.141592653589793
+        },
+        "formatVersion": {
+          "const": 1
+        },
+        "kind": {
+          "const": "target"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9.-]*(/[a-z0-9][a-z0-9.-]*)*$"
+        }
+      },
+      "required": [
+        "assetRef",
+        "reach",
+        "facing",
+        "formatVersion",
+        "kind",
+        "id"
+      ]
+    },
+    "asset": {
+      "type": "object",
+      "properties": {
+        "source": {
+          "const": "procedural"
+        },
+        "colors": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$"
+          }
+        },
+        "formatVersion": {
+          "const": 1
+        },
+        "kind": {
+          "const": "asset"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9.-]*(/[a-z0-9][a-z0-9.-]*)*$"
+        }
+      },
+      "required": [
+        "source",
+        "colors",
+        "formatVersion",
+        "kind",
+        "id"
+      ]
+    },
+    "manifest": {
+      "type": "object",
+      "properties": {
+        "packageVersion": {
+          "type": "string",
+          "pattern": "^\\d+\\.\\d+\\.\\d+$"
+        },
+        "entryMissionRefs": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9.-]*(/[a-z0-9][a-z0-9.-]*)*$"
+          }
+        },
+        "formatVersion": {
+          "const": 1
+        },
+        "kind": {
+          "const": "manifest"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9.-]*(/[a-z0-9][a-z0-9.-]*)*$"
+        }
+      },
+      "required": [
+        "packageVersion",
+        "entryMissionRefs",
+        "formatVersion",
+        "kind",
+        "id"
+      ]
+    },
+    "draft": {
+      "type": "object",
+      "properties": {
+        "missionRef": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9.-]*(/[a-z0-9][a-z0-9.-]*)*$"
+        },
+        "formatVersion": {
+          "const": 1
+        },
+        "kind": {
+          "const": "draft"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9.-]*(/[a-z0-9][a-z0-9.-]*)*$"
+        }
+      },
+      "required": [
+        "missionRef",
+        "formatVersion",
+        "kind",
+        "id"
+      ]
+    }
+  }
+}
