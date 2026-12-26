@@ -1,2 +1,280 @@
-# rescue-mission
-Browser-based recreation of the classic ChiBots Robot Search &amp; Rescue attraction, with community-created levels and robots.
+# ChiBots: Rescue Mission
+
+**A classic robotics challenge, reimagined as a browser game — and a platform for building your own robot rescue adventures.**
+
+*An open community project from [ChiBots — Chicago Area Robotics Group](https://chicagobots.org/).*
+
+[**Play the Prototype**](https://chibots-group.github.io/rescue-mission/) · [**Share an Idea or Report a Bug**](https://github.com/ChiBots-Group/rescue-mission/issues) · [**Contribute**](CONTRIBUTING.md)
+
+## What Is ChiBots: Rescue Mission?
+
+Years ago, members of ChiBots built and operated a physical attraction called **Robot Search & Rescue**.
+
+Participants remotely controlled a robot through a miniature, two-story building. Their challenge was to navigate the environment, locate a rescue target, retrieve it, and return safely. The attraction combined robotics, remote operation, problem-solving, and a little friendly competition.
+
+We're bringing that experience back in two ways:
+
+1. **Recreating the original attraction as a video game**, preserving its history and giving a new generation of robotics enthusiasts an opportunity to experience it.
+2. **Building a reusable game platform** where anyone can create new environments, missions, robots, and challenges — without needing to write software.
+
+The historical recreation is our starting point, not our limit.
+
+Our goal is a project that can grow with the creativity of the ChiBots community.
+
+## Play the Game
+
+### [Launch Rescue Mission v0.1](https://chibots-group.github.io/rescue-mission/)
+
+The first playable prototype is available now.
+
+Your mission is simple: drive a robot through a building, find the yellow rescue target, pick it up with your gripper, and return to the green rescue zone.
+
+**Current features:**
+
+- First-person, robot-camera-style 2.5D view
+- Navigable building with walls and corridors
+- Robot driving and collision detection
+- Rescue target detection and pickup
+- Gripper visualization
+- Optional minimap
+- Mission timer and completion screen
+- Keyboard, touch, and gamepad controls
+
+### Controls
+
+| Action | Keyboard |
+|---|---|
+| Drive forward | W or ↑ |
+| Reverse | S or ↓ |
+| Turn left | A or ← |
+| Turn right | D or → |
+| Recover target | E |
+| Toggle minimap | M |
+| Restart mission | R |
+
+Touch controls are available on supported devices. A physical gamepad can also be used for driving and recovery.
+
+**This is an early prototype.** It currently contains a single floor, one rescue target, and simplified graphics. It is not yet a complete recreation of the historical attraction.
+
+### Play Offline
+
+The current game is self-contained. You can download `index.html` from the repository and open it directly in a browser without a server or internet connection.
+
+## The Original Robot Search & Rescue
+
+The original attraction was a real-world robotics challenge built by ChiBots members.
+
+It featured a two-level environment, an elevator, and a robot that participants operated remotely to perform a rescue.
+
+We're studying surviving footage and gathering members' recollections to reconstruct the experience.
+
+**Watch the original attraction:**
+
+[Robot Search & Rescue — Historical Video](https://youtu.be/WV8xLb2jJJ0)
+
+The video provides an important starting point, but not every detail is known. Our reconstruction will distinguish between:
+
+- **Observed history:** Features and behavior supported by video, photographs, or other evidence.
+- **Informed estimates:** Reasonable interpretations of incomplete evidence.
+- **Gameplay additions:** New elements introduced to make the game understandable, accessible, or enjoyable.
+
+We welcome help from anyone who remembers the original attraction, operated it, helped build it, or has photographs, drawings, documentation, or stories to share.
+
+See our [Historical Video Reconstruction Plan](docs/history/VIDEO_RECONSTRUCTION_PLAN.md).
+
+## Where We're Going: Version 0.2
+
+Version 0.2 is our first major development milestone.
+
+Rather than building a single fixed game, we're developing the foundation of a **robot rescue game creation platform**.
+
+Our target is a playable prototype that also lets nonprogrammers begin creating and sharing their own content.
+
+### Planned v0.2 Capabilities
+
+**A richer rescue experience**
+
+- Multiple floors and elevator travel
+- Configurable rescue targets and objectives
+- Robot definitions and configurable capabilities
+- A first-pass recreation of the original Robot Search & Rescue attraction
+
+**A visual mission editor**
+
+- Draw and edit building layouts
+- Add walls, obstacles, doors, and elevators
+- Place robots, rescue targets, and rescue zones
+- Configure mission objectives
+- Test a mission directly from the editor
+
+**Artwork and customization**
+
+- A generic starter library of robot, building, and rescue graphics
+- A second collection inspired by the original attraction
+- Import custom PNG and WebP artwork
+- Assign artwork to objects and environments
+
+**Sharing and portability**
+
+- Save and reopen work
+- Export missions with their required artwork
+- Import packages created by other members
+- Play and edit without requiring an online account or backend service
+
+These are **development goals, not features already available in v0.1**. The v0.2 design and implementation are evolving, and individual features will be marked complete as they are delivered and tested.
+
+See the [Architecture and Content Specification](docs/architecture/RESCUE_MISSION_SPEC.md) for technical details.
+
+## Help Build the World
+
+**You don't need to be a programmer to participate.**
+
+In fact, one of our main goals is to make it possible for members to contribute without writing any code.
+
+There are many ways to help:
+
+| Your interest | How you can contribute |
+|---|---|
+| Playing games | Test prototypes and report problems |
+| Robotics | Suggest robot designs, sensors, and challenges |
+| Game design | Invent missions, obstacles, and objectives |
+| Art and graphics | Create textures, sprites, and robot artwork |
+| History | Share memories or records of the original attraction |
+| Level design | Build and share environments when the editor becomes available |
+| Software development | Help with the engine, tools, tests, and documentation |
+
+We're interested in what the community wants to create. New missions don't have to recreate the historical attraction. They could involve warehouse navigation, maze solving, object collection, disaster response, or entirely original robotics challenges.
+
+Development is being organized so the project can move forward even with a small implementation team. Community participation is an opportunity to shape the result, not a requirement for progress.
+
+### Have an Idea?
+
+[Open a GitHub Issue](https://github.com/ChiBots-Group/rescue-mission/issues) and tell us about it.
+
+Ideas, suggestions, bug reports, and historical recollections are welcome. A separate submission route for members who don't use GitHub is planned but has not yet been configured.
+
+For artwork and other contributions, please review [CONTRIBUTING.md](CONTRIBUTING.md) before submitting.
+
+## Development Status
+
+| Milestone | Status |
+|---|---|
+| v0.1 — First playable rescue game | Complete |
+| Stage 1 — Baseline preservation and offline artwork experiments | Complete |
+| Stage 2 — Data-driven game foundation | In development |
+| v0.2 — Community creation prototype | Planned / in development |
+| Historical reconstruction and artwork | Research and development |
+
+### Stage 1: Preserving What Works
+
+Before expanding the game, we preserved the original v0.1 prototype as an immutable regression fixture and introduced automated tests.
+
+The baseline covers driving, turning, collision behavior, target recovery, mission completion, and reset behavior.
+
+We also tested the browser capabilities needed for offline artwork exchange, including PNG/WebP image decoding, canvas rendering, and ZIP download/import.
+
+These experiments support the portability design but are not yet the production mission-package implementation.
+
+See [Stage 1 Baseline and Portability](docs/architecture/STAGE_1_BASELINE_AND_PORTABILITY.md).
+
+## For Developers
+
+The project is designed around a few important principles:
+
+- **Offline-first:** Normal gameplay and editing should work without a server or internet connection.
+- **Static hosting:** Releases should also work on GitHub Pages or similar static hosting.
+- **Data-driven content:** Missions, levels, robots, and assets should be defined as portable data rather than hardcoded game logic.
+- **Separation of concerns:** Simulation, rendering, controls, editing, and content validation should remain independent.
+- **Safe content import:** Community packages must be validated and must not execute arbitrary code.
+- **Historical preservation:** The original prototype and documented evidence should remain available as the platform evolves.
+
+### Repository Structure
+
+```text
+index.html                  Current playable game
+tests/fixtures/             Preserved v0.1 baseline and test data
+tests/unit/                 Automated regression tests
+tests/portable/             Offline artwork portability experiment
+docs/architecture/          Platform specification and design
+docs/history/               Historical reconstruction research
+docs/policies/              Content and licensing policies
+CONTRIBUTING.md             Contribution guidelines
+CODE_OF_CONDUCT.md          Community conduct guidelines
+```
+
+The source structure will evolve as Stage 2 introduces the data-driven engine.
+
+### Running the Tests
+
+Node.js 22 or later is required for the existing automated tests.
+
+From the repository root:
+
+```bash
+node --test tests/unit/*.test.*
+```
+
+No package installation is required for these baseline tests.
+
+To generate the offline artwork experiment:
+
+```bash
+python3 tests/portable/make-probe.py
+```
+
+Then open `tests/portable/probe.html` directly in a browser.
+
+The portability probe is a technical experiment, not the production asset importer.
+
+### Architecture
+
+The planned architecture separates the application into:
+
+```text
+        Game / Editor / Library
+                  |
+         Validated Content
+                  |
+           Simulation Core
+                  |
+        Rendering and HUD
+                  |
+        Browser / Controls
+```
+
+This allows the same engine to run the historical recreation and community-authored missions.
+
+Future integrations with AI agents, robotics interfaces, or external tools may be explored, but they must not become dependencies for ordinary offline play.
+
+## Licensing and Content Rights
+
+The project proposes a mixed licensing approach:
+
+- **Software:** MIT License for original project code, subject to final rights and dependency review.
+- **Original project artwork:** Creative Commons Attribution 4.0 (CC BY 4.0), where ChiBots has the necessary rights.
+- **Generic reusable artwork:** CC0 may be used where appropriate.
+- **Historical footage, photographs, logos, and third-party content:** Subject to their own ownership and permissions.
+
+The formal licensing review is not yet complete. Do not assume that all repository content, historical media, or future contributions are covered by a single license.
+
+See [Licensing and Asset Policy](docs/policies/LICENSING_AND_ASSETS.md).
+
+## About ChiBots
+
+[ChiBots — Chicago Area Robotics Group](https://chicagobots.org/) brings together people interested in robots, electronics, programming, engineering, and hands-on experimentation.
+
+Our members explore robotics through personal projects, demonstrations, discussions, and collaborative activities.
+
+You don't need to be a professional engineer or an experienced programmer to join the conversation. Curiosity and an interest in robots are enough.
+
+**Learn more:** [chicagobots.org](https://chicagobots.org/)
+
+## Join the Mission
+
+We're rebuilding a piece of ChiBots history while creating something new.
+
+Whether you want to drive a rescue robot, design an impossible maze, build a virtual robot, contribute artwork, or help preserve the original attraction's story, there's a place for your ideas.
+
+**[Play the Prototype](https://chibots-group.github.io/rescue-mission/) · [Explore the Repository](https://github.com/ChiBots-Group/rescue-mission) · [Get Involved](CONTRIBUTING.md)**
+
+*Built by ChiBots, inspired by Robot Search & Rescue, and designed for whatever our community dreams up next.*
