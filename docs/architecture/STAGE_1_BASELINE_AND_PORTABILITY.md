@@ -64,5 +64,7 @@ generated for this test. The proposed manifest cases in
   Chrome or Edge run, fresh-session ZIP import, and console and network
   checks. The specific Chromium browser and browser versions were not
   supplied. These are user-run results.
-- Manual v0.1 control and visual smoke results were not separately recorded.
+- The user reported that v0.1 gameplay worked as expected from the existing
+  root index.html published on GitHub Pages. Individual input-device and
+  visual checks were not separately itemized.
 - The video evidence ledger and media rights review remain open parallel tasks.
