@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>ChiBots offline artwork experiment</title>
+<h1>Offline artwork experiment</h1>
+<p>Open this generated file directly. Select a PNG or WebP, download the artwork ZIP, and open that ZIP again.</p>
+<p><label>Artwork <input id="artwork" type="file" accept="image/png,image/webp"></label></p>
+<p><button id="download" disabled>Download artwork ZIP</button></p>
+<p><label>Artwork ZIP <input id="archive" type="file" accept=".zip"></label></p>
+<canvas id="preview" aria-label="Decoded artwork preview"></canvas>
+<pre id="result" role="status" aria-live="polite"></pre>
+<script>
+/* ZIP SOURCE */
+const samples = [
+  { type: 'image/png', base64: '__PNG__' },
+  { type: 'image/webp', base64: '__WEBP__' }
+];
+/* PROBE SOURCE */
+</script>
+</html>
