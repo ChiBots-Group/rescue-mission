@@ -1,0 +1,386 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>ChiBots | Rescue Mission Foundation</title><style>
+*{box-sizing:border-box}body{margin:0;background:#101719;color:#e8eeeb;font:15px system-ui,sans-serif;max-width:1100px;padding:16px;margin:auto}header{display:flex;justify-content:space-between;align-items:center;gap:12px}h1{font-size:clamp(20px,4vw,32px);margin:0}small,.muted{color:#a9bdb9}button{font:inherit;font-weight:650;color:#e8eeeb;background:#263b40;border:1px solid #4a6267;border-radius:8px;padding:12px;touch-action:none;cursor:pointer}button:active{background:#548075}button:focus-visible{outline:3px solid #ffcd70}#view{position:relative;margin:14px 0 8px;background:#080e11;border:1px solid #40585c;border-radius:10px;overflow:hidden}canvas{display:block;width:100%;height:auto;aspect-ratio: 16/9}#hud{position:absolute;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;gap:8px;pointer-events:none;font:700 clamp(10px,2vw,15px) monospace}#hud span{background:#10191de8;padding:7px;border-radius:4px}#hint{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);background:#10191de8;padding:8px 12px;border-radius:4px;text-align:center;width:max-content;max-width:95%;font-size:clamp(11px,2vw,15px)}#status{min-height:44px;background:#1c2c30;padding:12px;border-left:4px solid #80d2ae;border-radius:4px;margin:10px 0}.controls{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;max-width:400px;flex:1}.controls button{min-height:48px}.action{display:flex;flex-direction:column;gap:7px;flex:1;max-width:280px}.bottom{display:flex;gap:12px;justify-content:space-between;align-items:center}#grab{background:#73521c;border-color:#d3a34e}footer{margin-top:16px;font-size:13px;color:#a9bdb9;line-height:1.6}#map{position:absolute;right:10px;top:48px;width:clamp(90px,19%,160px);aspect-ratio:1;background:#111b1eed;border:1px solid #637976;border-radius:5px}#map[hidden]{display:none}#overlay{position:absolute;inset:0;background:#091113d9;display:grid;place-items:center;padding:12px;text-align:center}#overlay[hidden]{display:none}#overlay>div{max-width:450px}#overlay h2{font-size:clamp(18px,4vw,32px);margin:0 0 8px}#overlay p{font-size:clamp(11px,2vw,16px);line-height:1.4}#start{background:#245c4d;border-color:#72bda0} @media(max-width:450px){body{padding:9px}.bottom{gap:6px}button{padding:9px}.controls{gap:4px}.action{gap:4px}}
+header a{color:inherit}header a.site-link{text-decoration:none}header a.site-link:hover h1{text-decoration:underline}header a:focus-visible{outline:3px solid #ffcd70;outline-offset:4px}
+</style></head><body><header>
+  <a class="site-link" href="https://chicagobots.org/" target="_blank" rel="noopener noreferrer">
+    <small>CHIBOTS • CHICAGO AREA ROBOTICS GROUP</small>
+    <h1>RESCUE MISSION</h1>
+  </a>
+  <small><a href="https://github.com/ChiBots-Group/rescue-mission" target="_blank" rel="noopener noreferrer">V0.2 FOUNDATION</a></small>
+</header><p><label>Mission <select id="mission"></select></label></p><div id="view"><canvas id="screen" width="800" height="450" aria-label="Robot camera view"></canvas><div id="hud"><span id="timer">TIME 00:00</span><span id="cargo">VICTIM 0/1</span></div><canvas id="map" width="160" height="160" aria-label="Building map"></canvas><div id="hint">Find the victim and return to the green rescue zone.</div><div id="overlay"><div><h2 id="headline">Robot Search &amp; Rescue</h2><p id="intro">A baby is trapped inside a building. Drive the robot, find the rescue target, pick it up and return to the green deployment zone.</p><button id="start">Start mission</button></div></div></div><div id="status" role="status" aria-live="polite">Ready for deployment.</div><div class="bottom"><div class="controls"><span></span><button data-key="forward" aria-label="Drive forward">▲ Forward</button><span></span><button data-key="left">◀ Left</button><button data-key="back">▼ Reverse</button><button data-key="right">Right ▶</button></div><div class="action"><button id="grab">Recover / E</button><button id="toggle">Toggle map / M</button><button id="reset">Restart / R</button></div></div><footer>Keyboard: W/S or ↑/↓ drive · A/D or ←/→ turn · E recover · M map · R restart. Touch: hold directional buttons. Gamepad: left stick or D-pad, A to recover. Timer counts up; no time limit in this prototype. Green floor = delivery zone. No real fire or damage simulation yet.</footer>
+<script>
+const builtInRecords = [{"formatVersion":1,"kind":"asset","id":"core/person","source":"procedural","colors":["#e7a82b","#f5d8a4","#fff0ac"]},{"formatVersion":1,"kind":"asset","id":"core/marker","source":"procedural","colors":["#559fe7","#cceeff","#f4faff"]},{"formatVersion":1,"kind":"target","id":"core/victim","assetRef":"core/person","reach":1.15,"facing":0.55},{"formatVersion":1,"kind":"target","id":"core/marker-target","assetRef":"core/marker","reach":0.8,"facing":0.55},{"formatVersion":1,"kind":"robot","id":"core/prototype-rover","radius":0.19,"speed":1.8,"turnSpeed":2.25},{"formatVersion":1,"kind":"world","id":"prototype/world","tiles":["1111111111111","1000001000001","1000001000001","1000000000001","1110111110111","1000001000001","1000001000001","1000000000001","1011111111101","1000000000001","1000000000001","1111111111111"],"home":{"x":2.5,"y":10.2},"spawn":{"x":2.5,"y":10.2,"heading":-1.5707963267948966},"target":{"x":10.5,"y":1.7,"definitionRef":"core/victim"}},{"formatVersion":1,"kind":"mission","id":"prototype/rescue","title":"Prototype 0.1 compatibility mission","worldRef":"prototype/world","robotRef":"core/prototype-rover","deliveryRadius":0.85},{"formatVersion":1,"kind":"world","id":"training/world","tiles":["1111111","1000001","1000001","1000001","1111111"],"home":{"x":1.5,"y":2.5},"spawn":{"x":1.5,"y":2.5,"heading":0},"target":{"x":4.5,"y":2.5,"definitionRef":"core/marker-target"}},{"formatVersion":1,"kind":"mission","id":"training/recovery","title":"Training Room","worldRef":"training/world","robotRef":"core/prototype-rover","deliveryRadius":0.7},{"formatVersion":1,"kind":"manifest","id":"core/foundation","packageVersion":"0.2.0","entryMissionRefs":["prototype/rescue","training/recovery"]},{"formatVersion":1,"kind":"draft","id":"training/example-draft","missionRef":"training/recovery"}];
+'use strict';
+
+const contentTypes = ['world', 'mission', 'robot', 'target', 'asset', 'manifest', 'draft'];
+const identifier = /^[a-z0-9][a-z0-9.-]*(?:\/[a-z0-9][a-z0-9.-]*)*$/;
+const validId = value => typeof value === 'string' && identifier.test(value);
+const finite = Number.isFinite;
+
+function clearAt(world, x, y, radius) {
+  const insideTiles = [[-radius, -radius], [-radius, radius], [radius, -radius], [radius, radius], [0, 0]]
+    .every(([dx, dy]) => world.tiles[Math.floor(y + dy)]?.[Math.floor(x + dx)] === '0');
+  if (!insideTiles) return false;
+  return !(world.obstacles ?? []).some(obstacle => {
+    if (obstacle.shape === 'circle') {
+      return Math.hypot(x - obstacle.x, y - obstacle.y) < radius + obstacle.radius;
+    }
+    const dx = Math.max(0, Math.abs(x - obstacle.x) - obstacle.width / 2);
+    const dy = Math.max(0, Math.abs(y - obstacle.y) - obstacle.height / 2);
+    return (dx === 0 && dy === 0) || Math.hypot(dx, dy) < radius;
+  });
+}
+
+function validateRecord(record) {
+  if (!record || record.formatVersion !== 1 || !contentTypes.includes(record.kind) || !validId(record.id)) {
+    throw Error('Expected a supported content kind, ID, and formatVersion 1.');
+  }
+  const requireFields = (condition, message) => {
+    if (!condition) throw Error(record.id + ': ' + message);
+  };
+  switch (record.kind) {
+    case 'world':
+      requireFields(Array.isArray(record.tiles) && record.tiles.length > 0, 'world needs tiles');
+      requireFields(typeof record.tiles[0] === 'string' && record.tiles.every(row =>
+        typeof row === 'string' && /^[01]+$/.test(row) && row.length === record.tiles[0].length),
+      'map rows must have equal widths and contain only 0 and 1');
+      requireFields([record.home?.x, record.home?.y, record.spawn?.x, record.spawn?.y,
+        record.spawn?.heading, record.target?.x, record.target?.y].every(finite), 'invalid entity coordinates');
+      requireFields(record.obstacles === undefined || (Array.isArray(record.obstacles) &&
+        record.obstacles.every(obstacle => obstacle && finite(obstacle.x) && finite(obstacle.y) &&
+          (obstacle.shape === 'circle' ? finite(obstacle.radius) && obstacle.radius > 0 :
+            obstacle.shape === 'box' && finite(obstacle.width) && obstacle.width > 0 &&
+            finite(obstacle.height) && obstacle.height > 0))), 'invalid solid obstacle');
+      requireFields(validId(record.target?.definitionRef), 'invalid target definition reference');
+      break;
+    case 'mission':
+      requireFields(typeof record.title === 'string' && record.title.trim().length > 0, 'mission needs a title');
+      requireFields([record.worldRef, record.robotRef].every(validId), 'invalid mission references');
+      requireFields(finite(record.deliveryRadius) && record.deliveryRadius > 0, 'invalid delivery radius');
+      break;
+    case 'robot':
+      requireFields([record.radius, record.speed, record.turnSpeed].every(value => finite(value) && value > 0),
+        'invalid robot radius or movement parameters');
+      break;
+    case 'target':
+      requireFields(validId(record.assetRef), 'invalid asset reference');
+      requireFields(finite(record.reach) && record.reach > 0 && finite(record.facing) &&
+        record.facing > 0 && record.facing <= Math.PI, 'invalid recovery range or facing tolerance');
+      break;
+    case 'asset':
+      requireFields(record.source === 'procedural' && Array.isArray(record.colors) &&
+        record.colors.length === 3 && record.colors.every(color => typeof color === 'string' &&
+          /^#[0-9a-f]{6}$/i.test(color)), 'expected a procedural asset with three RGB colors');
+      break;
+    case 'manifest':
+      requireFields(typeof record.packageVersion === 'string' &&
+        /^\d+\.\d+\.\d+$/.test(record.packageVersion) &&
+        Array.isArray(record.entryMissionRefs) && record.entryMissionRefs.length > 0 &&
+        record.entryMissionRefs.every(validId) && new Set(record.entryMissionRefs).size === record.entryMissionRefs.length,
+      'invalid built-in manifest version or entry missions');
+      break;
+    case 'draft':
+      requireFields(validId(record.missionRef), 'invalid draft mission reference');
+      break;
+  }
+}
+
+function freezeContent(value) {
+  if (value && typeof value === 'object') {
+    Object.values(value).forEach(freezeContent);
+    Object.freeze(value);
+  }
+  return value;
+}
+
+function createRegistry(records) {
+  const byId = new Map();
+  for (const input of records) {
+    const record = structuredClone(input);
+    validateRecord(record);
+    if (byId.has(record.id)) throw Error('Duplicate content ID: ' + record.id);
+    byId.set(record.id, freezeContent(record));
+  }
+
+  function get(id, kind) {
+    const record = byId.get(id);
+    if (!record || record.kind !== kind) throw Error('Missing ' + kind + ' reference: ' + id);
+    return record;
+  }
+
+  function mission(id) {
+    const definition = get(id, 'mission');
+    const world = get(definition.worldRef, 'world');
+    const robot = get(definition.robotRef, 'robot');
+    const target = get(world.target.definitionRef, 'target');
+    const asset = get(target.assetRef, 'asset');
+    if (!clearAt(world, world.spawn.x, world.spawn.y, robot.radius)) {
+      throw Error(world.id + ': blocked spawn');
+    }
+    for (const point of [world.home, world.target]) {
+      if (!clearAt(world, point.x, point.y, 0)) throw Error(world.id + ': blocked home or target');
+    }
+    return Object.freeze({ definition, world, robot, target, asset });
+  }
+
+  for (const record of byId.values()) {
+    if (record.kind === 'mission') mission(record.id);
+    if (record.kind === 'target') get(record.assetRef, 'asset');
+    if (record.kind === 'world') get(record.target.definitionRef, 'target');
+    if (record.kind === 'manifest') record.entryMissionRefs.forEach(id => get(id, 'mission'));
+    if (record.kind === 'draft') get(record.missionRef, 'mission');
+  }
+  return Object.freeze({ get, mission });
+}
+
+if (typeof module === 'object') module.exports = { clearAt, createRegistry, validateRecord };
+
+'use strict';
+
+const simulationClearAt = typeof module === 'object' ? require('./content.js').clearAt : clearAt;
+
+const fixedDt = 1 / 60;
+const wrapAngle = angle => Math.atan2(Math.sin(angle), Math.cos(angle));
+const clampAxis = value => Number.isFinite(value) ? Math.max(-1, Math.min(1, value)) : 0;
+
+function castRay(world, x, y, angle) {
+  const dx = Math.cos(angle);
+  const dy = Math.sin(angle);
+  let mx = Math.floor(x);
+  let my = Math.floor(y);
+  const sx = dx < 0 ? -1 : 1;
+  const sy = dy < 0 ? -1 : 1;
+  const ddx = Math.abs(1 / (dx || 1e-10));
+  const ddy = Math.abs(1 / (dy || 1e-10));
+  let tx = (dx < 0 ? x - mx : mx + 1 - x) * ddx;
+  let ty = (dy < 0 ? y - my : my + 1 - y) * ddy;
+  const maxSteps = world.tiles.length + world.tiles[0].length + 2;
+  for (let step = 0; step < maxSteps; step++) {
+    const side = tx < ty ? 0 : 1;
+    const d = side ? ty : tx;
+    if (side) {
+      ty += ddy;
+      my += sy;
+    } else {
+      tx += ddx;
+      mx += sx;
+    }
+    if (world.tiles[my]?.[mx] !== '0') {
+      return { d, side, mx, my, u: side ? x + d * dx : y + d * dy };
+    }
+  }
+  throw Error('Ray did not exit the bounded tile grid.');
+}
+
+function createSimulation(content) {
+  const { world, robot, target, definition } = content;
+  let state;
+  function reset() {
+    state = { ...world.spawn, carrying: false, tick: 0, elapsed: 0, phase: 'ready', notice: 'ready' };
+  }
+  function start() {
+    reset();
+    state.phase = 'running';
+    state.notice = 'search';
+  }
+  function canRecover() {
+    const dx = world.target.x - state.x;
+    const dy = world.target.y - state.y;
+    const distance = Math.hypot(dx, dy);
+    const angle = Math.atan2(dy, dx);
+    return !state.carrying && distance <= target.reach &&
+      Math.abs(wrapAngle(angle - state.heading)) < target.facing &&
+      castRay(world, state.x, state.y, angle).d > distance;
+  }
+  function observe() {
+    return { phase: state.phase, elapsed: state.elapsed, carrying: state.carrying,
+      recoveryAvailable: state.phase === 'running' && canRecover(), notice: state.notice };
+  }
+  function snapshot() {
+    return { ...state };
+  }
+  function step(command = {}, dt = fixedDt) {
+    if (dt !== fixedDt) throw RangeError('Simulation requires the fixed timestep.');
+    if (state.phase !== 'running') return { ok: false, code: 'not-running' };
+    let result = { ok: true, code: 'stepped' };
+    if (command.recover) {
+      if (state.carrying) {
+        state.notice = 'return';
+        result = { ok: false, code: 'already-carrying' };
+      } else if (canRecover()) {
+        state.carrying = true;
+        state.notice = 'secured';
+        result = { ok: true, code: 'secured' };
+      } else {
+        state.notice = 'out-of-reach';
+        result = { ok: false, code: 'out-of-reach' };
+      }
+    }
+    state.tick++;
+    state.elapsed = state.tick * dt;
+    state.heading = wrapAngle(state.heading + clampAxis(command.angular) * robot.turnSpeed * dt);
+    const distance = clampAxis(command.linear) * robot.speed * dt;
+    const x = state.x + Math.cos(state.heading) * distance;
+    const y = state.y + Math.sin(state.heading) * distance;
+    if (simulationClearAt(world, x, state.y, robot.radius)) state.x = x;
+    if (simulationClearAt(world, state.x, y, robot.radius)) state.y = y;
+    if (state.carrying && Math.hypot(state.x - world.home.x, state.y - world.home.y) < definition.deliveryRadius) {
+      state.phase = 'complete';
+      state.notice = 'delivered';
+    }
+    return result;
+  }
+  reset();
+  return Object.freeze({ start, reset, step, observe, snapshot });
+}
+
+if (typeof module === 'object') module.exports = { castRay, createSimulation, fixedDt };
+
+// Procedural camera renderer adapted from the archived v0.1 fixture.
+const $ = id => document.getElementById(id);
+const c = $('screen'), ctx = c.getContext('2d'), mc = $('map'), m = mc.getContext('2d');
+const W = c.width, H = c.height, FOV = Math.PI / 3, depth = new Float32Array(W);
+const notices = {
+  ready: 'Ready for deployment.',
+  search: 'Search the building for the rescue target.',
+  return: 'Target secured. Return to the green zone.',
+  secured: 'Target secured! Return to the green deployment zone.',
+  'out-of-reach': 'Move closer and face the rescue target.',
+  delivered: 'Mission complete! Target delivered safely.'
+};
+function render(scene, p, observation){const { world, definition, asset } = scene;
+const { tiles: LEVEL, home: HOME, target: VICTIM } = world;
+const [bodyColor, faceColor, trimColor] = asset.colors;
+const  horizon=H*.48,proj=W/(2*Math.tan(FOV/2));let g=ctx.createLinearGradient(0,0,0,horizon);g.addColorStop(0,'#19262b');g.addColorStop(1,'#465359');ctx.fillStyle=g;ctx.fillRect(0,0,W,horizon);g=ctx.createLinearGradient(0,horizon,0,H);g.addColorStop(0,'#41494a');g.addColorStop(1,'#222a2b');ctx.fillStyle=g;ctx.fillRect(0,horizon,W,H-horizon);
+// Floor projection: checker tiles and green deployment zone.
+for(let sy=Math.ceil(horizon)+2;sy<H;sy+=3){let dist=.5*proj/(sy-horizon);for(let sx=0;sx<W;sx+=4){let lateral=(sx-W/2)/proj*dist,wx=p.x+Math.cos(p.heading)*dist-Math.sin(p.heading)*lateral,wy=p.y+Math.sin(p.heading)*dist+Math.cos(p.heading)*lateral;if(Math.hypot(wx-HOME.x,wy-HOME.y)<definition.deliveryRadius){ctx.fillStyle=((Math.floor(wx*5)+Math.floor(wy*5))%2===0)?'#327d58':'#28694b';ctx.fillRect(sx,sy,4,3)}else if((Math.floor(wx)+Math.floor(wy))%2===0){ctx.fillStyle='rgba(190,210,204,.035)';ctx.fillRect(sx,sy,4,3)}}}
+for(let x=0;x<W;x+=2){let a=p.heading+Math.atan((x-W/2)/proj),r=castRay(world,p.x,p.y,a),d=Math.max(.04,r.d*Math.cos(a-p.heading)),h=proj/d,top=horizon-h*.5,shade=Math.max(.22,1/(1+d*.15))*(r.side?.75:1),stripe=(Math.floor(r.u*8)%8===0)?.82:1,base=(r.mx+r.my)%2===0?[119,132,130]:[145,150,138];ctx.fillStyle=`rgb(${base.map(v=>Math.floor(v*shade*stripe)).join(',')})`;ctx.fillRect(x,top,2,h);ctx.fillStyle=`rgba(18,26,28,${.45*shade})`;ctx.fillRect(x,top+h*.84,2,h*.035);depth[x]=depth[x+1]=d;}
+// Billboard target with per-column wall occlusion.
+if(!p.carrying){let dx=VICTIM.x-p.x,dy=VICTIM.y-p.y,z=dx*Math.cos(p.heading)+dy*Math.sin(p.heading),l=-dx*Math.sin(p.heading)+dy*Math.cos(p.heading);if(z>.05){let cx=W/2+proj*l/z,sz=proj*.46/z,cy=horizon+proj*.25/z;for(let x=Math.max(0,Math.floor(cx-sz/2));x<Math.min(W,cx+sz/2);x++){if(depth[x]<z)continue;let u=(x-cx)/(sz/2);if(Math.abs(u)<definition.deliveryRadius){ctx.fillStyle=bodyColor;ctx.fillRect(x,cy-sz*.28,1,sz*.65)}if(Math.abs(u)<.55){let h=Math.sqrt(1-(u/.55)**2)*sz*.23;ctx.fillStyle=faceColor;ctx.fillRect(x,cy-sz*.44-h,1,h*2)}if(Math.abs(u)<.2){ctx.fillStyle=trimColor;ctx.fillRect(x,cy-sz*.05,1,sz*.15)}}}}
+// Robot nose, gripper and crosshair.
+ctx.fillStyle='#b69b42';ctx.beginPath();ctx.moveTo(W*.29,H);ctx.lineTo(W*.37,H*.9);ctx.lineTo(W*.63,H*.9);ctx.lineTo(W*.71,H);ctx.fill();ctx.strokeStyle='#a8b9bd';ctx.lineWidth=9;ctx.beginPath();ctx.moveTo(W*.36,H*.96);ctx.lineTo(W*.29,H*.84);ctx.lineTo(W*.32,H*.8);ctx.moveTo(W*.64,H*.96);ctx.lineTo(W*.71,H*.84);ctx.lineTo(W*.68,H*.8);ctx.stroke();if(p.carrying){ctx.fillStyle=bodyColor;ctx.fillRect(W*.44,H*.82,W*.12,H*.12);ctx.fillStyle=faceColor;ctx.beginPath();ctx.arc(W*.5,H*.82,18,0,Math.PI*2);ctx.fill()}ctx.strokeStyle=observation.recoveryAvailable?'#86ffbe':'#d2e0de88';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(W/2-10,horizon);ctx.lineTo(W/2+10,horizon);ctx.moveTo(W/2,horizon-10);ctx.lineTo(W/2,horizon+10);ctx.stroke();
+if(!mc.hidden){m.fillStyle='#111b1e';m.fillRect(0,0,160,160);const s=Math.min(150/LEVEL[0].length,138/LEVEL.length),ox=5,oy=11;LEVEL.forEach((row,y)=>[...row].forEach((v,x)=>{m.fillStyle=v==='1'?'#748380':'#26373a';m.fillRect(ox+x*s,oy+y*s,s-.6,s-.6)}));m.fillStyle='#62d197';m.fillRect(ox+(HOME.x-.65)*s,oy+(HOME.y-.65)*s,1.3*s,1.3*s);m.save();m.translate(ox+p.x*s,oy+p.y*s);m.rotate(p.heading);m.fillStyle='#f6d36b';m.beginPath();m.moveTo(7,0);m.lineTo(-5,-4);m.lineTo(-5,4);m.closePath();m.fill();m.restore()}
+let sec=Math.floor(p.elapsed);$('timer').textContent='TIME '+String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');$('cargo').textContent='VICTIM '+(p.carrying?'1':'0')+'/1';$('status').textContent=notices[p.notice];$('hint').textContent=p.carrying?'Return to the green deployment zone.':observation.recoveryAvailable?'Target in reach — press Recover / E':'Search for the rescue target.';$('grab').style.background=observation.recoveryAvailable?'#246349':'';
+if(p.phase==='complete'&&$('overlay').hidden){$('headline').textContent='Mission successful!';$('intro').textContent='Victim rescued in '+$('timer').textContent.slice(5)+'. Try again and improve your time.';$('start').textContent='Play again';$('overlay').hidden=false}}
+
+'use strict';
+
+const registry = createRegistry(builtInRecords);
+const manifest = registry.get('core/foundation', 'manifest');
+const picker = $('mission');
+const keys = new Set();
+const touch = new Map();
+const movementKeys = {
+  w: 'forward', arrowup: 'forward', s: 'back', arrowdown: 'back',
+  a: 'left', arrowleft: 'left', d: 'right', arrowright: 'right'
+};
+let scene;
+let simulation;
+let recover = false;
+let padA = false;
+let previousTime = performance.now();
+let accumulator = 0;
+
+function clearControls() {
+  keys.clear();
+  touch.clear();
+  recover = false;
+  accumulator = 0;
+  previousTime = performance.now();
+}
+
+function resetMission() {
+  clearControls();
+  simulation.reset();
+  $('headline').textContent = scene.definition.title;
+  $('intro').textContent = 'Find the rescue target, recover it, and return to the green deployment zone.';
+  $('start').textContent = 'Start mission';
+  $('overlay').hidden = false;
+}
+
+for (const id of manifest.entryMissionRefs) {
+  picker.add(new Option(registry.get(id, 'mission').title, id));
+}
+
+function chooseMission() {
+  scene = registry.mission(picker.value);
+  simulation = createSimulation(scene);
+  resetMission();
+}
+picker.addEventListener('change', chooseMission);
+chooseMission();
+
+function requestRecovery() {
+  if (simulation.observe().phase === 'running') recover = true;
+}
+function toggleMap() {
+  mc.hidden = !mc.hidden;
+}
+
+window.addEventListener('keydown', event => {
+  if (event.target === picker) return;
+  const key = event.key.toLowerCase();
+  if (Object.hasOwn(movementKeys, key)) {
+    event.preventDefault();
+    keys.add(key);
+  }
+  if (event.repeat) return;
+  if (key === 'e') requestRecovery();
+  if (key === 'm') toggleMap();
+  if (key === 'r') resetMission();
+});
+window.addEventListener('keyup', event => keys.delete(event.key.toLowerCase()));
+window.addEventListener('blur', clearControls);
+document.addEventListener('visibilitychange', clearControls);
+
+for (const button of document.querySelectorAll('[data-key]')) {
+  button.addEventListener('pointerdown', event => {
+    event.preventDefault();
+    button.setPointerCapture(event.pointerId);
+    touch.set(event.pointerId, button.dataset.key);
+  });
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    button.addEventListener(type, event => touch.delete(event.pointerId));
+  }
+}
+$('start').onclick = () => {
+  clearControls();
+  simulation.start();
+  $('overlay').hidden = true;
+};
+$('grab').onclick = requestRecovery;
+$('toggle').onclick = toggleMap;
+$('reset').onclick = resetMission;
+
+function readCommand() {
+  const active = new Set([...keys].map(key => movementKeys[key]).concat([...touch.values()]));
+  let linear = Number(active.has('forward')) - Number(active.has('back'));
+  let angular = Number(active.has('right')) - Number(active.has('left'));
+  const pad = Array.from(navigator.getGamepads?.() || []).find(Boolean);
+  const pressed = index => Boolean(pad?.buttons[index]?.pressed);
+  const axis = index => Math.abs(pad?.axes[index] ?? 0) > .18 ? pad.axes[index] : 0;
+  linear += Number(pressed(12)) - Number(pressed(13)) - axis(1);
+  angular += Number(pressed(15)) - Number(pressed(14)) + axis(0);
+  const nextPadA = pressed(0);
+  if (nextPadA && !padA) requestRecovery();
+  padA = nextPadA;
+  return { linear, angular };
+}
+
+function frame(now) {
+  if (!document.hidden) {
+    accumulator += Math.min(.05, Math.max(0, (now - previousTime) / 1000));
+    const command = readCommand();
+    while (accumulator >= fixedDt) {
+      simulation.step({ ...command, recover });
+      recover = false;
+      accumulator -= fixedDt;
+    }
+    render(scene, simulation.snapshot(), simulation.observe());
+  }
+  previousTime = now;
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+</script></body></html>
