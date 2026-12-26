@@ -1,0 +1,19 @@
+{
+  "note": "Illustrative v0.2 manifest acceptance vectors. The shared schema and graph validator are Stage 2.",
+  "valid": {
+    "formatVersion": 1,
+    "packageId": "example/artwork-rescue",
+    "packageVersion": "0.1.0",
+    "title": "Artwork Rescue",
+    "entryMission": "missions/rescue.json",
+    "dependencies": [{ "packageId": "chibots/core", "version": "0.2.0" }],
+    "files": ["missions/rescue.json", "levels/building.json", "assets/victim.png"],
+    "attribution": [{ "creator": "Example artist", "license": "CC0-1.0" }]
+  },
+  "invalidCases": [
+    { "name": "unsupported schema major", "replace": { "formatVersion": 99 } },
+    { "name": "missing entry mission", "replace": { "entryMission": "missions/missing.json" } },
+    { "name": "parent path", "replace": { "files": ["missions/rescue.json", "../victim.png"] } },
+    { "name": "duplicate path", "replace": { "files": ["missions/rescue.json", "missions/rescue.json"] } }
+  ]
+}
