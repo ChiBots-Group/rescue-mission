@@ -12,7 +12,7 @@ const packageBuiltIns = { id: 'core/foundation', version: '0.2.0' };
 const artworkDependency = { id: packageLibrary.builtInArtwork.id, version: packageLibrary.builtInArtwork.version };
 const bundledPackageDependencies = new Map([
   [packageBuiltIns.id, packageBuiltIns],
-  [artworkDependency.id, { ...artworkDependency, dependencies: [packageBuiltIns] }]
+  [artworkDependency.id, { ...artworkDependency, compatibleVersions: ['0.1.0'], dependencies: [packageBuiltIns] }]
 ]);
 
 function packageIdentity(title) {
@@ -49,7 +49,13 @@ function exportMissionPackage(mission, kind = 'missionPackage') {
     title: mission.title, entry: 'mission.json', dependencies: [packageBuiltIns], artwork: []
   };
   if (library.size) manifest.dependencies.push(artworkDependency);
-  const usedArtwork = new Set(mission.targets.map(target => target.appearanceRef));
+  const usedArtwork = new Set([
+    ...mission.targets.map(target => target.appearanceRef),
+    ...Object.values(mission.artLibraryOverrides ?? {}),
+    ...mission.floors.flatMap(floor => [floor.wallArtRef, floor.floorArtRef]),
+    ...[...mission.endpoints, ...(mission.fixtures ?? []), mission.zone].map(entity => entity.artworkRef),
+    mission.robotArtRef
+  ]);
   for (const [id, record] of art) {
     if (kind === 'missionPackage' && !usedArtwork.has(id)) continue;
     const { data, ...metadata } = record;
