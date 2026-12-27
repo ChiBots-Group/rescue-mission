@@ -1,16 +1,24 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>ChiBots | Rescue Mission Foundation</title><style>
-*{box-sizing:border-box}body{margin:0;background:#101719;color:#e8eeeb;font:15px system-ui,sans-serif;max-width:1100px;padding:16px;margin:auto}header{display:flex;justify-content:space-between;align-items:center;gap:12px}h1{font-size:clamp(20px,4vw,32px);margin:0}small,.muted{color:#a9bdb9}button{font:inherit;font-weight:650;color:#e8eeeb;background:#263b40;border:1px solid #4a6267;border-radius:8px;padding:12px;touch-action:none;cursor:pointer}button:active{background:#548075}button:focus-visible{outline:3px solid #ffcd70}#view{position:relative;margin:14px 0 8px;background:#080e11;border:1px solid #40585c;border-radius:10px;overflow:hidden}canvas{display:block;width:100%;height:auto;aspect-ratio: 16/9}#hud{position:absolute;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;gap:8px;pointer-events:none;font:700 clamp(10px,2vw,15px) monospace}#hud span{background:#10191de8;padding:7px;border-radius:4px}#hint{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);background:#10191de8;padding:8px 12px;border-radius:4px;text-align:center;width:max-content;max-width:95%;font-size:clamp(11px,2vw,15px)}#status{min-height:44px;background:#1c2c30;padding:12px;border-left:4px solid #80d2ae;border-radius:4px;margin:10px 0}.controls{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;max-width:400px;flex:1}.controls button{min-height:48px}.action{display:flex;flex-direction:column;gap:7px;flex:1;max-width:280px}.bottom{display:flex;gap:12px;justify-content:space-between;align-items:center}#grab{background:#73521c;border-color:#d3a34e}footer{margin-top:16px;font-size:13px;color:#a9bdb9;line-height:1.6}#map{position:absolute;right:10px;top:48px;width:clamp(90px,19%,160px);aspect-ratio:1;background:#111b1eed;border:1px solid #637976;border-radius:5px}#map[hidden]{display:none}#overlay{position:absolute;inset:0;background:#091113d9;display:grid;place-items:center;padding:12px;text-align:center}#overlay[hidden]{display:none}#overlay>div{max-width:450px}#overlay h2{font-size:clamp(18px,4vw,32px);margin:0 0 8px}#overlay p{font-size:clamp(11px,2vw,16px);line-height:1.4}#start{background:#245c4d;border-color:#72bda0} @media(max-width:450px){body{padding:9px}.bottom{gap:6px}button{padding:9px}.controls{gap:4px}.action{gap:4px}}
-header a{color:inherit}header a.site-link{text-decoration:none}header a.site-link:hover h1{text-decoration:underline}header a:focus-visible{outline:3px solid #ffcd70;outline-offset:4px}
+*{box-sizing:border-box}body{margin:0;background:#101719;color:#e8eeeb;font:15px system-ui,sans-serif;max-width:1100px;padding:16px;margin:auto}header{display:flex;justify-content:space-between;align-items:center;gap:12px}h1{font-size:clamp(20px,4vw,32px);margin:0}small,.muted{color:#a9bdb9}button{font:inherit;font-weight:650;color:#e8eeeb;background:#263b40;border:1px solid #4a6267;border-radius:8px;padding:12px;touch-action:none;cursor:pointer}button:active{background:#548075}button:focus-visible{outline:3px solid #ffcd70}#view{position:relative;margin:14px 0 8px;background:#080e11;border:1px solid #40585c;border-radius:10px;overflow:hidden}canvas{display:block;width:100%;height:auto;aspect-ratio: 16/9}#hud{position:absolute;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;gap:8px;pointer-events:none;font:700 clamp(10px,2vw,15px) monospace}#hud span{background:#10191de8;padding:7px;border-radius:4px}#hint{display:block;width:max-content;max-width:100%;font-size:clamp(10px,1.7vw,14px);line-height:1.25}
+.hud-left{display:grid;gap:4px;justify-items:start;min-width:0}
+#cargo{align-self:start;text-align:right}
+#lift-doors{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+#lift-doors span{position:absolute;top:0;bottom:0;width:50%;background:repeating-linear-gradient(90deg,#332b46 0%,#5e5272 18%,#4c405e 32%);border:2px solid #9b81c8}
+#lift-doors span:first-child{left:0}
+#lift-doors span:last-child{right:0}
+.controls,.action,.bottom button,#start{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#status{min-height:44px;background:#1c2c30;padding:12px;border-left:4px solid #80d2ae;border-radius:4px;margin:10px 0}.controls{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;max-width:400px;flex:1}.controls button{min-height:48px}.action{display:flex;flex-direction:column;gap:7px;flex:1;max-width:280px}.bottom{display:flex;gap:12px;justify-content:space-between;align-items:center}#grab{background:#73521c;border-color:#d3a34e}footer{margin-top:16px;font-size:13px;color:#a9bdb9;line-height:1.6}#map{position:absolute;right:10px;top:48px;width:clamp(90px,19%,160px);aspect-ratio:1;background:#111b1eed;border:1px solid #637976;border-radius:5px}#map[hidden]{display:none}#overlay{position:absolute;inset:0;background:#091113d9;display:grid;place-items:center;padding:12px;text-align:center}#overlay[hidden]{display:none}#overlay>div{max-width:450px}#overlay h2{font-size:clamp(18px,4vw,32px);margin:0 0 8px}#overlay p{font-size:clamp(11px,2vw,16px);line-height:1.4}#start{background:#245c4d;border-color:#72bda0} @media(max-width:450px){body{padding:9px}.bottom{gap:6px}button{padding:9px}.controls{gap:4px}.action{gap:4px}}
+header a{color:inherit}header a.site-link{text-decoration:none}header a.site-link:hover{text-decoration:underline}header a:focus-visible{outline:3px solid #ffcd70;outline-offset:4px}
 </style></head><body><header>
-  <a class="site-link" href="https://chicagobots.org/" target="_blank" rel="noopener noreferrer">
-    <small>CHIBOTS • CHICAGO AREA ROBOTICS GROUP</small>
-    <h1>RESCUE MISSION</h1>
-  </a>
+  <div>
+    <small><a class="site-link" href="https://chicagobots.org" target="_blank" rel="noopener noreferrer">CHIBOTS - CHICAGO AREA ROBOTICS GROUP</a></small>
+    <h1><a class="site-link" href="https://chicagobots.org/2026/12/05/chibots-rescue-mission-intro/" target="_blank" rel="noopener noreferrer">ChiBots: RESCUE MISSION</a></h1>
+  </div>
   <small><a href="https://github.com/ChiBots-Group/rescue-mission" target="_blank" rel="noopener noreferrer">V0.2 STAGE 3</a></small>
-</header><p><label>Mission <select id="mission"></select></label></p><div id="view"><canvas id="screen" width="800" height="450" aria-label="Robot camera view"></canvas><div id="hud"><span id="timer">TIME 00:00</span><span id="cargo">VICTIM 0/1</span></div><canvas id="map" width="160" height="160" aria-label="Building map"></canvas><div id="hint">Find the victim and return to the green rescue zone.</div><div id="overlay"><div><h2 id="headline">Robot Search &amp; Rescue</h2><p id="intro">A baby is trapped inside a building. Drive the robot, find the rescue target, pick it up and return to the green deployment zone.</p><button id="start">Start mission</button></div></div></div><div id="status" role="status" aria-live="polite">Ready for deployment.</div><div class="bottom"><div class="controls"><span></span><button data-key="forward" aria-label="Drive forward">▲ Forward</button><span></span><button data-key="left">◀ Left</button><button data-key="back">▼ Reverse</button><button data-key="right">Right ▶</button></div><div class="action"><button id="grab">Recover / E</button><button id="lift" hidden>Elevator / F</button><button id="toggle">Toggle map / M</button><button id="reset">Restart / R</button></div></div><footer>Keyboard: W/S or ↑/↓ drive · A/D or ←/→ turn · E recover · M map · R restart. Touch: hold directional buttons. Gamepad: left stick or D-pad, A to recover. Timer counts up; no time limit in this prototype. Green floor = delivery zone. No real fire or damage simulation yet.</footer>
+</header><p><label>Mission <select id="mission"></select></label></p><div id="view"><canvas id="screen" width="800" height="450" aria-label="Robot camera view"></canvas><div id="lift-doors" hidden aria-hidden="true"><span></span><span></span></div><div id="hud"><div class="hud-left"><span id="timer">TIME 00:00</span><span id="hint">Ready for deployment.</span></div><span id="cargo">VICTIM 0/1</span></div><canvas id="map" width="160" height="160" aria-label="Building map"></canvas><div id="overlay"><div><h2 id="headline">Robot Search &amp; Rescue</h2><p id="intro">A baby is trapped inside a building. Drive the robot, find the rescue target, pick it up and return to the green deployment zone.</p><button id="start">Start mission</button></div></div></div><div id="status" role="status" aria-live="polite">Ready for deployment.</div><div class="bottom"><div class="controls"><span></span><button data-key="forward" aria-label="Drive forward">▲ Forward</button><span></span><button data-key="left">◀ Left</button><button data-key="back">▼ Reverse</button><button data-key="right">Right ▶</button></div><div class="action"><button id="grab">Recover / E</button><button id="lift" hidden>Elevator / F</button><button id="toggle">Toggle map / M</button><button id="reset">Restart / R</button></div></div><footer id="instructions"></footer>
 <script>
 const builtInRecords = [{"formatVersion":1,"kind":"asset","id":"core/person","source":"procedural","colors":["#e7a82b","#f5d8a4","#fff0ac"]},{"formatVersion":1,"kind":"asset","id":"core/marker","source":"procedural","colors":["#559fe7","#cceeff","#f4faff"]},{"formatVersion":1,"kind":"target","id":"core/victim","assetRef":"core/person","reach":1.15,"facing":0.55},{"formatVersion":1,"kind":"target","id":"core/marker-target","assetRef":"core/marker","reach":0.8,"facing":0.55},{"formatVersion":1,"kind":"robot","id":"core/prototype-rover","radius":0.19,"speed":1.8,"turnSpeed":2.25},{"formatVersion":1,"kind":"world","id":"prototype/world","tiles":["1111111111111","1000001000001","1000001000001","1000000000001","1110111110111","1000001000001","1000001000001","1000000000001","1011111111101","1000000000001","1000000000001","1111111111111"],"home":{"x":2.5,"y":10.2},"spawn":{"x":2.5,"y":10.2,"heading":-1.5707963267948966},"target":{"x":10.5,"y":1.7,"definitionRef":"core/victim"}},{"formatVersion":1,"kind":"mission","id":"prototype/rescue","title":"Prototype 0.1 compatibility mission","worldRef":"prototype/world","robotRef":"core/prototype-rover","deliveryRadius":0.85},{"formatVersion":1,"kind":"world","id":"training/world","tiles":["1111111","1000001","1000001","1000001","1111111"],"home":{"x":1.5,"y":2.5},"spawn":{"x":1.5,"y":2.5,"heading":0},"target":{"x":4.5,"y":2.5,"definitionRef":"core/marker-target"}},{"formatVersion":1,"kind":"mission","id":"training/recovery","title":"Training Room","worldRef":"training/world","robotRef":"core/prototype-rover","deliveryRadius":0.7},{"formatVersion":1,"kind":"manifest","id":"core/foundation","packageVersion":"0.2.0","entryMissionRefs":["prototype/rescue","training/recovery"]},{"formatVersion":1,"kind":"draft","id":"training/example-draft","missionRef":"training/recovery"}];
-const twoFloorData = {"title":"Two-Floor Rescue","robotRef":"core/prototype-rover","capacityUnits":1,"spawn":{"floorId":"ground","x":1.5,"y":2.5,"heading":0},"floors":[{"id":"ground","label":"Ground Floor","tiles":["1111111","1000001","1000001","1000001","1111111"]},{"id":"upper","label":"Upper Floor","tiles":["1111111","1000001","1000001","1000001","1111111"]}],"endpoints":[{"id":"ground-lift","floorId":"ground","destinationId":"upper-lift","bidirectional":true,"capacity":1,"range":0.65,"x":4.5,"y":2.5,"arrivalHeading":0},{"id":"upper-lift","floorId":"upper","destinationId":"ground-lift","bidirectional":true,"capacity":1,"range":0.65,"x":4.5,"y":2.5,"arrivalHeading":3.141592653589793}],"zone":{"id":"home","floorId":"ground","x":1.5,"y":2.5,"radius":0.75},"targets":[{"id":"blue","floorId":"upper","x":2.9,"y":2.5,"units":1,"definitionRef":"core/marker-target"},{"id":"gold","floorId":"upper","x":1.5,"y":2.5,"units":1,"definitionRef":"core/victim"}],"objectives":[{"id":"deliver-both","targets":["blue","gold"],"countState":"delivered","requiredCount":2,"zoneId":"home"}]};
+const twoFloorData = {"title":"Two-Floor Rescue","robotRef":"core/prototype-rover","capacityUnits":1,"elevatorTiming":{"doorSeconds":0.3,"travelSeconds":0.9},"spawn":{"floorId":"ground","x":1.5,"y":2.5,"heading":0},"floors":[{"id":"ground","label":"Ground Floor","tiles":["1111111","1000001","1000001","1000001","1111111"]},{"id":"upper","label":"Upper Floor","tiles":["1111111","1000001","1000001","1000001","1111111"]}],"endpoints":[{"id":"ground-lift","floorId":"ground","destinationId":"upper-lift","bidirectional":true,"capacity":1,"range":0.9,"x":4.5,"y":2.5,"arrivalHeading":0},{"id":"upper-lift","floorId":"upper","destinationId":"ground-lift","bidirectional":true,"capacity":1,"range":0.9,"x":4.5,"y":2.5,"arrivalHeading":3.141592653589793}],"zone":{"id":"home","floorId":"ground","x":1.5,"y":2.5,"radius":0.75},"targets":[{"id":"blue","floorId":"upper","x":2.9,"y":2.5,"units":1,"definitionRef":"core/marker-target"},{"id":"gold","floorId":"upper","x":1.5,"y":2.5,"units":1,"definitionRef":"core/victim"}],"objectives":[{"id":"deliver-both","targets":["blue","gold"],"countState":"delivered","requiredCount":2,"zoneId":"home"}]};
 'use strict';
 
 const contentTypes = ['world', 'mission', 'robot', 'target', 'asset', 'manifest', 'draft'];
@@ -448,12 +456,19 @@ function createTwoFloorMission(input, registry) {
   }
   rescueObjectives.validateObjectives(objectives, new Set(definitions.keys()), new Set([zone.id]));
 
-  let pose, custody, events, phase, notice, tick, progress;
+  const { doorSeconds, travelSeconds } = mission.elevatorTiming ?? {};
+  if (![doorSeconds, travelSeconds].every(seconds => Number.isFinite(seconds) && seconds > 0)) {
+    throw Error('Invalid elevator timing.');
+  }
+  const doorTicks = Math.ceil(doorSeconds / rescueCore.fixedDt);
+  const travelTicks = Math.ceil(travelSeconds / rescueCore.fixedDt);
+  let pose, custody, events, phase, notice, tick, progress, transit;
   const deliveries = () => events.filter(event => event.type === 'targetDelivered').length;
   function reset() {
     pose = { ...spawn };
     events = [];
     tick = 0;
+    transit = null;
     phase = 'ready';
     notice = 'ready';
     custody = defineCustody(targets, mission.capacityUnits, event => events.push({ ...event, tick }));
@@ -501,11 +516,25 @@ function createTwoFloorMission(input, registry) {
     if (dt !== rescueCore.fixedDt) throw RangeError('Simulation requires the fixed timestep.');
     if (phase !== 'running') return;
     tick++;
+    if (transit) {
+      transit.elapsed++;
+      if (transit.elapsed === doorTicks + travelTicks) {
+        const arrival = portal.transition(pose, transit.endpointId, 1);
+        if (arrival.ok) pose = arrival.pose;
+        transit.arrived = arrival.ok;
+      }
+      if (transit.elapsed >= doorTicks * 2 + travelTicks) {
+        notice = transit.arrived ? 'lift-arrived' : 'lift-unavailable';
+        transit = null;
+      }
+      return;
+    }
     if (command.elevator) {
-      const result = portal.transition(pose, nearbyElevator()?.id, 1);
+      const endpointId = nearbyElevator()?.id;
+      const result = portal.transition(pose, endpointId, 1);
       if (result.ok) {
-        pose = result.pose;
-        notice = 'lift-arrived';
+        transit = { elapsed: 0, endpointId, arrived: false };
+        notice = 'lift-travel';
       } else notice = 'lift-unavailable';
       return;
     }
@@ -528,10 +557,13 @@ function createTwoFloorMission(input, registry) {
   }
   function observe() {
     const carrying = Boolean(carried());
+    const doorClosure = transit ? Math.min(1, transit.elapsed / doorTicks,
+      (doorTicks * 2 + travelTicks - transit.elapsed) / doorTicks) : 0;
     return {
       phase, carrying, notice, floorLabel: floors.get(pose.floorId).label,
-      delivered: deliveries(), total: targets.length, liftAvailable: Boolean(nearbyElevator()),
-      recoveryAvailable: phase === 'running' && (carrying ? inZone() : Boolean(targetInReach()))
+      delivered: deliveries(), total: targets.length, liftAvailable: !transit && Boolean(nearbyElevator()),
+      inTransit: Boolean(transit), doorClosure,
+      recoveryAvailable: phase === 'running' && !transit && (carrying ? inZone() : Boolean(targetInReach()))
     };
   }
   function snapshot() {
@@ -568,6 +600,7 @@ const notices = {
   secured: 'Target secured! Return to the green deployment zone.',
   'out-of-reach': 'Move closer and face the rescue target.',
   delivered: 'Mission complete! Target delivered safely.',
+  'lift-travel': 'Elevator in transit. Cargo stays with the robot.',
   'lift-arrived': 'Elevator arrived. Cargo stays with the robot.',
   'lift-unavailable': 'Drive onto the purple elevator pad before using the elevator.',
   'one-delivered': 'Target delivered. Take the elevator back for the remaining target.',
@@ -580,6 +613,29 @@ const  horizon=H*.48,proj=W/(2*Math.tan(FOV/2));let g=ctx.createLinearGradient(0
 // Floor projection: checker tiles and green deployment zone.
 for(let sy=Math.ceil(horizon)+2;sy<H;sy+=3){let dist=.5*proj/(sy-horizon);for(let sx=0;sx<W;sx+=4){let lateral=(sx-W/2)/proj*dist,wx=p.x+Math.cos(p.heading)*dist-Math.sin(p.heading)*lateral,wy=p.y+Math.sin(p.heading)*dist+Math.cos(p.heading)*lateral;if(scene.elevator && Math.hypot(wx-scene.elevator.x,wy-scene.elevator.y)<scene.elevator.range){ctx.fillStyle='#7359ac';ctx.fillRect(sx,sy,4,3)}else if(HOME && Math.hypot(wx-HOME.x,wy-HOME.y)<definition.deliveryRadius){ctx.fillStyle=((Math.floor(wx*5)+Math.floor(wy*5))%2===0)?'#327d58':'#28694b';ctx.fillRect(sx,sy,4,3)}else if((Math.floor(wx)+Math.floor(wy))%2===0){ctx.fillStyle='rgba(190,210,204,.035)';ctx.fillRect(sx,sy,4,3)}}}
 for(let x=0;x<W;x+=2){let a=p.heading+Math.atan((x-W/2)/proj),r=castRay(world,p.x,p.y,a),d=Math.max(.04,r.d*Math.cos(a-p.heading)),h=proj/d,top=horizon-h*.5,shade=Math.max(.22,1/(1+d*.15))*(r.side?.75:1),stripe=(Math.floor(r.u*8)%8===0)?.82:1,base=(r.mx+r.my)%2===0?[119,132,130]:[145,150,138];ctx.fillStyle=`rgb(${base.map(v=>Math.floor(v*shade*stripe)).join(',')})`;ctx.fillRect(x,top,2,h);ctx.fillStyle=`rgba(18,26,28,${.45*shade})`;ctx.fillRect(x,top+h*.84,2,h*.035);depth[x]=depth[x+1]=d;}
+// Project an open elevator frame onto its approach pad, with wall occlusion.
+function drawElevatorFrame(elevator) {
+  if (!elevator) return;
+  const dx = elevator.x - p.x;
+  const dy = elevator.y - p.y;
+  const z = dx * Math.cos(p.heading) + dy * Math.sin(p.heading);
+  if (z < .45) return;
+  const lateral = -dx * Math.sin(p.heading) + dy * Math.cos(p.heading);
+  const center = W / 2 + proj * lateral / z;
+  const width = Math.min(W * .75, proj * 1.35 / z);
+  const height = Math.min(H * .7, proj * .9 / z);
+  const bottom = horizon + Math.min(H * .35, proj * .5 / z);
+  const top = bottom - height;
+  const left = center - width / 2;
+  const thickness = Math.max(3, width * .08);
+  ctx.fillStyle = '#c5abff';
+  for (let x = Math.max(0, Math.floor(left)); x < Math.min(W, left + width); x++) {
+    if (depth[x] < z) continue;
+    const edge = x < left + thickness || x > left + width - thickness;
+    ctx.fillRect(x, top, 1, edge ? height : thickness);
+  }
+}
+drawElevatorFrame(scene.elevator);
 // Billboard target with per-column wall occlusion.
 const sprites = (scene.sprites ?? (p.carrying ? [] : [{ ...VICTIM, asset }])).slice();
 const forwardDepth = sprite => (sprite.x - p.x) * Math.cos(p.heading) + (sprite.y - p.y) * Math.sin(p.heading);
@@ -592,10 +648,18 @@ ctx.fillStyle='#b69b42';ctx.beginPath();ctx.moveTo(W*.29,H);ctx.lineTo(W*.37,H*.
 if(!mc.hidden){m.fillStyle='#111b1e';m.fillRect(0,0,160,160);const s=Math.min(150/LEVEL[0].length,138/LEVEL.length),ox=5,oy=11;LEVEL.forEach((row,y)=>[...row].forEach((v,x)=>{m.fillStyle=v==='1'?'#748380':'#26373a';m.fillRect(ox+x*s,oy+y*s,s-.6,s-.6)}));if(HOME){m.fillStyle='#62d197';m.fillRect(ox+(HOME.x-.65)*s,oy+(HOME.y-.65)*s,1.3*s,1.3*s);}
 if(scene.elevator){m.fillStyle='#aa8af9';m.fillRect(ox+(scene.elevator.x-.4)*s,oy+(scene.elevator.y-.4)*s,.8*s,.8*s);}m.save();m.translate(ox+p.x*s,oy+p.y*s);m.rotate(p.heading);m.fillStyle='#f6d36b';m.beginPath();m.moveTo(7,0);m.lineTo(-5,-4);m.lineTo(-5,4);m.closePath();m.fill();m.restore()}
 let sec=Math.floor(p.elapsed);$('timer').textContent='TIME '+String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');$('cargo').textContent=observation.floorLabel ? observation.floorLabel + ' · Cargo ' + Number(p.carrying) + '/1 · Delivered ' + observation.delivered + '/' + observation.total : 'VICTIM '+(p.carrying?'1':'0')+'/1';$('status').textContent=notices[p.notice];$('hint').textContent=p.carrying?'Return to the green deployment zone.':observation.recoveryAvailable?'Target in reach — press Recover / E':'Search for the rescue target.';if(observation.floorLabel){
-  const hint = observation.liftAvailable ? 'Elevator in reach — press F' :
+  const hint = observation.inTransit ? 'Elevator in transit' :
+    observation.liftAvailable ? 'Elevator ready · F' :
     observation.recoveryAvailable ? (p.carrying ? 'Press E to deliver cargo.' : 'Press E to recover the target.') :
-    p.carrying ? 'Carry the target to the green zone.' : 'Find the purple elevator pad or a rescue target.';
+    p.carrying ? 'Carry the target to the green zone.' : 'Drive through the purple frame onto the elevator pad.';
   $('hint').textContent = hint;
+}
+const doorOverlay = $('lift-doors');
+doorOverlay.hidden = !observation.inTransit;
+if (observation.inTransit) {
+  const offset = (1 - observation.doorClosure) * 100;
+  doorOverlay.children[0].style.transform = 'translateX(' + -offset + '%)';
+  doorOverlay.children[1].style.transform = 'translateX(' + offset + '%)';
 }
 $('grab').style.background=observation.recoveryAvailable?'#246349':'';
 if(p.phase==='complete'&&$('overlay').hidden){$('headline').textContent='Mission successful!';$('intro').textContent=(observation.floorLabel ? 'Both targets delivered in ' : 'Victim rescued in ')+$('timer').textContent.slice(5)+'. Try again and improve your time.';$('start').textContent='Play again';$('overlay').hidden=false}}
@@ -658,6 +722,9 @@ function chooseMission() {
   }
   $('lift').hidden = !multiFloor;
   $('grab').textContent = multiFloor ? 'Recover / Deliver / E' : 'Recover / E';
+  $('instructions').textContent = multiFloor
+    ? 'Keyboard: W/S or ↑/↓ drive · A/D or ←/→ turn · E recover or deliver · F elevator · M map · R restart. Touch: hold the direction buttons and tap actions. Gamepad: left stick or D-pad to drive, A to recover or deliver, B for the elevator. Purple = elevator. Green = delivery zone.'
+    : 'Keyboard: W/S or ↑/↓ drive · A/D or ←/→ turn · E recover · M map · R restart. Touch: hold the direction buttons and tap actions. Gamepad: left stick or D-pad to drive, A to recover. Return to the green zone to deliver.';
   resetMission();
 }
 picker.addEventListener('change', chooseMission);
@@ -687,6 +754,10 @@ window.addEventListener('keyup', event => keys.delete(event.key.toLowerCase()));
 window.addEventListener('blur', clearControls);
 document.addEventListener('visibilitychange', clearControls);
 
+for (const button of document.querySelectorAll('.bottom button, #start')) {
+  button.addEventListener('selectstart', event => event.preventDefault());
+  button.addEventListener('contextmenu', event => event.preventDefault());
+}
 for (const button of document.querySelectorAll('[data-key]')) {
   button.addEventListener('pointerdown', event => {
     event.preventDefault();
