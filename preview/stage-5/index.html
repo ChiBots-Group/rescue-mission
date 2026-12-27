@@ -308,6 +308,12 @@ body[data-display=dashboard] #lift[data-travel=true]{background:#4b3d64;border-c
   <label>Mission <select id="mission"></select></label>
   <label>Open mission ZIP <input id="open-mission-package" type="file" accept=".zip,application/zip"></label>
   <p id="package-status" role="status"></p>
+  <details id="package-format">
+    <summary>Mission ZIP format</summary>
+    <p>Packages include the mission definition, image credits, and required library versions. Dependencies are resolved from the bundled build.</p>
+    <button id="download-package-schema" type="button">Download manifest schema</button>
+    <button id="download-mission-schema" type="button">Download mission schema</button>
+  </details>
   <details id="package-attribution" hidden><summary>Mission artwork credits</summary><ul id="package-credits"></ul></details>
   <label>Display
     <select id="display-mode">
@@ -334,6 +340,8 @@ const builtInRecords = [{"formatVersion":1,"kind":"asset","id":"core/person","so
 const twoFloorData = {"title":"Two-Floor Rescue","robotRef":"core/prototype-rover","capacityUnits":1,"elevatorTiming":{"doorSeconds":0.3,"travelSeconds":0.9},"spawn":{"floorId":"ground","x":1.5,"y":2.5,"heading":0},"floors":[{"id":"ground","label":"Ground Floor","tiles":["1111111","1000001","1000001","1000001","1111111"]},{"id":"upper","label":"Upper Floor","tiles":["1111111","1000001","1000001","1000001","1111111"]}],"endpoints":[{"id":"ground-lift","floorId":"ground","destinationId":"upper-lift","bidirectional":true,"capacity":1,"range":0.9,"x":4.5,"y":2.5,"arrivalHeading":0},{"id":"upper-lift","floorId":"upper","destinationId":"ground-lift","bidirectional":true,"capacity":1,"range":0.9,"x":4.5,"y":2.5,"arrivalHeading":3.141592653589793}],"zone":{"id":"home","floorId":"ground","x":1.5,"y":2.5,"radius":0.75},"targets":[{"id":"blue","floorId":"upper","x":2.9,"y":2.5,"units":1,"definitionRef":"core/marker-target"},{"id":"gold","floorId":"upper","x":1.5,"y":2.5,"units":1,"definitionRef":"core/victim"}],"objectives":[{"id":"deliver-both","targets":["blue","gold"],"countState":"delivered","requiredCount":2,"zoneId":"home"}]};
 const navigationData = {"title":"Navigation Challenge","robotRef":"core/compact-rover","capacityUnits":1,"spawn":{"floorId":"course","x":1.5,"y":1.5,"heading":1.5707963267948966},"floors":[{"id":"course","label":"Navigation Course","tiles":["111111111","100000001","100000001","100000001","100000001","100000001","111111111"]}],"fixtures":[{"id":"barrier-1","type":"obstacle","floorId":"course","x":3.5,"y":1.5},{"id":"barrier-2","type":"obstacle","floorId":"course","x":3.5,"y":2.5},{"id":"barrier-3","type":"obstacle","floorId":"course","x":3.5,"y":3.5},{"id":"barrier-4","type":"obstacle","floorId":"course","x":5.5,"y":3.5},{"id":"barrier-5","type":"obstacle","floorId":"course","x":5.5,"y":4.5},{"id":"barrier-6","type":"obstacle","floorId":"course","x":5.5,"y":5.5}],"endpoints":[],"elevatorTiming":{"doorSeconds":0.3,"travelSeconds":0.9},"zone":{"id":"finish","floorId":"course","x":7.5,"y":5.5,"radius":0.65},"targets":[],"objectives":[{"id":"navigate","title":"Reach the green zone","type":"visit-zone","zoneId":"finish"}]};
 const builtInArtworkData = {"formatVersion":1,"id":"chibots-artwork","version":"0.1.0","libraries":[{"id":"generic-starter","title":"Generic Starter","description":"Original training-course textures and sprites."},{"id":"classic-inspired","title":"Classic-Inspired · provisional","description":"Original preview artwork for the historical mission. Colors and details are illustrative."}],"assets":[{"id":"generic-starter/wall","library":"generic-starter","usage":"wall","title":"Wall texture","width":16,"height":16,"mime":"image/png","creator":"ChiBots project preview","license":"Preview artwork; publication license pending ChiBots review","provenance":"Original procedural pixel art made for the Stage 5 preview.","data":"iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAALElEQVR4nGMwC47+TwlmABFFcxfixITkB4kBFIUBqTaiyw8CA0bTwWg6AGIA7I5o/6eKJe4AAAAASUVORK5CYII="},{"id":"generic-starter/floor","library":"generic-starter","usage":"floor","title":"Floor texture","width":16,"height":16,"mime":"image/png","creator":"ChiBots project preview","license":"Preview artwork; publication license pending ChiBots review","provenance":"Original procedural pixel art made for the Stage 5 preview.","data":"iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAALElEQVR4nGMwC47+j4yL5i5EwYTkGYaBAaRqQJcfDgYMfCwMvAEDHwsDbgAAjh1JH+4VSUEAAAAASUVORK5CYII="},{"id":"generic-starter/target","library":"generic-starter","usage":"target","title":"Rescue target","width":16,"height":16,"mime":"image/png","creator":"ChiBots project preview","license":"Preview artwork; publication license pending ChiBots review","provenance":"Original procedural pixel art made for the Stage 5 preview.","data":"iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAARklEQVR4nGNgoCUomrvwPwiTrREdjxpApAFvNvj9NwuO/g+iYRphfBAmaACyYmTDiDYAn2YQn2gDcLmEpDDAZthICANSAQB49/9NyessLgAAAABJRU5ErkJggg=="},{"id":"generic-starter/elevator","library":"generic-starter","usage":"elevator","title":"Elevator frame","width":16,"height":16,"mime":"image/png","creator":"ChiBots project preview","license":"Preview artwork; publication license pending ChiBots review","provenance":"Original procedural pixel art made for the Stage 5 preview.","data":"iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAPElEQVR4nGNgGDSgaO7C/282+MExIT6GAaRoBvFxGkCsS7AagNVkHBbhDAOyDcApQaxLiTVgNAyGZRgAAHH15ElG7MeBAAAAAElFTkSuQmCC"},{"id":"generic-starter/obstacle","library":"generic-starter","usage":"obstacle","title":"Solid obstacle","width":16,"height":16,"mime":"image/png","creator":"ChiBots project preview","license":"Preview artwork; publication license pending ChiBots review","provenance":"Original procedural pixel art made for the Stage 5 preview.","data":"iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAVklEQVR4nGMomrvwPyWYAZljFhxNFMZpADGGYHUBugQxmmF8BmQN+AzBJodhAD6F2AzGagA2f+JzFVYDsBmCSw1tDKDICxQFIkXRSFFCojgpUzUzkYoBhMBPf93462UAAAAASUVORK5CYII="},{"id":"generic-starter/door","library":"generic-starter","usage":"door","title":"Decorative doorway","width":16,"height":16,"mime":"image/png","creator":"ChiBots project preview","license":"Preview artwork; publication license pending ChiBots review","provenance":"Original procedural pixel art made for the Stage 5 preview.","data":"iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAPElEQVR4nGNgGDSgaO7C/282+MExIT6GAaRoBvFxGkCsS7AagNVkHBbhDAOyDcApQaxLiTVgNAyGZRgAAHH15ElG7MeBAAAAAElFTkSuQmCC"},{"id":"generic-starter/zone","library":"generic-starter","usage":"zone","title":"Mission zone","width":16,"height":16,"mime":"image/png","creator":"ChiBots project preview","license":"Preview artwork; publication license pending ChiBots review","provenance":"Original procedural pixel art made for the Stage 5 preview.","data":"iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAPElEQVR4nGNQrwv4j46DNhXAMSF5Bko0g/gMlGhGMYAczXADyNUMNoASzSgGkBsbDJRoxhqNo+lgRKYDAJEZI78prQbCAAAAAElFTkSuQmCC"},{"id":"generic-starter/robot","library":"generic-starter","usage":"robot","title":"Robot gripper overlay","width":16,"height":16,"mime":"image/png","creator":"ChiBots project preview","license":"Preview artwork; publication license pending ChiBots review","provenance":"Original procedural pixel art made for the Stage 5 preview.","data":"iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAJElEQVR4nGNgGDSgaO7C/yBMtrpRA0YNoIoBbzb4/ScFDyMDADSI9wmHNDMZAAAAAElFTkSuQmCC"},{"id":"classic-inspired/wall","library":"classic-inspired","usage":"wall","title":"Wall texture","width":16,"height":16,"mime":"image/png","creator":"ChiBots project preview","license":"Preview artwork; publication license pending ChiBots review","provenance":"Original procedural pixel art made for the Stage 5 preview. Provisional styling; colors and geometry are illustrative.","data":"iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAALElEQVR4nGPwdXX4TwlmABHLp5TixITkB4kBFIUBqTaiyw8CA0bTwWg6AGIAHgNiz0ST5FUAAAAASUVORK5CYII="},{"id":"classic-inspired/floor","library":"classic-inspired","usage":"floor","title":"Floor texture","width":16,"height":16,"mime":"image/png","creator":"ChiBots project preview","license":"Preview artwork; publication license pending ChiBots review","provenance":"Original procedural pixel art made for the Stage 5 preview. Provisional styling; colors and geometry are illustrative.","data":"iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAALElEQVR4nGPwdXX4j4yXTylFwYTkGYaBAaRqQJcfDgYMfCwMvAEDHwsDbgAAig9AH76vwN8AAAAASUVORK5CYII="},{"id":"classic-inspired/target","library":"classic-inspired","usage":"target","title":"Rescue target","width":16,"height":16,"mime":"image/png","creator":"ChiBots project preview","license":"Preview artwork; publication license pending ChiBots review","provenance":"Original procedural pixel art made for the Stage 5 preview. Provisional styling; colors and geometry are illustrative.","data":"iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAARklEQVR4nGNgoCVYPqX0PwiTrREdjxpApAFPOrz++7o6/AfRMI0wPggTNABZMbJhRBuATzOIT7QBuFxCUhhgM2wkhAGpAACUVvTVskPyjgAAAABJRU5ErkJggg=="},{"id":"classic-inspired/elevator","library":"classic-inspired","usage":"elevator","title":"Elevator frame","width":16,"height":16,"mime":"image/png","creator":"ChiBots project preview","license":"Preview artwork; publication license pending ChiBots review","provenance":"Original procedural pixel art made for the Stage 5 preview. Provisional styling; colors and geometry are illustrative. The frame references an eyewitness account of an elevator button bar.","data":"iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAO0lEQVR4nGNgGDRg+ZTS/086vOCYEB/DAFI0g/g4DSDWJVgNwGoyDotwhgHZBuCUINalxBowGgbDMgwArvDYGWF0KAoAAAAASUVORK5CYII="},{"id":"classic-inspired/obstacle","library":"classic-inspired","usage":"obstacle","title":"Solid obstacle","width":16,"height":16,"mime":"image/png","creator":"ChiBots project preview","license":"Preview artwork; publication license pending ChiBots review","provenance":"Original procedural pixel art made for the Stage 5 preview. Provisional styling; colors and geometry are illustrative.","data":"iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAVklEQVR4nGNYPqX0PyWYAZnj6+pAFMZpADGGYHUBugQxmmF8BmQN+AzBJodhAD6F2AzGagA2f+JzFVYDsBmCSw1tDKDICxQFIkXRSFFCojgpUzUzkYoBpwFHD6mZ64UAAAAASUVORK5CYII="},{"id":"classic-inspired/door","library":"classic-inspired","usage":"door","title":"Decorative doorway","width":16,"height":16,"mime":"image/png","creator":"ChiBots project preview","license":"Preview artwork; publication license pending ChiBots review","provenance":"Original procedural pixel art made for the Stage 5 preview. Provisional styling; colors and geometry are illustrative.","data":"iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAO0lEQVR4nGNgGDRg+ZTS/086vOCYEB/DAFI0g/g4DSDWJVgNwGoyDotwhgHZBuCUINalxBowGgbDMgwArvDYGWF0KAoAAAAASUVORK5CYII="},{"id":"classic-inspired/zone","library":"classic-inspired","usage":"zone","title":"Mission zone","width":16,"height":16,"mime":"image/png","creator":"ChiBots project preview","license":"Preview artwork; publication license pending ChiBots review","provenance":"Original procedural pixel art made for the Stage 5 preview. Provisional styling; colors and geometry are illustrative.","data":"iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAPElEQVR4nGNQrwv4j46DNhXAMSF5Bko0g/gMlGhGMYAczXADyNUMNoASzSgGkBsbDJRoxhqNo+lgRKYDAJEZI78prQbCAAAAAElFTkSuQmCC"},{"id":"classic-inspired/robot","library":"classic-inspired","usage":"robot","title":"Robot gripper overlay","width":16,"height":16,"mime":"image/png","creator":"ChiBots project preview","license":"Preview artwork; publication license pending ChiBots review","provenance":"Original procedural pixel art made for the Stage 5 preview. Provisional styling; colors and geometry are illustrative.","data":"iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAJElEQVR4nGNgGDRg+ZTS/yBMtrpRA0YNoIoBTzq8/pOCh5EBAEpF7UlgHumIAAAAAElFTkSuQmCC"}]};
+const publicPackageSchema = {"type":"object","properties":{"formatVersion":{"const":1},"kind":{"enum":["missionPackage","artworkDraft"]},"packageId":{"type":"string","pattern":"^community/[a-z0-9][a-z0-9-]{0,63}$"},"packageVersion":{"type":"string","pattern":"^(0|[1-9][0-9]{0,8})\\.(0|[1-9][0-9]{0,8})\\.(0|[1-9][0-9]{0,8})$"},"title":{"type":"string","minLength":0,"maxLength":80},"entry":{"const":"mission.json"},"dependencies":{"type":"array","items":{"$ref":"#/$defs/dependency"},"minItems":1,"maxItems":12,"uniqueItems":true,"contains":{"properties":{"id":{"const":"core/foundation"}}}},"artwork":{"type":"array","items":{"$ref":"#/$defs/artwork"},"minItems":0,"maxItems":24}},"required":["formatVersion","kind","packageId","packageVersion","title","entry","dependencies","artwork"],"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://chibots-group.github.io/rescue-mission/preview/stage-5/mission-package-v1.schema.json","title":"ChiBots mission ZIP manifest v1","$defs":{"dependency":{"oneOf":[{"type":"object","properties":{"id":{"type":"string","maxLength":100,"pattern":"^[a-z0-9][a-z0-9.-]*(/[a-z0-9][a-z0-9.-]*)*$"},"version":{"type":"string","pattern":"^(0|[1-9][0-9]{0,8})\\.(0|[1-9][0-9]{0,8})\\.(0|[1-9][0-9]{0,8})$"}},"required":["id","version"],"additionalProperties":false},{"type":"object","properties":{"id":{"type":"string","maxLength":100,"pattern":"^[a-z0-9][a-z0-9.-]*(/[a-z0-9][a-z0-9.-]*)*$"},"minVersion":{"type":"string","pattern":"^(0|[1-9][0-9]{0,8})\\.(0|[1-9][0-9]{0,8})\\.(0|[1-9][0-9]{0,8})$"},"maxVersionExclusive":{"type":"string","pattern":"^(0|[1-9][0-9]{0,8})\\.(0|[1-9][0-9]{0,8})\\.(0|[1-9][0-9]{0,8})$"}},"required":["id","minVersion","maxVersionExclusive"],"additionalProperties":false}]},"artwork":{"type":"object","properties":{"id":{"type":"string","pattern":"^user-art/art-[1-9][0-9]*$"},"title":{"type":"string","minLength":1,"maxLength":100},"creator":{"type":"string","minLength":1,"maxLength":100},"license":{"type":"string","minLength":1,"maxLength":100},"mime":{"enum":["image/png","image/webp"]},"extension":{"enum":["png","webp"]},"width":{"type":"integer","minimum":1,"maximum":1024},"height":{"type":"integer","minimum":1,"maximum":1024},"path":{"type":"string","pattern":"^artwork/art-[1-9][0-9]*\\.(png|webp)$"}},"required":["id","title","creator","license","mime","extension","width","height","path"]}}};
+const publicMissionSchema = {"type":"object","properties":{"title":{"type":"string","minLength":0,"maxLength":80},"robotRef":{"type":"string","maxLength":100,"pattern":"^[a-z0-9][a-z0-9.-]*(/[a-z0-9][a-z0-9.-]*)*$"},"allowedRobotRefs":{"type":"array","items":{"type":"string","maxLength":100,"pattern":"^[a-z0-9][a-z0-9.-]*(/[a-z0-9][a-z0-9.-]*)*$"},"minItems":1,"maxItems":12,"uniqueItems":true},"capacityUnits":{"const":1},"elevatorTiming":{"type":"object","properties":{"doorSeconds":{"type":"number","exclusiveMinimum":0},"travelSeconds":{"type":"number","exclusiveMinimum":0}},"required":["doorSeconds","travelSeconds"]},"spawn":{"$ref":"#/$defs/spawn"},"floors":{"type":"array","items":{"$ref":"#/$defs/floor"},"minItems":1,"maxItems":12},"endpoints":{"type":"array","items":{"$ref":"#/$defs/endpoint"},"minItems":0,"maxItems":128},"zone":{"$ref":"#/$defs/zone"},"targets":{"type":"array","items":{"$ref":"#/$defs/target"},"minItems":0,"maxItems":256},"fixtures":{"type":"array","items":{"$ref":"#/$defs/fixture"},"minItems":0,"maxItems":256},"targetGroups":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string","minLength":1,"maxLength":120},"title":{"type":"string","minLength":1,"maxLength":80},"targets":{"type":"array","items":{"type":"string","minLength":1,"maxLength":120},"minItems":0,"maxItems":256,"uniqueItems":true}},"required":["id","title","targets"]},"minItems":0,"maxItems":12},"objectives":{"type":"array","items":{"$ref":"#/$defs/objective"},"minItems":0,"maxItems":12},"robotArtRef":{"type":"string","minLength":1,"maxLength":120},"rules":{"type":"object","properties":{"timerMode":{"enum":["hidden","count-up","countdown"]},"timeLimitSeconds":{"type":"integer","minimum":5,"maximum":3600},"failOnTimeout":{"type":"boolean"},"missLimit":{"type":"integer","minimum":0,"maximum":99}},"required":[]}},"required":["title","robotRef","capacityUnits","elevatorTiming","spawn","floors","endpoints","zone","targets","objectives"],"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://chibots-group.github.io/rescue-mission/preview/stage-5/mission-definition-v1.schema.json","title":"ChiBots mission definition v1","$defs":{"floor":{"type":"object","properties":{"id":{"type":"string","minLength":1,"maxLength":120},"label":{"type":"string","minLength":0,"maxLength":40},"tiles":{"type":"array","items":{"type":"string","pattern":"^[01]{3,32}$"},"minItems":3,"maxItems":32},"wallArtRef":{"type":"string","minLength":1,"maxLength":120},"floorArtRef":{"type":"string","minLength":1,"maxLength":120}},"required":["id","label","tiles"]},"spawn":{"type":"object","properties":{"floorId":{"type":"string","minLength":1,"maxLength":120},"x":{"type":"number"},"y":{"type":"number"},"heading":{"type":"number"}},"required":["floorId","x","y","heading"]},"zone":{"type":"object","properties":{"floorId":{"type":"string","minLength":1,"maxLength":120},"x":{"type":"number"},"y":{"type":"number"},"id":{"type":"string","minLength":1,"maxLength":120},"radius":{"type":"number","exclusiveMinimum":0},"artworkRef":{"type":"string","minLength":1,"maxLength":120}},"required":["floorId","x","y","id","radius"]},"endpoint":{"type":"object","properties":{"floorId":{"type":"string","minLength":1,"maxLength":120},"x":{"type":"number"},"y":{"type":"number"},"id":{"type":"string","minLength":1,"maxLength":120},"destinationId":{"type":"string","minLength":1,"maxLength":120},"bidirectional":{"type":"boolean"},"capacity":{"type":"integer","minimum":1,"maximum":4096},"range":{"type":"number","exclusiveMinimum":0},"arrivalHeading":{"type":"number"},"artworkRef":{"type":"string","minLength":1,"maxLength":120},"enabled":{"type":"boolean"}},"required":["floorId","x","y","id","destinationId","bidirectional","capacity","range","arrivalHeading"]},"target":{"type":"object","properties":{"floorId":{"type":"string","minLength":1,"maxLength":120},"x":{"type":"number"},"y":{"type":"number"},"id":{"type":"string","minLength":1,"maxLength":120},"units":{"type":"integer","minimum":1,"maximum":4096},"definitionRef":{"type":"string","maxLength":100,"pattern":"^[a-z0-9][a-z0-9.-]*(/[a-z0-9][a-z0-9.-]*)*$"},"appearanceRef":{"type":"string","minLength":1,"maxLength":120}},"required":["floorId","x","y","id","units","definitionRef"]},"fixture":{"type":"object","properties":{"floorId":{"type":"string","minLength":1,"maxLength":120},"x":{"type":"number"},"y":{"type":"number"},"id":{"type":"string","minLength":1,"maxLength":120},"type":{"enum":["obstacle","door"]},"artworkRef":{"type":"string","minLength":1,"maxLength":120}},"required":["floorId","x","y","id","type"]},"objective":{"oneOf":[{"type":"object","properties":{"id":{"type":"string","minLength":1,"maxLength":120},"title":{"type":"string","minLength":1,"maxLength":80},"prerequisites":{"type":"array","items":{"type":"string","minLength":1,"maxLength":120},"minItems":0,"maxItems":12,"uniqueItems":true},"type":{"const":"rescue"},"targets":{"type":"array","items":{"type":"string","minLength":1,"maxLength":120},"minItems":0,"maxItems":256,"uniqueItems":true},"groupId":{"type":"string","minLength":1,"maxLength":120},"requiredCount":{"type":"integer","minimum":0,"maximum":256},"countState":{"enum":["located","secured","delivered"]},"zoneId":{"type":"string","minLength":1,"maxLength":120},"autoInclude":{"type":"boolean"}},"required":["id","requiredCount","countState"],"oneOf":[{"required":["targets"]},{"required":["groupId"]}]},{"type":"object","properties":{"id":{"type":"string","minLength":1,"maxLength":120},"title":{"type":"string","minLength":1,"maxLength":80},"prerequisites":{"type":"array","items":{"type":"string","minLength":1,"maxLength":120},"minItems":0,"maxItems":12,"uniqueItems":true},"type":{"const":"visit-zone"},"zoneId":{"type":"string","minLength":1,"maxLength":120}},"required":["id","type","zoneId"]},{"type":"object","properties":{"id":{"type":"string","minLength":1,"maxLength":120},"title":{"type":"string","minLength":1,"maxLength":80},"prerequisites":{"type":"array","items":{"type":"string","minLength":1,"maxLength":120},"minItems":0,"maxItems":12,"uniqueItems":true},"type":{"const":"survive"},"seconds":{"type":"integer","minimum":1,"maximum":3600}},"required":["id","type","seconds"]}]}}};
 'use strict';
 
 const contentTypes = ['world', 'mission', 'robot', 'target', 'asset', 'manifest', 'draft'];
@@ -1857,13 +1865,107 @@ if (typeof module === 'object') module.exports = { createMissionDraft, createMis
 
 'use strict';
 
+const numericVersion = /^(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})$/;
+const dependencyId = /^[a-z0-9][a-z0-9.-]*(?:\/[a-z0-9][a-z0-9.-]*)*$/;
+
+function comparePackageVersions(first, second) {
+  if (typeof first !== 'string' || typeof second !== 'string' ||
+      !numericVersion.test(first) || !numericVersion.test(second)) throw Error('Expected a numeric major.minor.patch version.');
+  const left = first.split('.').map(Number);
+  const right = second.split('.').map(Number);
+  return (left[0] - right[0]) || (left[1] - right[1]) || (left[2] - right[2]);
+}
+
+function validateDependency(entry) {
+  if (!entry || typeof entry.id !== 'string' || entry.id.length > 100 || !dependencyId.test(entry.id)) {
+    throw Error('A dependency needs a valid ID.');
+  }
+  const keys = Object.keys(entry);
+  if (keys.length === 2 && Object.hasOwn(entry, 'version') &&
+      typeof entry.version === 'string' && numericVersion.test(entry.version)) return;
+  if (keys.length === 3 && Object.hasOwn(entry, 'minVersion') && Object.hasOwn(entry, 'maxVersionExclusive') &&
+      comparePackageVersions(entry.minVersion, entry.maxVersionExclusive) < 0) return;
+  throw Error(entry.id + ': use an exact version or an inclusive minimum with an exclusive maximum.');
+}
+
+function resolvePackageDependencies(requested, catalog) {
+  if (!Array.isArray(requested) || requested.length > 12) throw Error('A manifest can declare up to 12 dependencies.');
+  const active = new Set();
+  const resolved = new Map();
+
+  function visit(entry) {
+    const found = catalog.get(entry.id);
+    if (!found) throw Error('Missing dependency: ' + entry.id + '. Use a build that bundles it.');
+    const exact = entry.version !== undefined;
+    const matches = exact ? comparePackageVersions(found.version, entry.version) === 0 :
+      comparePackageVersions(found.version, entry.minVersion) >= 0 &&
+      comparePackageVersions(found.version, entry.maxVersionExclusive) < 0;
+    if (!matches) {
+      const range = exact ? entry.version : entry.minVersion + ' to below ' + entry.maxVersionExclusive;
+      throw Error('Incompatible dependency: ' + entry.id + ' requires ' + range + ', but this build has ' + found.version + '.');
+    }
+    if (active.has(entry.id)) throw Error('Dependency cycle at ' + entry.id + '.');
+    if (resolved.has(entry.id)) return;
+    active.add(entry.id);
+    visitList(found.dependencies ?? []);
+    active.delete(entry.id);
+    resolved.set(entry.id, found);
+  }
+
+  function visitList(entries) {
+    const seen = new Set();
+    for (const entry of entries) {
+      validateDependency(entry);
+      if (seen.has(entry.id)) throw Error('Duplicate dependency: ' + entry.id + '.');
+      seen.add(entry.id);
+      visit(entry);
+    }
+  }
+
+  visitList(requested);
+  return resolved;
+}
+
+if (typeof module === 'object') module.exports = { comparePackageVersions, resolvePackageDependencies };
+
+'use strict';
+
 const packageZip = typeof module === 'object' ? require('./mission-zip.js') : { writeMissionZip, readMissionZip };
 const packageArt = typeof module === 'object' ? require('./mission-artwork.js') :
   { artworkFromBase64, normalizeArtwork, validateMissionArtwork };
 const packageDraft = typeof module === 'object' ? require('./mission-draft.js').assertEditableDraft : assertEditableDraft;
 const packageLibrary = typeof module === 'object' ? require('./artwork-library.js') : { builtInArtwork, missionLibraryArtwork };
+const packageDependencyResolver = typeof module === 'object' ? require('./package-dependencies.js').resolvePackageDependencies
+  : resolvePackageDependencies;
 const packageTextLimit = 1024 * 1024;
 const packageBuiltIns = { id: 'core/foundation', version: '0.2.0' };
+const artworkDependency = { id: packageLibrary.builtInArtwork.id, version: packageLibrary.builtInArtwork.version };
+const bundledPackageDependencies = new Map([
+  [packageBuiltIns.id, packageBuiltIns],
+  [artworkDependency.id, { ...artworkDependency, dependencies: [packageBuiltIns] }]
+]);
+
+function packageIdentity(title) {
+  const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 64).replace(/^-|-$/g, '');
+  return 'community/' + (slug || 'mission');
+}
+
+function packageDependencies(manifest) {
+  if (Object.hasOwn(manifest, 'dependencies')) {
+    if (typeof manifest.packageId !== 'string' || !/^community\/[a-z0-9][a-z0-9-]{0,63}$/.test(manifest.packageId) ||
+        typeof manifest.packageVersion !== 'string' ||
+        !/^(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})$/.test(manifest.packageVersion) ||
+        Object.hasOwn(manifest, 'builtIns') || Object.hasOwn(manifest, 'artworkLibrary')) {
+      throw Error('Invalid public package identity or mixed dependency formats.');
+    }
+    return manifest.dependencies;
+  }
+  // Read packs exported before the public manifest was introduced.
+  if (manifest.builtIns?.id !== packageBuiltIns.id) throw Error('Missing legacy built-in dependency.');
+  const dependencies = [manifest.builtIns];
+  if (Object.hasOwn(manifest, 'artworkLibrary')) dependencies.push(manifest.artworkLibrary);
+  return dependencies;
+}
 
 function exportMissionPackage(mission, kind = 'missionPackage') {
   packageDraft(mission);
@@ -1873,12 +1975,10 @@ function exportMissionPackage(mission, kind = 'missionPackage') {
   const library = packageLibrary.missionLibraryArtwork(mission);
   const files = new Map();
   const manifest = {
-    formatVersion: 1, kind, title: mission.title, builtIns: packageBuiltIns, entry: 'mission.json', artwork: []
+    formatVersion: 1, kind, packageId: packageIdentity(mission.title), packageVersion: '0.1.0',
+    title: mission.title, entry: 'mission.json', dependencies: [packageBuiltIns], artwork: []
   };
-  if (library.size) manifest.artworkLibrary = {
-    id: packageLibrary.builtInArtwork.id,
-    version: packageLibrary.builtInArtwork.version
-  };
+  if (library.size) manifest.dependencies.push(artworkDependency);
   const usedArtwork = new Set(mission.targets.map(target => target.appearanceRef));
   for (const [id, record] of art) {
     if (kind === 'missionPackage' && !usedArtwork.has(id)) continue;
@@ -1904,14 +2004,12 @@ function importMissionPackage(bytes) {
   }
   const manifest = readJson('manifest.json');
   if (!manifest || manifest.formatVersion !== 1 || !['missionPackage', 'artworkDraft'].includes(manifest.kind) ||
-      manifest.builtIns?.id !== packageBuiltIns.id || manifest.builtIns?.version !== packageBuiltIns.version ||
-      manifest.entry !== 'mission.json' || !Array.isArray(manifest.artwork) || manifest.artwork.length > 24) {
-    throw Error('Unsupported mission package or built-in content version.');
-  }
-  if (manifest.artworkLibrary !== undefined &&
-      (manifest.artworkLibrary?.id !== packageLibrary.builtInArtwork.id ||
-        manifest.artworkLibrary?.version !== packageLibrary.builtInArtwork.version)) {
-    throw Error('This mission needs a different built-in artwork library version.');
+      typeof manifest.title !== 'string' || manifest.title.length > 80 || manifest.entry !== 'mission.json' ||
+      !Array.isArray(manifest.artwork) || manifest.artwork.length > 24) throw Error('Unsupported mission package manifest.');
+  const requested = packageDependencies(manifest);
+  const dependencies = packageDependencyResolver(requested, bundledPackageDependencies);
+  if (!requested.some(entry => entry.id === packageBuiltIns.id)) {
+    throw Error('Missing declared dependency: ' + packageBuiltIns.id + '.');
   }
   const definition = readJson('mission.json');
   packageDraft(definition);
@@ -1922,7 +2020,7 @@ function importMissionPackage(bytes) {
     if (expected.has(path) || !files.has(path)) throw Error('Missing or duplicate artwork file.');
     const art = packageArt.normalizeArtwork(record, files.get(path));
     const expectedPath = 'artwork/' + art.id.split('/')[1] + '.' + art.extension;
-    if (path !== expectedPath || art.mime !== record.mime || art.width !== record.width || art.height !== record.height) {
+    if (path !== expectedPath || art.mime !== record.mime || (record.extension !== undefined && art.extension !== record.extension) || art.width !== record.width || art.height !== record.height) {
       throw Error('Artwork does not match its manifest.');
     }
     expected.add(path);
@@ -1932,8 +2030,8 @@ function importMissionPackage(bytes) {
   const mission = { ...definition, ...(artwork.length ? { artwork } : {}) };
   packageArt.validateMissionArtwork(mission);
   const library = packageLibrary.missionLibraryArtwork(mission);
-  if (library.size && !manifest.artworkLibrary) throw Error('Built-in artwork dependency is missing from the manifest.');
-  return { kind: manifest.kind, mission };
+  if (library.size && !requested.some(entry => entry.id === artworkDependency.id)) throw Error('Built-in artwork dependency is missing from the manifest.');
+  return { kind: manifest.kind, mission, dependencies: [...dependencies.values()].map(({ id, version }) => ({ id, version })) };
 }
 
 if (typeof module === 'object') module.exports = { exportMissionPackage, importMissionPackage };
@@ -3433,6 +3531,10 @@ setupMissionEditor({
   }
 });
 
+$('download-package-schema').onclick = () =>
+  downloadMissionFile(JSON.stringify(publicPackageSchema, null, 2), 'application/schema+json', 'mission-package-v1.schema.json');
+$('download-mission-schema').onclick = () =>
+  downloadMissionFile(JSON.stringify(publicMissionSchema, null, 2), 'application/schema+json', 'mission-definition-v1.schema.json');
 const missionPackagePicker = $('open-mission-package');
 let openingPackage = false;
 missionPackagePicker.onchange = async () => {
@@ -3446,12 +3548,13 @@ missionPackagePicker.onchange = async () => {
   }
   openingPackage = true;
   try {
-    const { kind, mission } = importMissionPackage(new Uint8Array(await file.arrayBuffer()));
+    const { kind, mission, dependencies } = importMissionPackage(new Uint8Array(await file.arrayBuffer()));
     if (kind !== 'missionPackage') throw Error('Use Open draft in the editor for artwork drafts.');
     const check = createTwoFloorMission(mission, registry);
     const { images, failures } = await decodeSessionArtwork(check);
+    const bundled = dependencies.map(({ id, version }) => id + ' ' + version).join(', ');
     if (!window.confirm('Play "' + mission.title + '"? This package includes ' + check.artwork().size +
-        ' custom image(s) and uses the bundled ChiBots library.')) return;
+        ' custom image(s). Bundled dependencies: ' + bundled + '.')) return;
     if (!$('editor').hidden) throw Error('Return to the game before opening a mission ZIP.');
     const credits = $('package-credits');
     credits.replaceChildren();
