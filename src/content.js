@@ -49,6 +49,10 @@ function validateRecord(record) {
     case 'robot':
       requireFields([record.radius, record.speed, record.turnSpeed].every(value => finite(value) && value > 0),
         'invalid robot radius or movement parameters');
+      requireFields(record.title === undefined || (typeof record.title === 'string' && record.title.trim()),
+        'robot name must be a nonempty string');
+      requireFields(record.gripperReach === undefined || (finite(record.gripperReach) && record.gripperReach >= 0),
+        'invalid gripper reach');
       break;
     case 'target':
       requireFields(validId(record.assetRef), 'invalid asset reference');

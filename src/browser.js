@@ -52,6 +52,7 @@ let recover = false;
 let elevator = false;
 let padB = false;
 let padA = false;
+let testingDraft = false;
 let previousTime = performance.now();
 let accumulator = 0;
 
@@ -68,9 +69,16 @@ function resetMission() {
   clearControls();
   simulation.reset();
   $('headline').textContent = scene.definition.title;
-  $('intro').textContent = simulation.cameraScene
-    ? 'Drive to the purple elevator pad and press F. Recover each upstairs target with E, take the elevator back, then press E in the green zone to unload. The robot carries one target per trip.'
-    : 'Find the rescue target, recover it, and return to the green deployment zone.';
+  const observation = simulation.observe();
+  if (observation.total === 0) {
+    $('intro').textContent = observation.trackVisit
+      ? 'Drive around the barriers to reach the green zone. Use the minimap to plan your route.'
+      : 'Stay active until the objective time is reached.';
+  } else {
+    $('intro').textContent = observation.hasElevators
+      ? 'Drive to the purple elevator pad and press F. Recover each upstairs target with E, take the elevator back, then press E in the green zone to unload. The robot carries one target per trip.'
+      : 'Find the rescue target, recover it, and return to the green deployment zone.';
+  }
   $('start').textContent = 'Start mission';
   $('overlay').hidden = false;
 }
@@ -79,23 +87,38 @@ for (const id of manifest.entryMissionRefs) {
   picker.add(new Option(registry.get(id, 'mission').title, id));
 }
 
-picker.add(new Option(twoFloorData.title, 'two-floor-preview'));
+const builtInRescues = new Map([
+  ['two-floor-preview', twoFloorData],
+  ['navigation-challenge', navigationData]
+]);
+for (const [id, mission] of builtInRescues) picker.add(new Option(mission.title, id));
 picker.value = 'two-floor-preview';
 
+function describeControls(explicitDelivery, hasElevators = explicitDelivery, hasTargets = true) {
+  $('lift').hidden = !hasElevators;
+  $('grab').hidden = !hasTargets;
+  $('grab').textContent = explicitDelivery ? 'Recover / Deliver / E' : 'Recover / E';
+  const recover = explicitDelivery ? 'recover or deliver' : 'recover';
+  $('instructions').textContent =
+    'Keyboard: W/S or ↑/↓ drive · A/D or ←/→ turn' + (hasTargets ? ' · E ' + recover : '') +
+    (hasElevators ? ' · F elevator' : '') +
+    ' · M map · R restart. Touch: hold the direction buttons and tap actions. ' +
+    'Gamepad: left stick or D-pad to drive' + (hasTargets ? ', A to ' + recover : '') +
+    (hasElevators ? ', B for the elevator. Purple = elevator.' : '.') +
+    (hasTargets ? (explicitDelivery ? ' Green = delivery zone.' : ' Return to the green zone to deliver.') : ' Green = mission zone.');
+}
+
 function chooseMission() {
-  const multiFloor = picker.value === 'two-floor-preview';
-  if (multiFloor) {
-    simulation = createTwoFloorMission(twoFloorData, registry);
+  const builtIn = builtInRescues.get(picker.value);
+  if (builtIn) {
+    simulation = createTwoFloorMission(builtIn, registry);
     scene = simulation.cameraScene();
   } else {
     scene = registry.mission(picker.value);
     simulation = createSimulation(scene);
   }
-  $('lift').hidden = !multiFloor;
-  $('grab').textContent = multiFloor ? 'Recover / Deliver / E' : 'Recover / E';
-  $('instructions').textContent = multiFloor
-    ? 'Keyboard: W/S or ↑/↓ drive · A/D or ←/→ turn · E recover or deliver · F elevator · M map · R restart. Touch: hold the direction buttons and tap actions. Gamepad: left stick or D-pad to drive, A to recover or deliver, B for the elevator. Purple = elevator. Green = delivery zone.'
-    : 'Keyboard: W/S or ↑/↓ drive · A/D or ←/→ turn · E recover · M map · R restart. Touch: hold the direction buttons and tap actions. Gamepad: left stick or D-pad to drive, A to recover. Return to the green zone to deliver.';
+  const observation = simulation.observe();
+  describeControls(Boolean(builtIn), observation.hasElevators ?? false, observation.total !== 0);
   resetMission();
 }
 picker.addEventListener('change', chooseMission);
@@ -109,7 +132,7 @@ function toggleMap() {
 }
 
 window.addEventListener('keydown', event => {
-  if (['SELECT', 'INPUT', 'TEXTAREA'].includes(event.target?.tagName)) return;
+  if (!$('editor').hidden || ['SELECT', 'INPUT', 'TEXTAREA'].includes(event.target?.tagName)) return;
   const key = event.key.toLowerCase();
   if (Object.hasOwn(movementKeys, key)) {
     event.preventDefault();
@@ -145,7 +168,7 @@ $('start').onclick = () => {
   $('overlay').hidden = true;
 };
 function requestElevator() {
-  if (simulation.cameraScene && simulation.observe().phase === 'running') elevator = true;
+  if (simulation.observe().hasElevators && simulation.observe().phase === 'running') elevator = true;
 }
 $('lift').onclick = requestElevator;
 $('grab').onclick = requestRecovery;
@@ -171,7 +194,7 @@ function readCommand() {
 }
 
 function frame(now) {
-  if (!document.hidden) {
+  if (!document.hidden && !$('play-screen').hidden) {
     accumulator += Math.min(.05, Math.max(0, (now - previousTime) / 1000));
     const command = readCommand();
     while (accumulator >= fixedDt) {
@@ -186,3 +209,38 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
+
+setupMissionEditor({
+  template: { ...twoFloorData, title: 'My rescue mission' },
+  robots: builtInRecords.filter(record => record.kind === 'robot'),
+  references: {
+    robotIds: builtInRecords.filter(record => record.kind === 'robot').map(record => record.id),
+    targetIds: builtInRecords.filter(record => record.kind === 'target').map(record => record.id),
+    assetIds: builtInRecords.filter(record => record.kind === 'asset').map(record => record.id)
+  },
+  validate: (mission, robotRef) => createTwoFloorMission(mission, registry, robotRef),
+  validateSettings: mission => {
+    resolveMissionRobots(mission, registry);
+    resolveMissionRules(mission);
+  },
+  testPlay: draftSimulation => {
+    testingDraft = true;
+    clearControls();
+    simulation = draftSimulation;
+    scene = simulation.cameraScene();
+    picker.disabled = true;
+    $('create-mission').hidden = true;
+    $('exit-test').hidden = false;
+    const { hasElevators, total } = simulation.observe();
+    describeControls(true, hasElevators, total > 0);
+    simulation.start();
+    $('overlay').hidden = true;
+  },
+  exitTest: () => {
+    if (!testingDraft) return;
+    testingDraft = false;
+    picker.disabled = false;
+    $('exit-test').hidden = true;
+    chooseMission();
+  }
+});

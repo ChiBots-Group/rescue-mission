@@ -73,7 +73,7 @@ test('the generated HTML starts the two-floor scenario and dispatches normal con
   };
   function node(id) {
     if (!nodes.has(id)) nodes.set(id, {
-      width: 800, height: 450, hidden: false, value: '', style: {},
+      width: 800, height: 450, hidden: id === 'editor', value: '', style: {},
       children: [{ style: {} }, { style: {} }],
       handlers: {},
       add() {}, addEventListener(type, handler) { this.handlers[type] = handler; },

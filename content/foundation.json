@@ -43,7 +43,29 @@
     "id": "core/prototype-rover",
     "radius": 0.19,
     "speed": 1.8,
-    "turnSpeed": 2.25
+    "turnSpeed": 2.25,
+    "title": "Prototype Rover",
+    "gripperReach": 1.15
+  },
+  {
+    "formatVersion": 1,
+    "kind": "robot",
+    "id": "core/compact-rover",
+    "title": "Compact Rover",
+    "radius": 0.15,
+    "speed": 1.55,
+    "turnSpeed": 2.75,
+    "gripperReach": 0.75
+  },
+  {
+    "formatVersion": 1,
+    "kind": "robot",
+    "id": "core/scout-rover",
+    "title": "Scout Rover",
+    "radius": 0.13,
+    "speed": 2.1,
+    "turnSpeed": 2.5,
+    "gripperReach": 0
   },
   {
     "formatVersion": 1,
