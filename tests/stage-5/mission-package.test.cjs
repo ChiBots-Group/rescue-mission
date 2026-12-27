@@ -171,7 +171,7 @@ test('license selection writes a standard identifier or explicit permission term
   assert.throws(() => artworkLicenseValue('other', ''), /Enter/);
 });
 
-test('both built-in libraries contain sized PNGs with artwork and provenance metadata', () => {
+test('built-in libraries contain sized PNGs with artwork and provenance metadata', () => {
   const { builtInArtwork, getLibraryArtwork } = require('../../src/artwork-library.js');
   for (const library of builtInArtwork.libraries) {
     for (const usage of ['wall', 'floor', 'target', 'elevator', 'obstacle', 'door', 'zone', 'robot']) {
@@ -179,7 +179,8 @@ test('both built-in libraries contain sized PNGs with artwork and provenance met
       assert.equal(art.library, library.id);
       assert.ok(art.creator && art.license && art.provenance);
       const header = inspectArtwork(Uint8Array.from(Buffer.from(art.data, 'base64')));
-      assert.deepEqual([header.width, header.height], [16, 16]);
+      assert.deepEqual([header.width, header.height], [art.width, art.height]);
+      if (library.id !== 'generic-starter') assert.deepEqual([header.width, header.height], [128, 128]);
     }
   }
   assert.throws(() => getLibraryArtwork('generic-starter/target', 'floor'), /incompatible/);
@@ -208,7 +209,12 @@ test('library selections survive export and retain visual-only entity overrides'
   assert.equal(simulator.cameraScene().wallArtRef, 'classic-inspired/wall');
   assert.equal(simulator.cameraScene().elevators[0].artworkRef, 'classic-inspired/elevator');
   assert.equal(reloaded.targets[0].definitionRef, template.targets[0].definitionRef);
-  assert.equal(simulator.libraryArtwork().size, 4);
+  assert.deepEqual([...simulator.libraryArtwork().keys()].sort(), [
+    'classic-inspired/wall', 'classic-inspired/elevator', 'classic-inspired/target', 'generic-starter/floor',
+    'warehouse/elevator',
+    'warehouse/wall', 'warehouse/wall-2', 'warehouse/wall-3',
+    'warehouse/target', 'warehouse/floor', 'warehouse/zone', 'warehouse/robot'
+  ].sort());
   const files = readMissionZip(zip);
   manifest.dependencies[1].version = '99.0.0';
   files.set('manifest.json', new TextEncoder().encode(JSON.stringify(manifest)));
@@ -239,9 +245,12 @@ test('public manifests validate missing, duplicate, ranged and unsupported depen
     manifest.dependencies[0] = { id: 'core/foundation', minVersion: '0.2.0', maxVersionExclusive: '0.3.0' };
     manifest.packageVersion = '1.0.1';
   }));
-  assert.deepEqual(compatible.dependencies, [{ id: 'core/foundation', version: '0.2.0' }]);
+  assert.deepEqual(compatible.dependencies, [
+    { id: 'core/foundation', version: '0.2.0' }, { id: 'chibots-artwork', version: '0.2.0' }
+  ]);
   const legacy = importMissionPackage(rewrite(manifest => {
     manifest.builtIns = manifest.dependencies[0];
+    manifest.artworkLibrary = manifest.dependencies[1];
     delete manifest.dependencies;
     delete manifest.packageId;
     delete manifest.packageVersion;

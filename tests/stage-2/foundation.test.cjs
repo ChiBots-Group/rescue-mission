@@ -86,13 +86,13 @@ test('portable entry point briefs, pauses, resumes and completes Training Room',
     createLinearGradient: () => gradient,
     fillRect() { rectangles++; },
     fillText() {}, beginPath() {}, closePath() {}, moveTo() {}, lineTo() {}, arc() {}, fill() {}, stroke() {},
-    save() {}, translate() {}, rotate() {}, restore() {}
+    save() {}, translate() {}, rotate() {}, scale() {}, restore() {}
   };
   function makeNode(id) {
     return {
       width: 800, height: 450, hidden: id === 'play-screen', style: {}, value: '', events: {}, children: [],
       getContext: () => canvas,
-      before() {},
+      before() {}, insertBefore(child) { child.parent = 'camera'; },
       setAttribute() {},
       add(option) { this.value ||= option.value; },
       addEventListener(type, handler) { this.events[type] = handler; },

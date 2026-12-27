@@ -39,6 +39,8 @@ function sameTile(entity, point) {
 function createMissionStarter(template, mode) {
   const mission = structuredClone(template);
   if (mode === 'two-floor') {
+    mission.artLibraryRef = 'warehouse';
+    delete mission.artLibraryOverrides;
     mission.title = 'My two-floor rescue';
     // The guide teaches the author to place a usable pair.
     mission.endpoints = [];
@@ -51,6 +53,8 @@ function createMissionStarter(template, mode) {
   mission.endpoints = [];
   const target = { ...mission.targets[0], floorId: startFloor, x: 4.5, y: 2.5 };
   if (mode === 'navigation') {
+    mission.artLibraryRef = 'garage';
+    delete mission.artLibraryOverrides;
     mission.title = 'My navigation challenge';
     mission.zone = { ...mission.zone, floorId: startFloor, x: 4.5, y: 2.5 };
     mission.targets = [];
@@ -84,7 +88,7 @@ function assertEditableDraft(mission) {
       !list(mission.targets, 256) || !list(mission.endpoints, 128) || !list(fixtures, 256) ||
       ![...mission.targets, ...mission.endpoints, ...fixtures].every(point) ||
       !identifiers([...mission.targets, ...mission.endpoints, ...fixtures]) ||
-      !fixtures.every(entry => ['obstacle', 'door'].includes(entry.type))) {
+      !fixtures.every(entry => ['obstacle', 'door', 'closed-door', 'window', 'furniture', 'object'].includes(entry.type))) {
     throw Error('The draft needs editable spawn, zone and entity records with unique entity IDs.');
   }
   const idList = value => list(value, 256) && value.every(id);
@@ -195,7 +199,8 @@ function createMissionDraft(template) {
 
   function checkPlacement(kind, pose, excludedKey) {
     const neighbors = entitiesOf(world).filter(({ key, entity }) => key !== excludedKey && sameTile(entity, pose));
-    if (neighbors.some(({ type }) => type === 'obstacle') || (kind === 'obstacle' && neighbors.length)) {
+    const solid = type => ['obstacle', 'closed-door', 'furniture', 'object'].includes(type);
+    if (neighbors.some(({ type }) => solid(type)) || (solid(kind) && neighbors.length)) {
       throw Error('Solid obstacles need an empty tile away from other entities.');
     }
     if (['target', 'elevator', 'door'].includes(kind) && neighbors.some(({ type }) => type === kind)) {
@@ -232,13 +237,13 @@ function createMissionDraft(template) {
       checkPlacement(kind, pose, kind);
       return edit(next => Object.assign(next[kind], pose, kind === 'spawn' ? { heading } : {}));
     }
-    if (['target', 'obstacle', 'door'].includes(kind)) return addReusable(kind, pose);
+    if (['target', 'obstacle', 'door', 'closed-door', 'window', 'furniture', 'object'].includes(kind)) return addReusable(kind, pose);
     throw Error('Choose a supported placement tool.');
   }
 
   function duplicateEntity(key, floorId, x, y) {
     const record = entitiesOf(world).find(entry => entry.key === key);
-    if (!record || !['target', 'obstacle', 'door'].includes(record.type)) {
+    if (!record || !['target', 'obstacle', 'door', 'closed-door', 'window', 'furniture', 'object'].includes(record.type)) {
       throw Error('Only targets, obstacles, and decorative doors can be duplicated.');
     }
     return addReusable(record.type, requireOpenTile(floorId, x, y), record.entity);
@@ -428,6 +433,38 @@ function createMissionDraft(template) {
     });
   }
 
+  function saveRobotProfile(profile, existingId = null) {
+    const validate = typeof module === 'object' ? require('./robot-library.js').validateRobotProfile : validateRobotProfile;
+    const profiles = world.customRobots ?? [];
+    const index = profiles.findIndex(item => item.id === existingId);
+    if (existingId && index < 0) throw Error('Only custom robots can be updated.');
+    if (index < 0 && profiles.length >= 12) throw Error('A mission can contain up to 12 custom robots.');
+    let n = 1;
+    while (profiles.some(item => item.id === 'user-robot/robot-' + n)) n++;
+    const id = existingId ?? 'user-robot/robot-' + n;
+    const record = validate({ ...profile, formatVersion: 1, kind: 'robot', id }, true);
+    edit(next => {
+      next.customRobots ??= [];
+      if (index < 0) {
+        next.customRobots.push(record);
+        const allowed = next.allowedRobotRefs ?? [next.robotRef];
+        if (allowed.length < 12) next.allowedRobotRefs = [...allowed, id];
+      } else next.customRobots[index] = record;
+    });
+    return id;
+  }
+
+  function removeRobotProfile(id) {
+    if (!(world.customRobots ?? []).some(item => item.id === id)) throw Error('Built-in robots cannot be removed.');
+    return edit(next => {
+      next.customRobots = next.customRobots.filter(item => item.id !== id);
+      const allowed = (next.allowedRobotRefs ?? [next.robotRef]).filter(ref => ref !== id);
+      if (!allowed.length) allowed.push('core/prototype-rover');
+      next.allowedRobotRefs = allowed;
+      if (next.robotRef === id) next.robotRef = allowed[0];
+    });
+  }
+
   function setMissionSettings(settings, validate) {
     return edit(next => {
       next.robotRef = settings.robotRef;
@@ -491,6 +528,64 @@ function createMissionDraft(template) {
     });
   }
 
+  function setArtLibrary(id, libraries) {
+    if (!libraries.some(library => library.id === id)) throw Error('Choose an artwork library.');
+    return edit(next => {
+      next.artLibraryRef = id;
+      delete next.artLibraryOverrides;
+      for (const floor of next.floors) { delete floor.wallArtRef; delete floor.floorArtRef; }
+      for (const target of next.targets) delete target.appearanceRef;
+      for (const entity of [...next.endpoints, ...(next.fixtures ?? []), next.zone]) delete entity.artworkRef;
+      delete next.robotArtRef;
+    });
+  }
+
+  function setLibraryImage(kind, metadata, bytes, normalize, validate, kinds) {
+    if (!world.artLibraryRef || !kinds.includes(kind)) throw Error('Choose a library and artwork type.');
+    const existing = new Set((world.artwork ?? []).map(entry => entry.id));
+    let number = 1;
+    while (existing.has('user-art/art-' + number)) number++;
+    const record = normalize({ ...metadata, id: 'user-art/art-' + number }, bytes);
+    return edit(next => {
+      next.artwork ??= [];
+      next.artwork.push(record);
+      next.artLibraryOverrides ??= {};
+      next.artLibraryOverrides[kind] = record.id;
+      validate(next);
+    });
+  }
+
+  function resetLibraryImage(kind) {
+    return edit(next => { if (next.artLibraryOverrides) delete next.artLibraryOverrides[kind]; });
+  }
+
+  function importArtLibrary(bundle, libraries, kinds, normalize, fromBase64, validate) {
+    if (bundle?.format !== 'chibots-art-library-v1' || !libraries.some(entry => entry.id === bundle.base) ||
+        !bundle.overrides || !Array.isArray(bundle.artwork)) throw Error('Unsupported artwork library.');
+    return edit(next => {
+      const mapping = {};
+      const used = new Set((next.artwork ?? []).map(entry => entry.id));
+      for (const [kind, oldId] of Object.entries(bundle.overrides)) {
+        const source = bundle.artwork.find(entry => entry.id === oldId);
+        if (!kinds.includes(kind) || !source) throw Error('Invalid library artwork: ' + kind);
+        let n = 1;
+        while (used.has('user-art/art-' + n)) n++;
+        const id = 'user-art/art-' + n;
+        used.add(id);
+        next.artwork ??= [];
+        next.artwork.push(normalize({ ...source, id }, fromBase64(source.data)));
+        mapping[kind] = id;
+      }
+      next.artLibraryRef = bundle.base;
+      next.artLibraryOverrides = mapping;
+      for (const floor of next.floors) { delete floor.wallArtRef; delete floor.floorArtRef; }
+      for (const target of next.targets) delete target.appearanceRef;
+      for (const entity of [...next.endpoints, ...(next.fixtures ?? []), next.zone]) delete entity.artworkRef;
+      delete next.robotArtRef;
+      validate(next);
+    });
+  }
+
   function attachArtwork(targetId, metadata, bytes, normalize, validate) {
     const target = world.targets.find(entry => entry.id === targetId);
     if (targetId !== null && !target) throw Error('Select a rescue target before adding artwork.');
@@ -525,7 +620,7 @@ function createMissionDraft(template) {
 
   return Object.freeze({
     snapshot, dirty, paint, paintStroke, renameFloor, moveFloor, title, addFloor, assessResize, resizeFloor, place, placePair, remove,
-    setEntity, duplicateEntity, setMissionSettings, applyLibraryArtwork, attachArtwork, updateArtwork, openDraft, revision: () => revision, addTargetGroup, setTargetGroup, removeTargetGroup, addObjective, setObjective, removeObjective, newDraft, exportDraft, replaceDraft,
+    setEntity, duplicateEntity, saveRobotProfile, removeRobotProfile, setMissionSettings, applyLibraryArtwork, setArtLibrary, setLibraryImage, resetLibraryImage, importArtLibrary, attachArtwork, updateArtwork, openDraft, revision: () => revision, addTargetGroup, setTargetGroup, removeTargetGroup, addObjective, setObjective, removeObjective, newDraft, exportDraft, replaceDraft,
     undo: () => moveHistory(undo, redo),
     redo: () => moveHistory(redo, undo),
     canUndo: () => Boolean(undo.length),

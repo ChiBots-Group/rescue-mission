@@ -154,6 +154,119 @@
         }
       },
       "required": []
+    },
+    "artLibraryRef": {
+      "type": "string",
+      "enum": [
+        "generic-starter",
+        "classic-inspired",
+        "warehouse",
+        "garage"
+      ]
+    },
+    "artLibraryOverrides": {
+      "type": "object",
+      "properties": {
+        "wall": {
+          "type": "string",
+          "pattern": "^user-art/art-[1-9][0-9]*$"
+        },
+        "floor": {
+          "type": "string",
+          "pattern": "^user-art/art-[1-9][0-9]*$"
+        },
+        "target": {
+          "type": "string",
+          "pattern": "^user-art/art-[1-9][0-9]*$"
+        },
+        "elevator": {
+          "type": "string",
+          "pattern": "^user-art/art-[1-9][0-9]*$"
+        },
+        "obstacle": {
+          "type": "string",
+          "pattern": "^user-art/art-[1-9][0-9]*$"
+        },
+        "door": {
+          "type": "string",
+          "pattern": "^user-art/art-[1-9][0-9]*$"
+        },
+        "zone": {
+          "type": "string",
+          "pattern": "^user-art/art-[1-9][0-9]*$"
+        },
+        "robot": {
+          "type": "string",
+          "pattern": "^user-art/art-[1-9][0-9]*$"
+        },
+        "window": {
+          "type": "string",
+          "pattern": "^user-art/art-[1-9][0-9]*$"
+        },
+        "furniture": {
+          "type": "string",
+          "pattern": "^user-art/art-[1-9][0-9]*$"
+        },
+        "object": {
+          "type": "string",
+          "pattern": "^user-art/art-[1-9][0-9]*$"
+        }
+      },
+      "additionalProperties": false
+    },
+    "customRobots": {
+      "type": "array",
+      "maxItems": 12,
+      "items": {
+        "type": "object",
+        "required": [
+          "formatVersion",
+          "kind",
+          "id",
+          "title",
+          "radius",
+          "speed",
+          "turnSpeed",
+          "gripperReach"
+        ],
+        "properties": {
+          "formatVersion": {
+            "const": 1
+          },
+          "kind": {
+            "const": "robot"
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^user-robot/robot-[1-9][0-9]*$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "radius": {
+            "type": "number",
+            "minimum": 0.05,
+            "maximum": 0.45
+          },
+          "speed": {
+            "type": "number",
+            "minimum": 0.1,
+            "maximum": 5
+          },
+          "turnSpeed": {
+            "type": "number",
+            "minimum": 0.1,
+            "maximum": 8
+          },
+          "gripperReach": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 3
+          }
+        }
+      }
     }
   },
   "required": [
@@ -399,7 +512,11 @@
         "type": {
           "enum": [
             "obstacle",
-            "door"
+            "door",
+            "closed-door",
+            "window",
+            "furniture",
+            "object"
           ]
         },
         "artworkRef": {

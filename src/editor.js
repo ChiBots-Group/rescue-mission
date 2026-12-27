@@ -3,6 +3,33 @@
 function setupMissionEditor({ template, robots, references, validate, validateSettings, testPlay, exitTest, showView }) {
   const editor = $('editor');
   const draft = createMissionDraft(template);
+  const builtInRobots = robots.slice();
+  let selectedRobot = builtInRobots[0].id;
+  const editorPanels = { mission: 'editor-mission-panel', maps: 'editor-layout-panel',
+    library: 'editor-library-panel', robots: 'editor-robots-panel', files: 'editor-files-panel', help: 'editor-help-panel' };
+  function selectEditorTab(tab) {
+    for (const [key, id] of Object.entries(editorPanels)) $(id).hidden = key !== tab;
+    $('editor-map-toolbar').hidden = tab !== 'maps';
+    for (const button of document.querySelectorAll('[data-editor-tab]')) {
+      const selected = button.dataset.editorTab === tab;
+      button.setAttribute('aria-selected', String(selected));
+      button.tabIndex = selected ? 0 : -1;
+    }
+  }
+  for (const button of document.querySelectorAll('[data-editor-tab]')) {
+    button.onclick = () => selectEditorTab(button.dataset.editorTab);
+    button.onkeydown = event => {
+      const tabs = [...document.querySelectorAll('[data-editor-tab]')];
+      const index = tabs.indexOf(button);
+      const next = event.key === 'ArrowRight' ? (index + 1) % tabs.length :
+        event.key === 'ArrowLeft' ? (index + tabs.length - 1) % tabs.length :
+        event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : -1;
+      if (next < 0) return;
+      event.preventDefault();
+      selectEditorTab(tabs[next].dataset.editorTab);
+      tabs[next].focus();
+    };
+  }
   const floorPicker = $('edit-floor');
   const grid = $('edit-grid');
   const viewport = $('edit-plan');
@@ -18,7 +45,11 @@ function setupMissionEditor({ template, robots, references, validate, validateSe
     target: 'Target · Choose an open tile, then use Inspect to edit the target or apply your artwork.',
     elevator: 'Elevator · Set the arrival heading and choose a tile. Switch floors, set the other heading, and choose the paired tile.',
     obstacle: 'Obstacle · Choose an open tile to place a solid object that blocks the robot.',
-    door: 'Door · Choose an open tile to place a decorative doorway the robot can drive through.'
+    door: 'Door · Place a decorative doorway the robot can drive through.',
+    'closed-door': 'Closed door · Place a solid door that blocks the robot.',
+    window: 'Window · Place a decorative window frame.',
+    furniture: 'Furniture · Place a solid furnishing.',
+    object: 'Object · Place a solid themed object.'
   };
   const status = $('edit-status');
   let testing = false;
@@ -64,7 +95,7 @@ function setupMissionEditor({ template, robots, references, validate, validateSe
     const tool = { layout: 'wall', entities: 'spawn', elevator: 'elevator' }[step];
     firstEndpoint = null;
     if (tool) toolPicker.value = tool;
-    if (step === 'objectives') $('objective-panel').open = true;
+    selectEditorTab(step === 'objectives' ? 'mission' : 'maps');
   }
 
   function chooseStarter(mode) {
@@ -100,6 +131,8 @@ function setupMissionEditor({ template, robots, references, validate, validateSe
   }
 
   function jumpToIssue(issue) {
+    selectEditorTab(issue.panel === 'mission-settings' ? 'robots' :
+      ['objective-panel', 'target-group-panel'].includes(issue.panel) || issue.field === 'edit-title' ? 'mission' : 'maps');
     const mission = draft.snapshot();
     const floor = mission.floors.find(entry => entry.id === issue.floorId);
     if (floor) floorPicker.value = floor.id;
@@ -208,7 +241,7 @@ function setupMissionEditor({ template, robots, references, validate, validateSe
     const record = records.find(entry => entry.key === picker.value);
     fillPicker($('inspect-floor'), mission.floors.map(entry => [entry.id, entry.label]),
       mission.floors.some(entry => entry.id === record?.entity.floorId) ? record.entity.floorId : floor.id);
-    $('duplicate-entity').hidden = !['target', 'obstacle', 'door'].includes(record?.type);
+    $('duplicate-entity').hidden = !['target', 'obstacle', 'door', 'closed-door', 'window', 'furniture', 'object'].includes(record?.type);
     for (const id of ['inspect-x', 'inspect-y', 'inspect-floor', 'apply-entity']) $(id).disabled = !record;
     $('inspect-heading-field').hidden = !['spawn', 'elevator'].includes(record?.type);
     $('inspect-radius-field').hidden = !['zone', 'elevator'].includes(record?.type);
@@ -314,7 +347,21 @@ function setupMissionEditor({ template, robots, references, validate, validateSe
     }
   }
 
+  function syncRobotProfiles(mission) {
+    robots = [...builtInRobots, ...(mission.customRobots ?? [])];
+    if (!robots.some(robot => robot.id === selectedRobot)) selectedRobot = robots[0].id;
+    fillPicker($('robot-profile'), robots.map(robot => [robot.id, robot.title]), selectedRobot);
+    const robot = robots.find(item => item.id === selectedRobot);
+    $('robot-title').value = robot.title;
+    $('robot-radius').value = robot.radius;
+    $('robot-speed').value = robot.speed;
+    $('robot-turn').value = robot.turnSpeed;
+    $('robot-grip').value = robot.gripperReach ?? 0;
+    $('delete-robot-profile').disabled = !selectedRobot.startsWith('user-robot/');
+  }
+
   function syncMissionSettings(mission) {
+    syncRobotProfiles(mission);
     const allowed = mission.allowedRobotRefs ?? [mission.robotRef];
     fillChecks('allowed-robots', 'Allowed robots', robots.map(robot => [robot.id, robot.title ?? robot.id]), allowed);
     fillPicker($('default-robot'), robots.map(robot => [robot.id, robot.title ?? robot.id]), mission.robotRef);
@@ -330,6 +377,7 @@ function setupMissionEditor({ template, robots, references, validate, validateSe
 
   function draw(options = {}) {
     const mission = draft.snapshot();
+    syncLibraryEditor(mission);
     if (!options.keepDiagnostics) $('draft-diagnostics').hidden = true;
     const floor = activeFloor(mission);
     const floorIndex = mission.floors.indexOf(floor);
@@ -444,24 +492,18 @@ function setupMissionEditor({ template, robots, references, validate, validateSe
   function show() {
     showView('editor');
     if (!floorPicker.options.length) syncFloors();
-    if (!libraryPicker.options.length) {
-      fillPicker(libraryPicker, builtInArtwork.libraries.map(library => [library.id, library.title]), 'generic-starter');
-      usagePicker.value = 'wall';
-      syncLibraryPicker();
-    }
     draw();
-    $('edit-title').focus();
+    document.querySelectorAll('[data-editor-tab]').forEach(button => {
+      if (button.getAttribute('aria-selected') === 'true') button.focus();
+    });
   }
 
   $('create-mission').onclick = () => {
     if (testing) endTest();
     else show();
   };
-  $('open-editor-help').onclick = () => {
-    $('editor-quick-start').open = true;
-    $('editor-help-heading').focus();
-  };
   $('new-mission').onclick = () => {
+    selectEditorTab('mission');
     $('new-mission-options').hidden = false;
     $('new-one-floor').focus();
   };
@@ -623,6 +665,55 @@ function setupMissionEditor({ template, robots, references, validate, validateSe
     draw();
     status.textContent = 'Objective updated.';
   });
+  $('robot-profile').onchange = () => {
+    selectedRobot = $('robot-profile').value;
+    syncRobotProfiles(draft.snapshot());
+  };
+  function saveRobotFromForm(copy) {
+    const profile = { title: $('robot-title').value.trim(), radius: Number($('robot-radius').value),
+      speed: Number($('robot-speed').value), turnSpeed: Number($('robot-turn').value),
+      gripperReach: Number($('robot-grip').value) };
+    const existing = !copy && selectedRobot.startsWith('user-robot/') ? selectedRobot : null;
+    selectedRobot = draft.saveRobotProfile(profile, existing);
+    draw();
+    $('robot-editor-status').textContent = 'Robot saved to this mission.';
+  }
+  function robotAction(action) {
+    try { action(); } catch (error) { $('robot-editor-status').textContent = error.message; }
+  }
+  $('save-robot-profile').onclick = () => robotAction(() => saveRobotFromForm(false));
+  $('copy-robot-profile').onclick = () => robotAction(() => saveRobotFromForm(true));
+  $('new-robot-profile').onclick = () => {
+    selectedRobot = builtInRobots[0].id;
+    syncRobotProfiles(draft.snapshot());
+    $('robot-title').value = 'My robot';
+    $('robot-title').focus();
+  };
+  $('delete-robot-profile').onclick = () => applyEdit(() => {
+    draft.removeRobotProfile(selectedRobot);
+    selectedRobot = builtInRobots[0].id;
+    draw();
+    $('robot-editor-status').textContent = 'Custom robot removed.';
+  });
+  function selectedRobotProfile() { return robots.find(robot => robot.id === selectedRobot); }
+  $('export-robot-json').onclick = () =>
+    downloadMissionFile(JSON.stringify(robotTransfer(selectedRobotProfile()), null, 2), 'application/json', 'chibots-robot.json');
+  $('export-robot-zip').onclick = () =>
+    downloadMissionFile(writeRobotZip(selectedRobotProfile()), 'application/zip', 'chibots-robot.zip');
+  $('import-robot').onchange = async () => {
+    const input = $('import-robot');
+    const file = input.files[0];
+    input.value = '';
+    if (!file) return;
+    try {
+      if (file.size > 65536) throw Error('Robot file exceeds 64 KB.');
+      const robot = file.name.toLowerCase().endsWith('.zip')
+        ? readRobotZip(new Uint8Array(await file.arrayBuffer())) : readRobotTransfer(JSON.parse(await file.text()));
+      selectedRobot = draft.saveRobotProfile(robot);
+      draw();
+      $('robot-editor-status').textContent = 'Robot imported as a custom copy.';
+    } catch (error) { $('robot-editor-status').textContent = error.message; }
+  };
   $('mission-timer').onchange = syncTimerFields;
   $('default-robot').onchange = syncRobotWarning;
   $('allowed-robots').addEventListener('change', syncRobotWarning);
@@ -644,30 +735,91 @@ function setupMissionEditor({ template, robots, references, validate, validateSe
   });
   const libraryPicker = $('asset-library');
   const usagePicker = $('asset-usage');
-  const assetPicker = $('asset-pick');
-  function syncLibraryPicker() {
-    const available = builtInArtwork.assets.filter(asset =>
-      asset.library === libraryPicker.value && asset.usage === usagePicker.value);
-    fillPicker(assetPicker, available.map(asset => [asset.id, asset.title]));
-    const asset = available.find(entry => entry.id === assetPicker.value);
+  const libraryStatus = $('library-editor-status');
+  function previewLibrary() {
+    const mission = draft.snapshot();
+    const kind = usagePicker.value;
+    const base = libraryPicker.value || mission.artLibraryRef || 'generic-starter';
+    const custom = base === mission.artLibraryRef
+      ? (mission.artwork ?? []).find(item => item.id === mission.artLibraryOverrides?.[kind]) : undefined;
+    const asset = custom ?? builtInArtwork.assets.find(item => item.id === base + '/' + kind);
+    const preview = $('library-art-preview');
+    preview.hidden = !asset;
     if (!asset) return;
-    $('library-art-preview').src = 'data:' + asset.mime + ';base64,' + asset.data;
-    $('library-art-credit').textContent = asset.creator + ' · ' + asset.license + '. ' + asset.provenance;
+    preview.src = 'data:' + asset.mime + ';base64,' + asset.data;
+    $('library-art-credit').textContent = asset.creator + ' · ' + asset.license + '. ' + (asset.provenance ?? '');
   }
-  libraryPicker.onchange = syncLibraryPicker;
-  usagePicker.onchange = syncLibraryPicker;
-  assetPicker.onchange = syncLibraryPicker;
-
-  function applyLibrary(ref) {
-    applyEdit(() => {
-      draft.applyLibraryArtwork(usagePicker.value, floorPicker.value, $('inspect-entity').value,
-        ref, getLibraryArtwork);
+  function syncLibraryEditor(mission) {
+    const kind = usagePicker.value || 'wall';
+    fillPicker(libraryPicker, builtInArtwork.libraries.map(item => [item.id, item.title]), mission.artLibraryRef ?? 'generic-starter');
+    fillPicker(usagePicker, libraryKinds.map(item => [item, item]), kind);
+    previewLibrary();
+  }
+  usagePicker.onchange = previewLibrary;
+  libraryPicker.onchange = previewLibrary;
+  $('apply-library-art').onclick = () => applyEdit(() => {
+    draft.setArtLibrary(libraryPicker.value, builtInArtwork.libraries);
+    draw();
+    libraryStatus.textContent = 'Entire library applied. Previous slot overrides were cleared.';
+  });
+  $('reset-library-art').onclick = () => applyEdit(() => {
+    draft.resetLibraryImage(usagePicker.value);
+    draw();
+    libraryStatus.textContent = 'Theme image restored.';
+  });
+  $('library-image-file').onchange = async () => {
+    const input = $('library-image-file');
+    const file = input.files[0];
+    input.value = '';
+    if (!file) return;
+    try {
+      if (libraryPicker.value !== draft.snapshot().artLibraryRef) throw Error('Apply the selected library before editing it.');
+      if (file.size > artworkByteLimit) throw Error('Image exceeds 2 MB.');
+      const metadata = { title: $('library-image-title').value.trim(),
+        creator: $('library-image-creator').value.trim(), license: $('library-image-license').value.trim() };
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const record = normalizeArtwork({ ...metadata, id: 'user-art/art-1' }, bytes);
+      await decodeBrowserArtwork(bytes, record);
+      draft.setLibraryImage(usagePicker.value, metadata, bytes, normalizeArtwork, validateMissionArtwork, libraryKinds);
       draw();
-      status.textContent = ref ? 'Built-in artwork applied.' : 'Default artwork restored.';
-    });
-  }
-  $('apply-library-art').onclick = () => applyLibrary(assetPicker.value);
-  $('reset-library-art').onclick = () => applyLibrary(undefined);
+      libraryStatus.textContent = 'Library slot replaced throughout the mission.';
+    } catch (error) { libraryStatus.textContent = error.message; }
+  };
+  $('export-art-library').onclick = () => {
+    try {
+      const mission = draft.snapshot();
+      const overrides = mission.artLibraryOverrides ?? {};
+      const artwork = (mission.artwork ?? []).filter(item => Object.values(overrides).includes(item.id));
+      const bundle = { format: 'chibots-art-library-v1', name: $('library-name').value.trim() || 'My artwork library',
+        base: mission.artLibraryRef ?? 'generic-starter', overrides, artwork };
+      downloadMissionFile(JSON.stringify(bundle, null, 2), 'application/json', 'chibots-art-library.json');
+    } catch (error) { libraryStatus.textContent = error.message; }
+  };
+  $('export-art-library-zip').onclick = () => {
+    try {
+      const mission = draft.snapshot();
+      const overrides = mission.artLibraryOverrides ?? {};
+      const artwork = (mission.artwork ?? []).filter(item => Object.values(overrides).includes(item.id));
+      const bundle = { format: 'chibots-art-library-v1', name: $('library-name').value.trim() || 'My artwork library',
+        base: mission.artLibraryRef ?? 'generic-starter', overrides, artwork };
+      downloadMissionFile(writeArtworkLibraryZip(bundle), 'application/zip', 'chibots-art-library.zip');
+    } catch (error) { libraryStatus.textContent = error.message; }
+  };
+  $('import-art-library').onchange = async () => {
+    const input = $('import-art-library');
+    const file = input.files[0];
+    input.value = '';
+    if (!file) return;
+    try {
+      if (file.size > 18 * 1024 * 1024) throw Error('Library file is too large.');
+      const bundle = file.name.toLowerCase().endsWith('.zip')
+        ? readArtworkLibraryZip(new Uint8Array(await file.arrayBuffer())) : JSON.parse(await file.text());
+      draft.importArtLibrary(bundle, builtInArtwork.libraries, libraryKinds, normalizeArtwork, artworkFromBase64, validateMissionArtwork);
+      $('library-name').value = String(bundle.name ?? 'My artwork library').slice(0, 100);
+      draw();
+      libraryStatus.textContent = 'Library imported and applied.';
+    } catch (error) { libraryStatus.textContent = error.message; }
+  };
 
   $('edit-validate').onclick = () => {
     try {
@@ -739,11 +891,6 @@ function setupMissionEditor({ template, robots, references, validate, validateSe
     $('save-artwork-credits').disabled = !image;
     $('apply-mission-artwork').disabled = !image || !$('inspect-entity').value.startsWith('target:');
   }
-  $('open-my-artwork').onclick = () => {
-    artworkDetails.open = true;
-    showImageDetails();
-    missionImages.focus();
-  };
   artworkDetails.addEventListener('toggle', () => {
     if (!artworkDetails.open) return;
     const image = draft.snapshot().artwork?.find(entry => entry.id === missionImages.value);

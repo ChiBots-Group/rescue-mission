@@ -60,7 +60,7 @@ test('the generated HTML starts the two-floor scenario and preserves live state 
   const html = readFileSync('dist/foundation/index.html', 'utf8');
   assert.match(html, /href="https:\/\/chicagobots\.org"[^>]*>CHIBOTS - CHICAGO AREA ROBOTICS GROUP/);
   assert.match(html, /href="https:\/\/chicagobots\.org\/2026\/12\/05\/chibots-rescue-mission-intro\/"[^>]*>ChiBots: RESCUE MISSION/);
-  assert.match(html, /id="telemetry"[^]*?id="timer"[^]*?id="view"[^]*?id="map-panel"[^]*?id="control-deck"[^]*?id="hint"/);
+  assert.match(html, /id="telemetry"[^]*?id="timer"[^]*?id="view"[^]*?id="map-panel"[^]*?class="mission-feedback"[^]*?id="hint"/);
   assert.match(html, /#hud\{grid-template-columns:minmax\(0,1fr\)/);
   assert.match(html, /-webkit-user-select:none/);
   const source = html.match(/<script>\n([\s\S]*)<\/script>/)[1];
@@ -72,7 +72,7 @@ test('the generated HTML starts the two-floor scenario and preserves live state 
   const canvas = {
     createLinearGradient: () => ({ addColorStop() {} }),
     fillText() {}, fillRect() {}, beginPath() {}, closePath() {}, moveTo() {}, lineTo() {}, arc() {},
-    fill() {}, stroke() {}, save() {}, translate() {}, rotate() {}, restore() {}
+    fill() {}, stroke() {}, save() {}, translate() {}, rotate() {}, scale() {}, restore() {}
   };
   function makeNode(id) {
     return {
@@ -110,8 +110,8 @@ test('the generated HTML starts the two-floor scenario and preserves live state 
   };
   const state = new Script(source + '\n(() => simulation.snapshot())').runInNewContext(environment);
   const mode = node('display-mode');
-  assert.equal(mode.value, 'touch');
-  assert.equal(node('hud').parent, 'telemetry');
+  assert.equal(mode.value, 'classic');
+  assert.equal(node('hud').parent, 'camera');
   mode.value = 'classic';
   mode.handlers.change();
   assert.equal(node('hud').parent, 'camera');

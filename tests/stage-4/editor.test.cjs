@@ -133,7 +133,7 @@ test('bundled editor paints, tests, and opens an incomplete draft for repair', a
   assert.equal(tile().className, 'floor-tile');
   tile().onclick();
   assert.equal(tile().className, 'wall-tile');
-  node('edit-test').onclick();
+  await node('edit-test').onclick();
   assert.equal(node('editor').hidden, true);
   assert.equal(node('exit-test').hidden, false);
   node('exit-test').onclick();
@@ -192,7 +192,7 @@ test('bundled editor paints, tests, and opens an incomplete draft for repair', a
   node('guide-next').onclick();
   node('guide-next').onclick();
   assert.match(node('guide-step').textContent, /Test and save/);
-  node('edit-test').onclick();
+  await node('edit-test').onclick();
   assert.equal(node('lift').hidden, true);
   node('exit-test').onclick();
   assert.match(node('guide-step').textContent, /Test and save/);
@@ -205,7 +205,7 @@ test('bundled editor paints, tests, and opens an incomplete draft for repair', a
   assert.match(node('guide-step').textContent, /Connect the floors/);
   node('guide-next').onclick();
   assert.match(node('edit-status').textContent, /Place a linked elevator/);
-  node('edit-test').onclick();
+  await node('edit-test').onclick();
   assert.equal(node('editor').hidden, false);
   assert.match(node('edit-status').textContent, /Place a linked elevator/);
   node('edit-grid').children[18].onclick();
@@ -215,7 +215,7 @@ test('bundled editor paints, tests, and opens an incomplete draft for repair', a
   node('guide-next').onclick();
   assert.match(node('guide-step').textContent, /Review objectives/);
   node('guide-next').onclick();
-  node('edit-test').onclick();
+  await node('edit-test').onclick();
   assert.equal(node('lift').hidden, false);
 
 });
@@ -399,7 +399,7 @@ test('solid obstacles block driving and vision, and decorative doors allow passa
   assert.equal(scene.world.tiles[2][3], '1');
   assert.equal(scene.world.tiles[2][2], '0');
   assert.equal(scene.world.obstacleTiles.has('3:2'), true);
-  assert.equal(scene.doors.length, 1);
+  assert.ok([...scene.world.wallSurfaces.values()].some(feature => feature.type === 'door'));
   const { castRay } = require('../../src/simulation.js');
   assert.equal(castRay(scene.world, 2.5, 2.5, 0).mx, 3);
   sim.step({ recover: true });

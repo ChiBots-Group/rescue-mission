@@ -13,7 +13,8 @@ function collectDraftDiagnostics(mission, validate, robotRef, references = {}) {
     : builtInArtwork.assets.map(asset => asset.id);
   const floors = new Map(mission.floors.map(floor => [floor.id, floor]));
   const endpoints = new Map(mission.endpoints.map(endpoint => [endpoint.id, endpoint]));
-  const obstacles = new Set((mission.fixtures ?? []).filter(entry => entry.type === 'obstacle')
+  const solidTypes = ['obstacle', 'closed-door', 'furniture', 'object'];
+  const obstacles = new Set((mission.fixtures ?? []).filter(entry => solidTypes.includes(entry.type))
     .map(entry => entry.floorId + ':' + Math.floor(entry.x) + ':' + Math.floor(entry.y)));
   let simulation;
 
@@ -24,13 +25,14 @@ function collectDraftDiagnostics(mission, validate, robotRef, references = {}) {
     const x = Math.floor(entity.x);
     const y = Math.floor(entity.y);
     const label = { spawn: 'Robot start', zone: 'Mission zone', elevator: 'Elevator',
-      target: 'Target', obstacle: 'Obstacle', door: 'Decorative door' }[type];
+      target: 'Target', obstacle: 'Obstacle', door: 'Decorative door', 'closed-door': 'Closed door',
+      window: 'Window', furniture: 'Furniture', object: 'Object' }[type];
     const name = label + (entity.id ? ' ' + entity.id : '');
     const location = { entityKey: key, floorId: floor?.id, x, y };
     if (!floor || floor.tiles[y]?.[x] === undefined) {
       error('ENTITY_OFF_MAP', name + ' is outside a floor plan. Move it to an open interior tile.', location);
     } else if (floor.tiles[y][x] !== '0' ||
-        (type !== 'obstacle' && obstacles.has(floor.id + ':' + x + ':' + y))) {
+        (!solidTypes.includes(type) && obstacles.has(floor.id + ':' + x + ':' + y))) {
       error('ENTITY_BLOCKED', name + ' is on a wall or solid obstacle. Clear the tile or move the entity.', location);
     }
     if (type === 'elevator') {
@@ -65,8 +67,9 @@ function collectDraftDiagnostics(mission, validate, robotRef, references = {}) {
   }
 
   const allowed = mission.allowedRobotRefs ?? [mission.robotRef];
-  if (!allowed.includes(mission.robotRef) || allowed.some(id => references.robotIds && !references.robotIds.includes(id))) {
-    error('ROBOT_SELECTION', 'Choose a built-in default robot and include it in the allowed list.',
+  const customRobotIds = (mission.customRobots ?? []).map(robot => robot.id);
+  if (!allowed.includes(mission.robotRef) || allowed.some(id => references.robotIds && !references.robotIds.includes(id) && !customRobotIds.includes(id))) {
+    error('ROBOT_SELECTION', 'Choose an available default robot and include it in the allowed list.',
       { field: 'default-robot', panel: 'mission-settings' });
   }
 

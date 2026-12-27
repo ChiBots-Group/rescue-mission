@@ -49,6 +49,15 @@
       },
       "minItems": 0,
       "maxItems": 24
+    },
+    "robots": {
+      "type": "array",
+      "maxItems": 12,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^robots/robot-[1-9][0-9]*\\.json$"
+      }
     }
   },
   "required": [

@@ -12,7 +12,7 @@ const packageBuiltIns = { id: 'core/foundation', version: '0.2.0' };
 const artworkDependency = { id: packageLibrary.builtInArtwork.id, version: packageLibrary.builtInArtwork.version };
 const bundledPackageDependencies = new Map([
   [packageBuiltIns.id, packageBuiltIns],
-  [artworkDependency.id, { ...artworkDependency, dependencies: [packageBuiltIns] }]
+  [artworkDependency.id, { ...artworkDependency, compatibleVersions: ['0.1.0'], dependencies: [packageBuiltIns] }]
 ]);
 
 function packageIdentity(title) {
@@ -41,7 +41,8 @@ function exportMissionPackage(mission, kind = 'missionPackage') {
   packageDraft(mission);
   if (!['missionPackage', 'artworkDraft'].includes(kind)) throw Error('Unsupported package type.');
   const art = packageArt.validateMissionArtwork(mission);
-  const { artwork, ...definition } = mission;
+  const { artwork, customRobots, ...definition } = mission;
+  const profiles = (typeof module === 'object' ? require('./robot-library.js').missionRobotProfiles : missionRobotProfiles)(mission);
   const library = packageLibrary.missionLibraryArtwork(mission);
   const files = new Map();
   const manifest = {
@@ -49,7 +50,21 @@ function exportMissionPackage(mission, kind = 'missionPackage') {
     title: mission.title, entry: 'mission.json', dependencies: [packageBuiltIns], artwork: []
   };
   if (library.size) manifest.dependencies.push(artworkDependency);
-  const usedArtwork = new Set(mission.targets.map(target => target.appearanceRef));
+  if (profiles.size) {
+    manifest.robots = [];
+    for (const robot of profiles.values()) {
+      const path = 'robots/' + robot.id.split('/')[1] + '.json';
+      manifest.robots.push(path);
+      files.set(path, new TextEncoder().encode(JSON.stringify(robot, null, 2)));
+    }
+  }
+  const usedArtwork = new Set([
+    ...mission.targets.map(target => target.appearanceRef),
+    ...Object.values(mission.artLibraryOverrides ?? {}),
+    ...mission.floors.flatMap(floor => [floor.wallArtRef, floor.floorArtRef]),
+    ...[...mission.endpoints, ...(mission.fixtures ?? []), mission.zone].map(entity => entity.artworkRef),
+    mission.robotArtRef
+  ]);
   for (const [id, record] of art) {
     if (kind === 'missionPackage' && !usedArtwork.has(id)) continue;
     const { data, ...metadata } = record;
@@ -83,8 +98,18 @@ function importMissionPackage(bytes) {
   }
   const definition = readJson('mission.json');
   packageDraft(definition);
-  if (Object.hasOwn(definition, 'artwork') || manifest.title !== definition.title) throw Error('Invalid package mission definition.');
+  if (Object.hasOwn(definition, 'artwork') || Object.hasOwn(definition, 'customRobots') || manifest.title !== definition.title) throw Error('Invalid package mission definition.');
   const expected = new Set(['manifest.json', 'mission.json']);
+  const robotPaths = manifest.robots ?? [];
+  if (!Array.isArray(robotPaths) || robotPaths.length > 12) throw Error('Invalid robot manifest.');
+  const customRobots = robotPaths.map(path => {
+    if (typeof path !== 'string' || !/^robots\/robot-[1-9][0-9]*\.json$/.test(path) || expected.has(path)) throw Error('Invalid robot path.');
+    const robot = readJson(path);
+    if (path !== 'robots/' + robot.id?.split('/')[1] + '.json') throw Error('Robot path does not match its ID.');
+    expected.add(path);
+    return robot;
+  });
+  (typeof module === 'object' ? require('./robot-library.js').missionRobotProfiles : missionRobotProfiles)({ customRobots });
   const artwork = manifest.artwork.map(record => {
     const path = record?.path;
     if (expected.has(path) || !files.has(path)) throw Error('Missing or duplicate artwork file.');
@@ -97,11 +122,47 @@ function importMissionPackage(bytes) {
     return art;
   });
   if (expected.size !== files.size) throw Error('The archive includes undeclared files.');
-  const mission = { ...definition, ...(artwork.length ? { artwork } : {}) };
+  const mission = { ...definition, ...(artwork.length ? { artwork } : {}), ...(customRobots.length ? { customRobots } : {}) };
   packageArt.validateMissionArtwork(mission);
   const library = packageLibrary.missionLibraryArtwork(mission);
   if (library.size && !requested.some(entry => entry.id === artworkDependency.id)) throw Error('Built-in artwork dependency is missing from the manifest.');
   return { kind: manifest.kind, mission, dependencies: [...dependencies.values()].map(({ id, version }) => ({ id, version })) };
 }
 
-if (typeof module === 'object') module.exports = { exportMissionPackage, importMissionPackage };
+// Standalone libraries use the same bounded, stored ZIP format as mission packages.
+function writeArtworkLibraryZip(bundle) {
+  if (bundle?.format !== 'chibots-art-library-v1' || !Array.isArray(bundle.artwork)) throw Error('Invalid library.');
+  const files = new Map();
+  const artwork = bundle.artwork.map(record => {
+    const { data, ...metadata } = record;
+    const path = 'artwork/' + record.id.split('/')[1] + '.' + record.extension;
+    if (files.has(path)) throw Error('Duplicate library image.');
+    files.set(path, packageArt.artworkFromBase64(data));
+    return { ...metadata, path };
+  });
+  files.set('library.json', new TextEncoder().encode(JSON.stringify({ ...bundle, artwork }, null, 2)));
+  return packageZip.writeMissionZip(files);
+}
+
+function readArtworkLibraryZip(bytes) {
+  const files = packageZip.readMissionZip(bytes);
+  const manifest = files.get('library.json');
+  if (!manifest || manifest.length > packageTextLimit) throw Error('Missing or oversized library manifest.');
+  const bundle = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(manifest));
+  if (bundle?.format !== 'chibots-art-library-v1' || !Array.isArray(bundle.artwork) || bundle.artwork.length > 24) {
+    throw Error('Unsupported artwork library.');
+  }
+  const expected = new Set(['library.json']);
+  bundle.artwork = bundle.artwork.map(record => {
+    const path = record.path;
+    if (expected.has(path) || !files.has(path)) throw Error('Missing or duplicate library image.');
+    const art = packageArt.normalizeArtwork(record, files.get(path));
+    if (path !== 'artwork/' + art.id.split('/')[1] + '.' + art.extension) throw Error('Invalid library image path.');
+    expected.add(path);
+    return art;
+  });
+  if (expected.size !== files.size) throw Error('Library ZIP includes undeclared files.');
+  return bundle;
+}
+
+if (typeof module === 'object') module.exports = { exportMissionPackage, importMissionPackage, writeArtworkLibraryZip, readArtworkLibraryZip };

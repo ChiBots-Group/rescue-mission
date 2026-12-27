@@ -10,11 +10,27 @@ const cameraView = $('view');
 const drivingConsole = $('operator-panel');
 const skinAccents = Object.freeze({ ems: '#f1ac48', workshop: '#91dce8', night: '#bda4ff' });
 const customAccents = new Map();
+for (const skin of Object.keys(skinAccents)) {
+  const color = readPreference('chibots.accent.v1.' + skin);
+  if (/^#[0-9a-f]{6}$/i.test(color ?? '')) customAccents.set(skin, color);
+}
 
+const displayStorageKey = 'chibots.display.v1';
+const skinStorageKey = 'chibots.skin.v1';
+function readPreference(key) {
+  try { return globalThis.localStorage?.getItem(key) ?? null; } catch { return null; }
+}
+function savePreference(key, value) {
+  try { globalThis.localStorage?.setItem(key, value); } catch { /* Storage may be unavailable. */ }
+}
+function defaultDisplay() {
+  return window.matchMedia?.('(pointer: coarse)').matches ? 'touch' : 'classic';
+}
 function applyDisplay() {
   clearControls();
   const mode = modePicker.value;
   document.body.dataset.display = mode;
+  savePreference(displayStorageKey, mode);
   if (mode === 'classic') cameraView.insertBefore(hud, $('overlay'));
   else $('telemetry').append(hud);
 }
@@ -23,6 +39,7 @@ function applySkin() {
   clearControls();
   const skin = skinPicker.value;
   document.body.dataset.skin = skin;
+  savePreference(skinStorageKey, skin);
   accentPicker.value = customAccents.get(skin) ?? skinAccents[skin];
   document.body.style.setProperty('--panel-accent', accentPicker.value);
 }
@@ -43,6 +60,7 @@ let padA = false;
 let waitForNeutralPad = true;
 let testingDraft = false;
 let activeArtwork = new Map();
+let artworkLoad = null;
 let sharedMission;
 let selectedMission;
 let playView = 'mission-selection';
@@ -76,18 +94,22 @@ function clearControls() {
   previousTime = performance.now();
 }
 
-modePicker.value = 'touch';
-skinPicker.value = 'ems';
+const savedDisplay = readPreference(displayStorageKey);
+modePicker.value = ['classic', 'touch', 'console'].includes(savedDisplay) ? savedDisplay : defaultDisplay();
+const savedSkin = readPreference(skinStorageKey);
+skinPicker.value = Object.hasOwn(skinAccents, savedSkin) ? savedSkin : 'ems';
 applyDisplay();
 applySkin();
 modePicker.addEventListener('change', applyDisplay);
 skinPicker.addEventListener('change', applySkin);
 accentPicker.addEventListener('input', () => {
   customAccents.set(skinPicker.value, accentPicker.value);
+  savePreference('chibots.accent.v1.' + skinPicker.value, accentPicker.value);
   applySkin();
 });
 $('reset-skin').onclick = () => {
   customAccents.delete(skinPicker.value);
+savePreference('chibots.accent.v1.' + skinPicker.value, '');
   applySkin();
 };
 window.matchMedia?.('(orientation: portrait)').addEventListener('change', clearControls);
@@ -113,7 +135,8 @@ function resetMission() {
 const trainingId = 'training/recovery';
 const builtInRescues = new Map([
   ['two-floor-preview', twoFloorData],
-  ['navigation-challenge', navigationData]
+  ['navigation-challenge', navigationData],
+  ['provisional-classic', classicData]
 ]);
 const missionIds = [trainingId, ...builtInRescues.keys(),
   ...manifest.entryMissionRefs.filter(id => id !== trainingId)];
@@ -121,6 +144,7 @@ const missionGoals = new Map([
   [trainingId, 'Practice driving, reading the minimap, and bringing one target home.'],
   ['two-floor-preview', 'Ride the elevator and deliver upstairs targets one at a time.'],
   ['navigation-challenge', 'Navigate around barriers to reach the green goal zone.'],
+  ['provisional-classic', 'Explore the provisional two-floor reconstruction and return the baby to safety.'],
   ['prototype/rescue', 'Find one rescue target in the original single-floor map and bring it home.']
 ]);
 
@@ -136,6 +160,7 @@ function renderCards() {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'mission-card';
+    button.setAttribute('data-mission', id);
     const title = document.createElement('strong');
     title.textContent = missionTitle(id);
     const goal = document.createElement('small');
@@ -202,7 +227,10 @@ $('leave-mission').onclick = () => {
   if (!confirmEndRun('End this run and return to all missions?')) return;
   showMissionSelection();
 };
-$('briefing-start').onclick = () => {
+$('briefing-start').onclick = async () => {
+  const mission = selectedMission;
+  if (artworkLoad) await artworkLoad;
+  if (playView !== 'briefing' || selectedMission !== mission) return;
   playView = 'play-screen';
   $('active-mission').textContent = missionTitle(selectedMission);
   showView(playView, 'operator-panel');
@@ -227,6 +255,7 @@ function describeControls(explicitDelivery, hasElevators = explicitDelivery, has
 function chooseMission(id) {
   const builtIn = builtInRescues.get(id);
   activeArtwork = new Map();
+  artworkLoad = null;
   if (id === 'shared-mission' && sharedMission) {
     simulation = createTwoFloorMission(sharedMission.data, registry);
     activeArtwork = sharedMission.images;
@@ -234,6 +263,14 @@ function chooseMission(id) {
   } else if (builtIn) {
     simulation = createTwoFloorMission(builtIn, registry);
     scene = simulation.cameraScene();
+    if (typeof Image !== 'undefined' && (simulation.libraryArtwork().size || simulation.artwork().size)) {
+      const loading = simulation;
+      artworkLoad = decodeSessionArtwork(loading).then(({ images, failures }) => {
+        if (simulation !== loading) return;
+        activeArtwork = images;
+        if (failures.length) console.warn('Artwork fallback:', failures);
+      }).catch(error => console.warn('Artwork could not be loaded:', error));
+    }
   } else {
     scene = registry.mission(id);
     simulation = createSimulation(scene);
