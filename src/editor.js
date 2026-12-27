@@ -5,6 +5,7 @@ function setupMissionEditor({ template, robots, references, validate, validateSe
   const draft = createMissionDraft(template);
   const builtInRobots = robots.slice();
   let selectedRobot = builtInRobots[0].id;
+  let robotGripImages = {};
   const editorPanels = { mission: 'editor-mission-panel', maps: 'editor-layout-panel',
     library: 'editor-library-panel', robots: 'editor-robots-panel', files: 'editor-files-panel', help: 'editor-help-panel' };
   function selectEditorTab(tab) {
@@ -357,6 +358,13 @@ function setupMissionEditor({ template, robots, references, validate, validateSe
     $('robot-speed').value = robot.speed;
     $('robot-turn').value = robot.turnSpeed;
     $('robot-grip').value = robot.gripperReach ?? 0;
+    const visual = robot.presentation ?? builtInRobots[0].presentation;
+    $('robot-skin').value = visual.skin;
+    $('robot-description').value = visual.description;
+    $('robot-background').value = visual.background;
+    $('robot-gripper-style').value = visual.gripperStyle;
+    for (const key of ['accent', 'panel', 'console', 'edge']) $('robot-' + key).value = visual[key];
+    robotGripImages = structuredClone(visual.gripperImages ?? {});
     $('delete-robot-profile').disabled = !selectedRobot.startsWith('user-robot/');
   }
 
@@ -672,7 +680,13 @@ function setupMissionEditor({ template, robots, references, validate, validateSe
   function saveRobotFromForm(copy) {
     const profile = { title: $('robot-title').value.trim(), radius: Number($('robot-radius').value),
       speed: Number($('robot-speed').value), turnSpeed: Number($('robot-turn').value),
-      gripperReach: Number($('robot-grip').value) };
+      gripperReach: Number($('robot-grip').value),
+      presentation: {
+        skin: $('robot-skin').value, description: $('robot-description').value.trim(),
+        background: $('robot-background').value, gripperStyle: $('robot-gripper-style').value,
+        ...Object.fromEntries(['accent', 'panel', 'console', 'edge'].map(key => [key, $('robot-' + key).value])),
+        ...(Object.keys(robotGripImages).length ? { gripperImages: robotGripImages } : {})
+      } };
     const existing = !copy && selectedRobot.startsWith('user-robot/') ? selectedRobot : null;
     selectedRobot = draft.saveRobotProfile(profile, existing);
     draw();
@@ -681,6 +695,27 @@ function setupMissionEditor({ template, robots, references, validate, validateSe
   function robotAction(action) {
     try { action(); } catch (error) { $('robot-editor-status').textContent = error.message; }
   }
+  for (const state of ['open', 'closed']) {
+    $('robot-' + state + '-image').onchange = async () => {
+      const input = $('robot-' + state + '-image');
+      const file = input.files[0];
+      input.value = '';
+      if (!file) return;
+      try {
+        if (file.size > 262144) throw Error('Gripper image exceeds 256 KB.');
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        const header = inspectArtwork(bytes);
+        if (header.width > 512 || header.height > 512) throw Error('Gripper images must be at most 512 pixels per side.');
+        await decodeBrowserArtwork(bytes, { ...header, title: state + ' gripper' });
+        robotGripImages[state] = { mime: header.mime, width: header.width, height: header.height, data: artworkToBase64(bytes) };
+        $('robot-editor-status').textContent = 'Gripper image ready. Save the robot to keep it.';
+      } catch (error) { $('robot-editor-status').textContent = error.message; }
+    };
+  }
+  $('clear-robot-images').onclick = () => {
+    robotGripImages = {};
+    $('robot-editor-status').textContent = 'Custom gripper images cleared. Save the robot to keep the change.';
+  };
   $('save-robot-profile').onclick = () => robotAction(() => saveRobotFromForm(false));
   $('copy-robot-profile').onclick = () => robotAction(() => saveRobotFromForm(true));
   $('new-robot-profile').onclick = () => {
@@ -706,7 +741,7 @@ function setupMissionEditor({ template, robots, references, validate, validateSe
     input.value = '';
     if (!file) return;
     try {
-      if (file.size > 65536) throw Error('Robot file exceeds 64 KB.');
+      if (file.size > 1048576) throw Error('Robot file exceeds 1 MB.');
       const robot = file.name.toLowerCase().endsWith('.zip')
         ? readRobotZip(new Uint8Array(await file.arrayBuffer())) : readRobotTransfer(JSON.parse(await file.text()));
       selectedRobot = draft.saveRobotProfile(robot);
