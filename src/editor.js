@@ -3,6 +3,18 @@
 function setupMissionEditor({ template, robots, references, validate, validateSettings, testPlay, exitTest, showView }) {
   const editor = $('editor');
   const draft = createMissionDraft(template);
+  const editorPanels = { layout: 'editor-layout-panel', library: 'editor-library-panel',
+    robots: 'editor-robots-panel', objectives: 'editor-objectives-panel', help: 'editor-help-panel' };
+  function selectEditorTab(tab) {
+    for (const [key, id] of Object.entries(editorPanels)) $(id).hidden = key !== tab;
+    for (const button of document.querySelectorAll('[data-editor-tab]')) {
+      button.setAttribute('aria-pressed', String(button.dataset.editorTab === tab));
+    }
+  }
+  for (const button of document.querySelectorAll('[data-editor-tab]')) {
+    button.onclick = () => selectEditorTab(button.dataset.editorTab);
+  }
+
   const floorPicker = $('edit-floor');
   const grid = $('edit-grid');
   const viewport = $('edit-plan');
@@ -68,7 +80,8 @@ function setupMissionEditor({ template, robots, references, validate, validateSe
     const tool = { layout: 'wall', entities: 'spawn', elevator: 'elevator' }[step];
     firstEndpoint = null;
     if (tool) toolPicker.value = tool;
-    if (step === 'objectives') $('objective-panel').open = true;
+    if (step === 'objectives') selectEditorTab('objectives');
+    else selectEditorTab('layout');
   }
 
   function chooseStarter(mode) {
@@ -457,10 +470,6 @@ function setupMissionEditor({ template, robots, references, validate, validateSe
     if (testing) endTest();
     else show();
   };
-  $('open-editor-help').onclick = () => {
-    $('editor-quick-start').open = true;
-    $('editor-help-heading').focus();
-  };
   $('new-mission').onclick = () => {
     $('new-mission-options').hidden = false;
     $('new-one-floor').focus();
@@ -704,6 +713,16 @@ function setupMissionEditor({ template, robots, references, validate, validateSe
       downloadMissionFile(JSON.stringify(bundle, null, 2), 'application/json', 'chibots-art-library.json');
     } catch (error) { libraryStatus.textContent = error.message; }
   };
+  $('export-art-library-zip').onclick = () => {
+    try {
+      const mission = draft.snapshot();
+      const overrides = mission.artLibraryOverrides ?? {};
+      const artwork = (mission.artwork ?? []).filter(item => Object.values(overrides).includes(item.id));
+      const bundle = { format: 'chibots-art-library-v1', name: $('library-name').value.trim() || 'My artwork library',
+        base: mission.artLibraryRef ?? 'generic-starter', overrides, artwork };
+      downloadMissionFile(writeArtworkLibraryZip(bundle), 'application/zip', 'chibots-art-library.zip');
+    } catch (error) { libraryStatus.textContent = error.message; }
+  };
   $('import-art-library').onchange = async () => {
     const input = $('import-art-library');
     const file = input.files[0];
@@ -711,7 +730,8 @@ function setupMissionEditor({ template, robots, references, validate, validateSe
     if (!file) return;
     try {
       if (file.size > 18 * 1024 * 1024) throw Error('Library file is too large.');
-      const bundle = JSON.parse(await file.text());
+      const bundle = file.name.toLowerCase().endsWith('.zip')
+        ? readArtworkLibraryZip(new Uint8Array(await file.arrayBuffer())) : JSON.parse(await file.text());
       draft.importArtLibrary(bundle, builtInArtwork.libraries, libraryKinds, normalizeArtwork, artworkFromBase64, validateMissionArtwork);
       $('library-name').value = String(bundle.name ?? 'My artwork library').slice(0, 100);
       draw();
