@@ -6,7 +6,11 @@ const planSymbols = Object.freeze({
   elevator: { symbol: 'E', label: 'Elevator', color: '#c9afff' },
   target: { symbol: 'T', label: 'Target', color: '#b8deff' },
   obstacle: { symbol: 'X', label: 'Solid obstacle', color: '#ffc28e' },
-  door: { symbol: 'P', label: 'Decorative doorway', color: '#e8eeeb' }
+  door: { symbol: 'P', label: 'Decorative doorway', color: '#e8eeeb' },
+  'closed-door': { symbol: 'C', label: 'Closed door', color: '#e8b59a' },
+  window: { symbol: 'W', label: 'Window', color: '#95cde2' },
+  furniture: { symbol: 'F', label: 'Furniture', color: '#d2af8a' },
+  object: { symbol: 'O', label: 'Object', color: '#e5b77c' }
 });
 
 const planLegend = types => types.map(type => {
