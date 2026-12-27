@@ -26,7 +26,7 @@ const bundle = [
   embed('publicMissionSchema', missionSchema),
   ...scripts
 ].join('\n');
-let page = template.replace('/* BUNDLE */', () => bundle).replace('/* MISSION_CARD_ART */', () => cardArt);
+let page = template.replaceAll('\r\n', '\n').replace('/* BUNDLE */', () => bundle).replace('/* MISSION_CARD_ART */', () => cardArt);
 if (pagesRoot) {
   page = page.replace('<title>ChiBots | Rescue Mission Foundation</title>',
     '<title>ChiBots: Rescue Mission — Development Preview</title>');
