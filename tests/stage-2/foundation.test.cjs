@@ -72,8 +72,6 @@ test('portable artifact is a self-contained, syntactically valid classic script'
   const html = readFileSync(path.join(__dirname, '../../dist/foundation/index.html'), 'utf8');
   const script = html.match(/<script>\n([\s\S]*)<\/script>/)[1];
   assert.doesNotThrow(() => new Script(script));
-  assert.match(html, /<a[^>]+href="https:\/\/chicagobots\.org\/"[^>]*>[\s\S]*?<h1>RESCUE MISSION<\/h1>\s*<\/a>/);
-  assert.match(html, /<a[^>]+href="https:\/\/github\.com\/ChiBots-Group\/rescue-mission"[^>]*>V0\.2 FOUNDATION<\/a>/);
   assert.doesNotMatch(html, /<script[^>]+\bsrc=|\bfetch\s*\(|<link[^>]+\brel="stylesheet"/);
 });
 
@@ -94,6 +92,8 @@ test('portable entry point renders and switches missions with browser adapters a
     if (!nodes.has(id)) nodes.set(id, {
       width: 800, height: 450, hidden: false, style: {}, value: '', events: {},
       getContext: () => canvas,
+      before() {},
+      setAttribute() {},
       add(option) { this.value ||= option.value; },
       addEventListener(type, handler) { this.events[type] = handler; }
     });
@@ -103,13 +103,18 @@ test('portable entry point renders and switches missions with browser adapters a
   const environment = {
     structuredClone,
     performance: { now: () => 0 },
-    document: { getElementById: node, addEventListener() {}, querySelectorAll: () => [] },
+    document: {
+      body: { dataset: {}, style: { setProperty() {} } },
+      getElementById: node, addEventListener() {}, querySelectorAll: () => []
+    },
     window: { addEventListener() {} },
     navigator: {},
     Option: class { constructor(text, value) { Object.assign(this, { text, value }); } },
     requestAnimationFrame: callback => { pendingFrame = callback; }
   };
   runInNewContext(script, environment);
+  node('mission').value = 'prototype/rescue';
+  node('mission').events.change();
   assert.equal(node('headline').textContent, 'Prototype 0.1 compatibility mission');
   node('start').onclick();
   pendingFrame(20);

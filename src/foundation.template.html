@@ -1,13 +1,68 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>ChiBots | Rescue Mission Foundation</title><style>
-*{box-sizing:border-box}body{margin:0;background:#101719;color:#e8eeeb;font:15px system-ui,sans-serif;max-width:1100px;padding:16px;margin:auto}header{display:flex;justify-content:space-between;align-items:center;gap:12px}h1{font-size:clamp(20px,4vw,32px);margin:0}small,.muted{color:#a9bdb9}button{font:inherit;font-weight:650;color:#e8eeeb;background:#263b40;border:1px solid #4a6267;border-radius:8px;padding:12px;touch-action:none;cursor:pointer}button:active{background:#548075}button:focus-visible{outline:3px solid #ffcd70}#view{position:relative;margin:14px 0 8px;background:#080e11;border:1px solid #40585c;border-radius:10px;overflow:hidden}canvas{display:block;width:100%;height:auto;aspect-ratio: 16/9}#hud{position:absolute;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;gap:8px;pointer-events:none;font:700 clamp(10px,2vw,15px) monospace}#hud span{background:#10191de8;padding:7px;border-radius:4px}#hint{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);background:#10191de8;padding:8px 12px;border-radius:4px;text-align:center;width:max-content;max-width:95%;font-size:clamp(11px,2vw,15px)}#status{min-height:44px;background:#1c2c30;padding:12px;border-left:4px solid #80d2ae;border-radius:4px;margin:10px 0}.controls{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;max-width:400px;flex:1}.controls button{min-height:48px}.action{display:flex;flex-direction:column;gap:7px;flex:1;max-width:280px}.bottom{display:flex;gap:12px;justify-content:space-between;align-items:center}#grab{background:#73521c;border-color:#d3a34e}footer{margin-top:16px;font-size:13px;color:#a9bdb9;line-height:1.6}#map{position:absolute;right:10px;top:48px;width:clamp(90px,19%,160px);aspect-ratio:1;background:#111b1eed;border:1px solid #637976;border-radius:5px}#map[hidden]{display:none}#overlay{position:absolute;inset:0;background:#091113d9;display:grid;place-items:center;padding:12px;text-align:center}#overlay[hidden]{display:none}#overlay>div{max-width:450px}#overlay h2{font-size:clamp(18px,4vw,32px);margin:0 0 8px}#overlay p{font-size:clamp(11px,2vw,16px);line-height:1.4}#start{background:#245c4d;border-color:#72bda0} @media(max-width:450px){body{padding:9px}.bottom{gap:6px}button{padding:9px}.controls{gap:4px}.action{gap:4px}}
-header a{color:inherit}header a.site-link{text-decoration:none}header a.site-link:hover h1{text-decoration:underline}header a:focus-visible{outline:3px solid #ffcd70;outline-offset:4px}
-</style></head><body><header>
-  <a class="site-link" href="https://chicagobots.org/" target="_blank" rel="noopener noreferrer">
-    <small>CHIBOTS • CHICAGO AREA ROBOTICS GROUP</small>
-    <h1>RESCUE MISSION</h1>
-  </a>
-  <small><a href="https://github.com/ChiBots-Group/rescue-mission" target="_blank" rel="noopener noreferrer">V0.2 FOUNDATION</a></small>
-</header><p><label>Mission <select id="mission"></select></label></p><div id="view"><canvas id="screen" width="800" height="450" aria-label="Robot camera view"></canvas><div id="hud"><span id="timer">TIME 00:00</span><span id="cargo">VICTIM 0/1</span></div><canvas id="map" width="160" height="160" aria-label="Building map"></canvas><div id="hint">Find the victim and return to the green rescue zone.</div><div id="overlay"><div><h2 id="headline">Robot Search &amp; Rescue</h2><p id="intro">A baby is trapped inside a building. Drive the robot, find the rescue target, pick it up and return to the green deployment zone.</p><button id="start">Start mission</button></div></div></div><div id="status" role="status" aria-live="polite">Ready for deployment.</div><div class="bottom"><div class="controls"><span></span><button data-key="forward" aria-label="Drive forward">▲ Forward</button><span></span><button data-key="left">◀ Left</button><button data-key="back">▼ Reverse</button><button data-key="right">Right ▶</button></div><div class="action"><button id="grab">Recover / E</button><button id="toggle">Toggle map / M</button><button id="reset">Restart / R</button></div></div><footer>Keyboard: W/S or ↑/↓ drive · A/D or ←/→ turn · E recover · M map · R restart. Touch: hold directional buttons. Gamepad: left stick or D-pad, A to recover. Timer counts up; no time limit in this prototype. Green floor = delivery zone. No real fire or damage simulation yet.</footer>
+*{box-sizing:border-box}body{margin:0;background:#101719;color:#e8eeeb;font:15px system-ui,sans-serif;max-width:1100px;padding:16px;margin:auto}header{display:flex;justify-content:space-between;align-items:center;gap:12px}h1{font-size:clamp(20px,4vw,32px);margin:0}small,.muted{color:#a9bdb9}button{font:inherit;font-weight:650;color:#e8eeeb;background:#263b40;border:1px solid #4a6267;border-radius:8px;padding:12px;touch-action:none;cursor:pointer}button:active{background:#548075}button:focus-visible{outline:3px solid #ffcd70}#view{position:relative;margin:6px 0 8px;background:#080e11;border:1px solid #40585c;border-radius:10px;overflow:hidden}canvas{display:block;width:100%;height:auto;aspect-ratio: 16/9}#hud{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:start;font:700 clamp(10px,2vw,15px) monospace}#hud span{background:#10191de8;padding:7px;border-radius:4px}#hint{display:block;width:max-content;max-width:100%;font-size:clamp(10px,1.7vw,14px);line-height:1.25}
+.hud-left{display:grid;gap:4px;justify-items:start;min-width:0}
+#cargo{justify-self:end;text-align:right;overflow-wrap:anywhere}
+#lift[data-ready="true"]{background:#285948;border-color:#92e5bf}
+#lift[data-travel="true"]{background:#4b3d64;border-color:#b59ddf}
+#hint[data-ready="true"]{background:#285948;color:#f0fff6}
+@media(max-width:450px){#hud{grid-template-columns:minmax(0,1fr);gap:4px}#cargo{justify-self:start;text-align:left}}
+#lift-doors{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+#lift-doors span{position:absolute;top:0;bottom:0;width:50%;background:repeating-linear-gradient(90deg,#332b46 0%,#5e5272 18%,#4c405e 32%);border:2px solid #9b81c8}
+#lift-doors span:first-child{left:0}
+#lift-doors span:last-child{right:0}
+.controls,.action,.bottom button,#start{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#status{min-height:44px;background:#1c2c30;padding:12px;border-left:4px solid #80d2ae;border-radius:4px;margin:10px 0}.controls{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;max-width:400px;flex:1}.controls button{min-height:48px}.action{display:flex;flex-direction:column;gap:7px;flex:1;max-width:280px}.bottom{display:flex;gap:12px;justify-content:space-between;align-items:center}#grab{background:#73521c;border-color:#d3a34e}footer{margin-top:16px;font-size:13px;color:#a9bdb9;line-height:1.6}#map{position:absolute;right:10px;top:10px;width:clamp(90px,19%,160px);aspect-ratio:1;background:#111b1eed;border:1px solid #637976;border-radius:5px}#map[hidden]{display:none}#overlay{position:absolute;inset:0;background:#091113d9;display:grid;place-items:center;padding:12px;text-align:center}#overlay[hidden]{display:none}#overlay>div{max-width:450px}#overlay h2{font-size:clamp(18px,4vw,32px);margin:0 0 8px}#overlay p{font-size:clamp(11px,2vw,16px);line-height:1.4}#start{background:#245c4d;border-color:#72bda0} @media(max-width:450px){body{padding:9px}.bottom{gap:6px}button{padding:9px}.controls{gap:4px}.action{gap:4px}}
+header a{color:inherit}header a.site-link{text-decoration:none}header a.site-link:hover{text-decoration:underline}header a:focus-visible{outline:3px solid #ffcd70;outline-offset:4px}
+
+.options{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin:12px 0}
+.options[hidden]{display:none}
+.options label{display:flex;align-items:center;gap:6px}
+.options select{max-width:100%;font:inherit;color:#e8eeeb;background:#25383c;border:1px solid #698086;border-radius:5px;padding:4px}
+.options input[type=color]{min-width:40px;min-height:29px;padding:2px}
+body[data-display=onscreen] #hud{position:absolute;inset:10px 10px auto;grid-template-columns:minmax(0,1fr) minmax(0,1fr);pointer-events:none;z-index:1}
+body[data-display=onscreen] #cargo{justify-self:end;text-align:right}
+body[data-display=onscreen] #map{top:55px}
+body[data-display=onscreen] #overlay{z-index:2}
+body[data-display=dashboard]{--panel:#252923;--panel-edge:#64553d;--panel-accent:#f1ac48;--panel-buttons:#303630}
+body[data-display=dashboard][data-skin=workshop]{--panel:#27343a;--panel-edge:#5e7682;--panel-accent:#91dce8;--panel-buttons:#35474f}
+body[data-display=dashboard][data-skin=night]{--panel:#20243b;--panel-edge:#625d95;--panel-accent:#bda4ff;--panel-buttons:#302d50}
+body[data-display=dashboard] #operator-panel{background:var(--panel);border:1px solid var(--panel-edge);border-top:3px solid var(--panel-accent);border-radius:9px;padding:clamp(8px,2vw,18px)}
+body[data-display=dashboard] #view{border:3px solid var(--panel-edge)}
+body[data-display=dashboard] #hud span{border:1px solid var(--panel-edge)}
+body[data-display=dashboard] #timer{border-inline-start:4px solid var(--panel-accent)}
+body[data-display=dashboard] #status{border-inline-start-color:var(--panel-accent)}
+body[data-display=dashboard] .bottom button{background:var(--panel-buttons);border-color:var(--panel-edge)}
+body[data-display=dashboard] .bottom button:active{outline:2px solid var(--panel-accent)}
+body[data-display=dashboard] #lift[data-ready=true]{background:#285948;border-color:#92e5bf}
+body[data-display=dashboard] #lift[data-travel=true]{background:#4b3d64;border-color:#b59ddf}
+</style></head><body data-display="mobile" data-skin="ems"><header>
+  <div>
+    <small><a class="site-link" href="https://chicagobots.org" target="_blank" rel="noopener noreferrer">CHIBOTS - CHICAGO AREA ROBOTICS GROUP</a></small>
+    <h1><a class="site-link" href="https://chicagobots.org/2026/12/05/chibots-rescue-mission-intro/" target="_blank" rel="noopener noreferrer">ChiBots: RESCUE MISSION</a></h1>
+  </div>
+  <small><a href="https://github.com/ChiBots-Group/rescue-mission" target="_blank" rel="noopener noreferrer">V0.2 STAGE 3</a></small>
+</header><div class="options">
+  <label>Mission <select id="mission"></select></label>
+  <label>Display
+    <select id="display-mode">
+      <option value="onscreen">1. Original on-screen</option>
+      <option value="mobile" selected>2. Mobile-friendly</option>
+      <option value="dashboard">3. Dashboard</option>
+    </select>
+  </label>
+</div>
+<div id="dashboard-options" class="options" hidden>
+  <label>Skin
+    <select id="dashboard-skin">
+      <option value="ems" selected>EMS Robot</option>
+      <option value="workshop">Workshop Remote</option>
+      <option value="night">Night Console</option>
+    </select>
+  </label>
+  <label>Accent <input type="color" id="dashboard-accent" value="#f1ac48"></label>
+  <button id="reset-skin" type="button">Reset accent</button>
+</div>
+<main id="operator-panel"><div id="hud"><div class="hud-left"><span id="timer">TIME 00:00</span><span id="hint">Ready for deployment.</span></div><span id="cargo">VICTIM 0/1</span></div><div id="view"><canvas id="screen" width="800" height="450" aria-label="Robot camera view"></canvas><div id="lift-doors" hidden aria-hidden="true"><span></span><span></span></div><canvas id="map" width="160" height="160" aria-label="Building map"></canvas><div id="overlay"><div><h2 id="headline">Robot Search &amp; Rescue</h2><p id="intro">A baby is trapped inside a building. Drive the robot, find the rescue target, pick it up and return to the green deployment zone.</p><button id="start">Start mission</button></div></div></div><div id="status" role="status" aria-live="polite">Ready for deployment.</div><div class="bottom"><div class="controls"><span></span><button data-key="forward" aria-label="Drive forward">▲ Forward</button><span></span><button data-key="left">◀ Left</button><button data-key="back">▼ Reverse</button><button data-key="right">Right ▶</button></div><div class="action"><button id="grab">Recover / E</button><button id="lift" hidden>Elevator / F</button><button id="toggle">Toggle map / M</button><button id="reset">Restart / R</button></div></div><footer id="instructions"></footer></main>
 <script>
 /* BUNDLE */
 </script></body></html>
