@@ -138,6 +138,7 @@ function renderCards() {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'mission-card';
+    button.setAttribute('data-mission', id);
     const title = document.createElement('strong');
     title.textContent = missionTitle(id);
     const goal = document.createElement('small');
