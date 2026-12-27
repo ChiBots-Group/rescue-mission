@@ -42,7 +42,14 @@ body[data-display=dashboard] #lift[data-travel=true]{background:#4b3d64;border-c
 #mission-guide h3,#new-mission-options h3{margin:0 0 6px}
 #mission-guide .options,#new-mission-options .options{margin-bottom:0}
 #editor .options input:not([type=file]){padding:6px;border-radius:5px;border:1px solid #698086;background:#25383c;color:inherit;font:inherit;max-width:100%}
-#edit-grid{display:grid;gap:3px;max-width:520px}
+#edit-plan{overflow:auto;max-width:540px;max-height:65vh;border:1px solid #54686e;border-radius:6px}
+#edit-grid{display:grid;gap:3px;width:100%}
+#edit-grid[data-tool=wall],#edit-grid[data-tool=erase],#edit-grid[data-tool=pan]{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#edit-grid[data-tool=pan]{cursor:grab}
+#edit-grid[data-tool=pan] button{cursor:grab;pointer-events:none}
+#edit-grid .pending-wall{background:#768f9a}
+#edit-grid .pending-erase{background:#284d53}
+#edit-zoom{max-width:130px}
 #edit-grid button{min-width:0;padding:4px;aspect-ratio:1;border-radius:3px}
 #edit-grid .wall-tile{background:#54666c}
 #edit-grid .floor-tile{background:#263b40}
@@ -89,6 +96,7 @@ body[data-display=dashboard] #lift[data-travel=true]{background:#4b3d64;border-c
     <label>Tool <select id="edit-tool">
       <option value="wall">Paint wall</option>
       <option value="erase">Erase wall</option>
+      <option value="pan">Pan floor plan</option>
       <option value="spawn">Place robot start</option>
       <option value="zone">Place delivery zone</option>
       <option value="target">Add rescue target</option>
@@ -108,8 +116,24 @@ body[data-display=dashboard] #lift[data-travel=true]{background:#4b3d64;border-c
       <option value="-1.5707963267948966">North</option>
     </select></label>
   </div>
-  <p>Choose a tool, then a tile. S = start, E = elevator, T = target, D = delivery zone. For an elevator pair, choose a tile on each of two floors.</p>
-  <div id="edit-grid" aria-label="Floor plan"></div>
+  <p>Tap a tile or drag a wall stroke. To look around a zoomed plan, choose Pan and drag. S = start, E = elevator, T = target, D = delivery zone. For an elevator pair, choose a tile on each of two floors.</p>
+  <div class="options">
+    <label>Zoom <input id="edit-zoom" type="range" min="100" max="250" value="100" step="25"></label>
+    <output id="edit-zoom-value" for="edit-zoom">100%</output>
+    <button id="edit-fit" type="button">Fit plan</button>
+  </div>
+  <div id="edit-plan" tabindex="0" aria-label="Floor plan viewport. Use arrow keys to pan when zoomed.">
+    <div id="edit-grid" aria-label="Floor plan"></div>
+  </div>
+  <details>
+    <summary>Rename or reorder floors</summary>
+    <div class="options">
+      <label>Current floor name <input id="edit-rename-floor" maxlength="40"></label>
+      <button id="apply-floor-name" type="button">Rename Floor</button>
+      <button id="move-floor-up" type="button">Move Earlier</button>
+      <button id="move-floor-down" type="button">Move Later</button>
+    </div>
+  </details>
   <details>
     <summary>Resize current floor</summary>
     <div class="options">
@@ -866,11 +890,37 @@ function createMissionDraft(template) {
     return true;
   }
 
-  function paint(floorId, x, y, wall) {
-    if (typeof wall !== 'boolean' || !draftCell(world, floorId, x, y)) return false;
+  function paintStroke(floorId, cells, wall) {
+    if (typeof wall !== 'boolean') return false;
+    const points = cells.filter(({ x, y }) => draftCell(world, floorId, x, y));
+    if (!points.length) return false;
     return edit(next => {
       const tiles = next.floors.find(floor => floor.id === floorId).tiles;
-      tiles[y] = tiles[y].slice(0, x) + (wall ? '1' : '0') + tiles[y].slice(x + 1);
+      for (const { x, y } of points) {
+        tiles[y] = tiles[y].slice(0, x) + (wall ? '1' : '0') + tiles[y].slice(x + 1);
+      }
+    });
+  }
+
+  function paint(floorId, x, y, wall) {
+    return paintStroke(floorId, [{ x, y }], wall);
+  }
+
+  function renameFloor(id, value) {
+    const label = value.trim().slice(0, 40);
+    if (!label) throw Error('Enter a floor name.');
+    if (!world.floors.some(floor => floor.id === id)) throw Error('Choose a floor.');
+    return edit(next => { next.floors.find(floor => floor.id === id).label = label; });
+  }
+
+  function moveFloor(id, direction) {
+    const index = world.floors.findIndex(floor => floor.id === id);
+    const destination = index + direction;
+    if (index < 0 || ![-1, 1].includes(direction) || destination < 0 ||
+        destination >= world.floors.length) return false;
+    return edit(next => {
+      const [floor] = next.floors.splice(index, 1);
+      next.floors.splice(destination, 0, floor);
     });
   }
 
@@ -1092,7 +1142,7 @@ function createMissionDraft(template) {
   function dirty() { return JSON.stringify(world) !== saved; }
 
   return Object.freeze({
-    snapshot, dirty, paint, title, addFloor, assessResize, resizeFloor, place, placePair, remove,
+    snapshot, dirty, paint, paintStroke, renameFloor, moveFloor, title, addFloor, assessResize, resizeFloor, place, placePair, remove,
     setEntity, addObjective, setObjective, removeObjective, newDraft, exportDraft, replaceDraft,
     undo: () => moveHistory(undo, redo),
     redo: () => moveHistory(redo, undo),
@@ -1105,15 +1155,149 @@ if (typeof module === 'object') module.exports = { createMissionDraft, createMis
 
 'use strict';
 
+function wallLine(start, end) {
+  const points = [];
+  let { x, y } = start;
+  const dx = Math.abs(end.x - x);
+  const dy = -Math.abs(end.y - y);
+  const sx = x < end.x ? 1 : -1;
+  const sy = y < end.y ? 1 : -1;
+  let error = dx + dy;
+  for (;;) {
+    points.push({ x, y });
+    if (x === end.x && y === end.y) return points;
+    const doubled = 2 * error;
+    if (doubled >= dy) { error += dy; x += sx; }
+    if (doubled <= dx) { error += dx; y += sy; }
+  }
+}
+
+function setupPlanInteraction({ viewport, grid, tool, activeFloor, commitStroke }) {
+  let gesture = null;
+  const zoom = $('edit-zoom');
+
+  function applyZoom() {
+    grid.style.width = zoom.value + '%';
+    $('edit-zoom-value').textContent = zoom.value + '%';
+  }
+  zoom.addEventListener('input', applyZoom);
+  $('edit-fit').onclick = () => {
+    zoom.value = '100';
+    applyZoom();
+    viewport.scrollLeft = 0;
+    viewport.scrollTop = 0;
+  };
+  viewport.addEventListener('keydown', event => {
+    if (event.target !== viewport) return;
+    const offsets = { ArrowUp: [0, -48], ArrowDown: [0, 48], ArrowLeft: [-48, 0], ArrowRight: [48, 0] };
+    if (!Object.hasOwn(offsets, event.key)) return;
+    event.preventDefault();
+    const [left, top] = offsets[event.key];
+    viewport.scrollBy(left, top);
+  });
+
+  function tileAt(event) {
+    const tile = document.elementFromPoint(event.clientX, event.clientY)?.closest('button[data-cell-x]');
+    if (!tile || !grid.contains(tile) || tile.disabled) return null;
+    return { x: Number(tile.dataset.cellX), y: Number(tile.dataset.cellY) };
+  }
+
+  function extendStroke(point) {
+    const state = gesture;
+    if (!point) {
+      state.previous = null;
+      return;
+    }
+    for (const cell of wallLine(state.previous ?? point, point)) {
+      const key = cell.y + ':' + cell.x;
+      if (state.cells.has(key)) continue;
+      const tile = grid.children[cell.y * state.width + cell.x];
+      if (!tile || tile.disabled) continue;
+      state.cells.set(key, cell);
+      tile.classList.add(state.mode === 'wall' ? 'pending-wall' : 'pending-erase');
+      state.preview.add(tile);
+    }
+    state.previous = point;
+  }
+
+  function finish(commit) {
+    if (!gesture) return;
+    const state = gesture;
+    gesture = null;
+    if (grid.hasPointerCapture(state.pointerId)) grid.releasePointerCapture(state.pointerId);
+    for (const tile of state.preview ?? []) tile.classList.remove('pending-wall', 'pending-erase');
+    if (commit && state.cells?.size) commitStroke(state.floorId, [...state.cells.values()], state.mode === 'wall');
+  }
+
+  grid.addEventListener('pointerdown', event => {
+    const mode = tool.value;
+    if (gesture || event.button !== 0 || !['wall', 'erase', 'pan'].includes(mode)) return;
+    const point = mode === 'pan' ? null : tileAt(event);
+    if (mode !== 'pan' && !point) return;
+    event.preventDefault();
+    gesture = { pointerId: event.pointerId, mode };
+    if (mode === 'pan') {
+      Object.assign(gesture, {
+        x: event.clientX, y: event.clientY, left: viewport.scrollLeft, top: viewport.scrollTop
+      });
+    } else {
+      const floor = activeFloor();
+      Object.assign(gesture, {
+        floorId: floor.id, width: floor.tiles[0].length, cells: new Map(), preview: new Set()
+      });
+      extendStroke(point);
+    }
+    grid.setPointerCapture(event.pointerId);
+  });
+  grid.addEventListener('pointermove', event => {
+    if (gesture?.pointerId !== event.pointerId) return;
+    if (gesture.mode === 'pan') {
+      viewport.scrollLeft = gesture.left + gesture.x - event.clientX;
+      viewport.scrollTop = gesture.top + gesture.y - event.clientY;
+    } else extendStroke(tileAt(event));
+  });
+  grid.addEventListener('pointerup', event => {
+    if (gesture?.pointerId !== event.pointerId) return;
+    if (gesture.cells) extendStroke(tileAt(event));
+    finish(true);
+  });
+  for (const eventName of ['pointercancel', 'lostpointercapture']) {
+    grid.addEventListener(eventName, event => {
+      if (gesture?.pointerId === event.pointerId) finish(false);
+    });
+  }
+  return Object.freeze({ cancel: () => finish(false) });
+}
+
+if (typeof module === 'object') module.exports = { wallLine };
+
+'use strict';
+
 function setupMissionEditor({ template, validate, testPlay, exitTest }) {
   const editor = $('editor');
   const draft = createMissionDraft(template);
   const floorPicker = $('edit-floor');
   const grid = $('edit-grid');
+  const viewport = $('edit-plan');
+  const toolPicker = $('edit-tool');
   const status = $('edit-status');
   let testing = false;
   let firstEndpoint = null;
   let guide = null;
+
+  function activeFloor(mission = draft.snapshot()) {
+    return mission.floors.find(floor => floor.id === floorPicker.value) ?? mission.floors[0];
+  }
+
+  const interactions = setupPlanInteraction({
+    viewport, grid, tool: toolPicker, activeFloor,
+    commitStroke: (floorId, cells, wall) => {
+      if (draft.paintStroke(floorId, cells, wall)) {
+        draw();
+        status.textContent = 'Wall stroke updated. Undo reverses the whole stroke.';
+      }
+    }
+  });
 
   const steps = {
     layout: ['Draw your floor plan', 'Use Paint wall or Erase wall to shape the room. Keep a clear route between the start, target, and delivery zone. You can undo any edit.'],
@@ -1189,7 +1373,8 @@ function setupMissionEditor({ template, validate, testPlay, exitTest }) {
   }
 
   function editTile(floorId, x, y) {
-    const tool = $('edit-tool').value;
+    const tool = toolPicker.value;
+    if (tool === 'pan') return '';
     const heading = Number($('edit-heading').value);
     if (tool === 'wall' || tool === 'erase') {
       return draft.paint(floorId, x, y, tool === 'wall') ? 'Tile updated.' : '';
@@ -1281,7 +1466,12 @@ function setupMissionEditor({ template, validate, testPlay, exitTest }) {
 
   function draw(options = {}) {
     const mission = draft.snapshot();
-    const floor = mission.floors.find(floor => floor.id === floorPicker.value) ?? mission.floors[0];
+    const floor = activeFloor(mission);
+    const floorIndex = mission.floors.indexOf(floor);
+    $('edit-rename-floor').value = floor.label;
+    $('move-floor-up').disabled = floorIndex === 0;
+    $('move-floor-down').disabled = floorIndex === mission.floors.length - 1;
+    grid.dataset.tool = toolPicker.value;
     $('edit-title').value = mission.title;
     $('resize-width').value = floor.tiles[0].length;
     $('resize-height').value = floor.tiles.length;
@@ -1309,12 +1499,15 @@ function setupMissionEditor({ template, validate, testPlay, exitTest }) {
       }
       const boundary = x === 0 || y === 0 || x === row.length - 1 || y === floor.tiles.length - 1;
       button.type = 'button';
+      button.dataset.cellX = String(x);
+      button.dataset.cellY = String(y);
       button.className = value === '1' ? 'wall-tile' : 'floor-tile';
       button.disabled = boundary;
       button.textContent = cellMarkers.map(marker => marker.symbol).join('/') || (value === '1' ? '■' : '·');
       button.setAttribute('aria-label', [...cellMarkers.map(marker => marker.label), value === '1' ? 'Wall' : 'Open floor',
         'column ' + (x + 1), 'row ' + (y + 1)].filter(Boolean).join(', '));
-      button.onclick = () => {
+      button.onclick = event => {
+        if (event?.detail > 0 && ['wall', 'erase', 'pan'].includes(toolPicker.value)) return;
         try {
           const message = editTile(floor.id, x, y);
           if (!message) return;
@@ -1378,8 +1571,24 @@ function setupMissionEditor({ template, validate, testPlay, exitTest }) {
     draft.title(event.target.value);
     draw();
   });
-  floorPicker.onchange = () => draw();
-  $('edit-tool').onchange = () => { firstEndpoint = null; draw(); };
+  floorPicker.onchange = () => { interactions.cancel(); draw(); };
+  toolPicker.onchange = () => { interactions.cancel(); firstEndpoint = null; draw(); };
+  $('apply-floor-name').onclick = () => applyEdit(() => {
+    if (!draft.renameFloor(floorPicker.value, $('edit-rename-floor').value)) return;
+    syncFloors();
+    draw();
+    status.textContent = 'Floor renamed.';
+  });
+  function reorder(direction) {
+    applyEdit(() => {
+      if (!draft.moveFloor(floorPicker.value, direction)) return;
+      syncFloors();
+      draw();
+      status.textContent = 'Floor order updated.';
+    });
+  }
+  $('move-floor-up').onclick = () => reorder(-1);
+  $('move-floor-down').onclick = () => reorder(1);
   $('edit-add-floor').onclick = () => {
     try {
       const id = draft.addFloor($('edit-floor-name').value, Number($('edit-floor-width').value),
