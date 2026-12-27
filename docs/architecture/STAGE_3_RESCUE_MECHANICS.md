@@ -93,3 +93,9 @@ page and do not depend on browser storage or network access. Mode and skin
 changes preserve mission progress. The three-mode selector and skins are
 covered by the automated browser-adapter test. Physical-device testing of the
 new picker remains open.
+
+## Later features
+
+Expand dashboard customization beyond the preview's skin and accent controls.
+Future work includes rearrangeable dashboard widgets and touch controls,
+additional skin options, and saveable and shareable layout presets.
