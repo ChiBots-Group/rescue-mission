@@ -174,7 +174,7 @@ body[data-display=classic] #operator-panel.no-map{grid-template-areas:"camera ca
 [hidden]{display:none!important}
 .app-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;border-bottom:1px solid #40585c;padding:16px 0 12px;margin-bottom:18px}
 .app-nav button,.mission-card,.primary-action{touch-action:manipulation;min-height:44px}
-.app-nav [aria-current=page]{background:#21463f;border-color:#80d2ae}
+.app-nav button{display:flex;align-items:center;justify-content:center;gap:8px}.app-nav [aria-current=page]{background:#21463f;border-color:#80d2ae}
 #mission-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:12px;margin:12px 0 20px}
 .mission-card{display:grid;align-content:start;gap:8px;text-align:left;padding:16px;background:#1b2c30}
 .mission-card strong{font-size:1.2rem;overflow-wrap:anywhere}
@@ -189,7 +189,68 @@ body[data-display=classic] #operator-panel.no-map{grid-template-areas:"camera ca
 #app a{color:#a6e0d2}
 #open-mission-package{max-width:100%}
 .play-bar{margin-bottom:10px}
-</style></head><body data-display="touch" data-skin="ems"><header>
+.editor-tabs{position:sticky;top:0;z-index:3;background:#19282e;padding:8px 0;border-bottom:1px solid #54767d;display:flex;flex-wrap:wrap}.editor-tabs [aria-selected="true"]{background:#326a60;color:white}.editor-tabs button{min-width:72px;display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.create-tab-icon{width:22px;height:22px;flex:none}
+.editor-tabs [data-editor-tab=mission]{color:#f2c47b}
+.editor-tabs [data-editor-tab=maps]{color:#8cd5be}
+.editor-tabs [data-editor-tab=library]{color:#d1abff}
+.editor-tabs [data-editor-tab=robots]{color:#91dce8}
+.editor-tabs [data-editor-tab=files]{color:#f1a99c}
+.editor-tabs [data-editor-tab=help]{color:#bfcdfb}
+@media(max-width:480px){.editor-tabs button{flex:1 1 27%;padding:6px;gap:4px}.create-tab-icon{width:18px;height:18px}}#library-wall-variants img{margin:4px;border:1px solid #54767d}
+
+/* Keep feedback with the map in Classic and give the camera the main column. */
+#operator-panel .mission-feedback{grid-area:feedback;min-width:0;margin:0}
+.mission-feedback #hint,.mission-feedback #status{width:auto;min-height:0;margin:0;padding:0;background:none;border:0;color:inherit;font:inherit}
+body[data-display=classic] #operator-panel{
+  grid-template:"camera map" auto "camera feedback" 1fr "controls controls" auto / minmax(0,1fr) minmax(150px,22%);
+}
+body[data-display=classic] #operator-panel #view{width:100%;align-self:start}
+body[data-display=classic] #map-panel #map{width:min(100%,180px)}
+body[data-display=classic] #operator-panel.no-map{
+  grid-template:"camera" auto "feedback" auto "controls" auto / minmax(0,1fr);
+}
+body[data-display=touch] #operator-panel{
+  grid-template:"telemetry telemetry" auto "camera camera" auto "map feedback" auto "controls controls" auto / minmax(100px,1fr) minmax(0,2fr);
+}
+body[data-display=touch] #operator-panel.no-map{
+  grid-template:"telemetry" auto "camera" auto "feedback" auto "controls" auto / minmax(0,1fr);
+}
+body[data-display=console] #operator-panel{
+  grid-template:"camera telemetry" auto "camera map" auto "camera feedback" auto "camera controls" 1fr / minmax(0,1fr) minmax(250px,32%);
+}
+body[data-display=console] #operator-panel.no-map{
+  grid-template:"camera telemetry" auto "camera feedback" auto "camera controls" 1fr / minmax(0,1fr) minmax(250px,32%);
+}
+@media(max-width:700px){
+  body[data-display=touch] #operator-panel:not(.no-map){
+    grid-template:"telemetry map" auto "camera camera" auto "feedback feedback" auto "controls controls" auto / minmax(0,1fr) minmax(90px,26%);
+  }
+  body[data-display=classic] #operator-panel{
+    grid-template:"camera camera" auto "map feedback" auto "controls controls" auto / minmax(90px,26%) minmax(0,1fr);
+  }
+  body[data-display=classic] #map-panel{display:block;justify-self:stretch}
+  body[data-display=classic] #operator-panel.no-map{
+    grid-template:"camera" auto "feedback" auto "controls" auto / minmax(0,1fr);
+  }
+  body[data-display=console] #operator-panel,body[data-display=console] #operator-panel.no-map{
+    grid-template:"telemetry" auto "camera" auto "map" auto "feedback" auto "controls" auto / minmax(0,1fr);
+  }
+  body[data-display=console] #operator-panel.no-map{grid-template:"telemetry" auto "camera" auto "feedback" auto "controls" auto / minmax(0,1fr)}
+}
+/* Dashboard skins use different surfaces, trim and control shapes. */
+body[data-skin=ems]{--console:#192822;--panel:#304338;--panel-edge:#688071;--panel-accent:#f1ac48}
+body[data-skin=ems] #operator-panel{border-top:5px solid var(--panel-accent);background-image:repeating-linear-gradient(135deg,transparent 0 18px,#ffffff05 18px 20px)}
+body[data-skin=ems] #operator-panel .bottom button{border-radius:4px}
+body[data-skin=workshop]{--console:#26313a;--panel:#394b58;--panel-edge:#8196a3;--panel-accent:#91dce8}
+body[data-skin=workshop] #operator-panel{border:2px solid var(--panel-edge);border-top:5px double var(--panel-accent);border-radius:3px;background-image:linear-gradient(90deg,#ffffff08 1px,transparent 1px),linear-gradient(#ffffff08 1px,transparent 1px);background-size:16px 16px}
+body[data-skin=workshop] #operator-panel .bottom button{border-radius:2px;box-shadow:inset 0 -3px #0004}
+body[data-skin=night]{--console:#181529;--panel:#30274b;--panel-edge:#75649d;--panel-accent:#bda4ff}
+body[data-skin=night] #operator-panel{border:1px solid var(--panel-edge);border-top:3px solid var(--panel-accent);background-image:radial-gradient(ellipse at top right,#493364 0,transparent 55%);box-shadow:0 0 20px #7149a433}
+body[data-skin=night] #operator-panel .bottom button{border-radius:18px;box-shadow:inset 0 0 8px #aa83ff22}
+
+.about-brand{margin:12px 0 20px;max-width:320px}.about-brand img{display:block;width:100%;height:auto;border-radius:8px}.about-brand figcaption{font-size:.85rem;color:#a9bdb9;margin-top:5px}
+</style></head><body data-display="classic" data-skin="ems"><header>
   <div>
     <small><a class="site-link" href="https://chicagobots.org" target="_blank" rel="noopener noreferrer">CHIBOTS - CHICAGO AREA ROBOTICS GROUP</a></small>
     <h1><a class="site-link" href="https://chicagobots.org/2026/12/05/chibots-rescue-mission-intro/" target="_blank" rel="noopener noreferrer">ChiBots: RESCUE MISSION</a></h1>
@@ -197,10 +258,10 @@ body[data-display=classic] #operator-panel.no-map{grid-template-areas:"camera ca
   <small><a href="https://github.com/ChiBots-Group/rescue-mission" target="_blank" rel="noopener noreferrer">V0.2 STAGE 6D</a></small>
 </header>
 <nav class="app-nav" aria-label="Main navigation">
-  <button id="nav-play" type="button" aria-current="page">Play</button>
-  <button id="create-mission" type="button">Create</button>
-  <button id="nav-settings" type="button">Settings</button>
-  <button id="nav-about" type="button">About</button>
+  <button id="nav-play" type="button" aria-current="page"><svg class="create-tab-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m8 4 12 8-12 8z"/></svg>Play</button>
+  <button id="create-mission" type="button"><svg class="create-tab-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m4 20 4-1 12-12-3-3L5 16z M14 7l3 3"/></svg>Create</button>
+  <button id="nav-settings" type="button"><svg class="create-tab-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16 M4 12h16 M4 18h16"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></svg>Settings</button>
+  <button id="nav-about" type="button"><svg class="create-tab-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6 M12 7h.01"/></svg>About</button>
 </nav>
 <main id="app">
 <section id="mission-selection" aria-labelledby="play-heading">
@@ -220,22 +281,22 @@ body[data-display=classic] #operator-panel.no-map{grid-template-areas:"camera ca
 </section>
 <p id="package-status" role="status" hidden></p>
 <section id="editor" hidden aria-labelledby="editor-heading">
-  <h2 id="editor-heading">Mission Editor</h2>
+  <h2 id="editor-heading">Create</h2>
+  <nav class="options editor-tabs" aria-label="Create sections" role="tablist">
+    <button type="button" role="tab" data-editor-tab="mission" aria-controls="editor-mission-panel" aria-selected="true"><svg class="create-tab-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h10l4 4v14H6z M16 3v5h4 M9 12h8 M9 16h6"/></svg>Mission</button>
+    <button type="button" role="tab" data-editor-tab="maps" aria-controls="editor-layout-panel" aria-selected="false"><svg class="create-tab-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3z M9 3v15 M15 6v15"/></svg>Maps</button>
+    <button type="button" role="tab" data-editor-tab="library" aria-controls="editor-library-panel" aria-selected="false"><svg class="create-tab-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8" cy="9" r="2"/><path d="m4 18 5-5 3 3 4-6 5 7"/></svg>Artwork</button>
+    <button type="button" role="tab" data-editor-tab="robots" aria-controls="editor-robots-panel" aria-selected="false"><svg class="create-tab-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="7" width="16" height="13" rx="3"/><path d="M12 7V3 M9 16h6 M2 12h2 M20 12h2"/><circle cx="8" cy="12" r="1"/><circle cx="16" cy="12" r="1"/></svg>Robots</button>
+    <button type="button" role="tab" data-editor-tab="files" aria-controls="editor-files-panel" aria-selected="false"><svg class="create-tab-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h7l2 3h9v10H3z M12 3v6 M9 6l3 3 3-3"/></svg>Save/Load</button>
+    <button type="button" role="tab" data-editor-tab="help" aria-controls="editor-help-panel" aria-selected="false"><svg class="create-tab-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 5 2c-2 1-2 2-2 4 M12 18h.01"/></svg>Help</button>
+  </nav>
+
   <div class="options editor-entry">
     <button id="new-mission" type="button">New Mission</button>
-    <button id="open-my-artwork" type="button">My Artwork</button>
+    <button id="edit-close" type="button">Return to game</button>
     
   </div>
 
-  <section id="new-mission-options" hidden aria-labelledby="new-mission-heading">
-    <h3 id="new-mission-heading">Choose a mission starter</h3>
-    <div class="options">
-      <button id="new-one-floor" type="button">One-floor rescue</button>
-      <button id="new-two-floor" type="button">Two-floor rescue</button>
-      <button id="new-navigation" type="button">Navigation challenge</button>
-      <button id="new-mission-cancel" type="button">Cancel</button>
-    </div>
-  </section>
   <section id="mission-guide" hidden aria-labelledby="guide-step">
     <h3 id="guide-step"></h3>
     <p id="guide-instructions"></p>
@@ -245,9 +306,9 @@ body[data-display=classic] #operator-panel.no-map{grid-template-areas:"camera ca
       <button id="guide-close" type="button">Close guide</button>
     </div>
   </section>
-  <div class="editor-toolbar" role="group" aria-label="Plan tools">
+  <div class="editor-toolbar" id="editor-map-toolbar" hidden role="group" aria-label="Plan tools">
     <div class="options compact-options">
-      <label>Mission title <input id="edit-title" maxlength="80"></label>
+
       <label>Floor <select id="edit-floor"></select></label>
 
     </div>
@@ -258,23 +319,12 @@ body[data-display=classic] #operator-panel.no-map{grid-template-areas:"camera ca
       <button id="edit-test" type="button">Test play</button>
     </div>
   </div>
-  <div class="editor-files">
-    <p id="edit-dirty"></p>
-    <div class="options compact-options">
-      <button id="edit-save" type="button">Download draft</button>
-      <button id="edit-export-pack" type="button">Export playable mission ZIP</button>
-      <label>Open draft <input id="edit-open" type="file" accept=".json,.zip,application/json,application/zip"></label>
-      <button id="edit-close" type="button">Return to game</button>
-    </div>
-  </div>
-  <nav class="options editor-tabs" aria-label="Editor sections">
-    <button type="button" data-editor-tab="layout" aria-pressed="true">Mission layout</button>
-    <button type="button" data-editor-tab="library" aria-pressed="false">Artwork libraries</button>
-    <button type="button" data-editor-tab="robots" aria-pressed="false">Robot editor</button>
-    <button type="button" data-editor-tab="objectives" aria-pressed="false">Mission objectives</button>
-    <button type="button" data-editor-tab="help" aria-pressed="false">Help</button>
-  </nav>
-  <div class="editor-workspace" id="editor-layout-panel">
+      <p id="edit-status" role="status" aria-live="polite"></p>
+      <section id="draft-diagnostics" aria-labelledby="draft-diagnostics-title" hidden>
+        <h3 id="draft-diagnostics-title">Draft validation</h3>
+        <ul id="draft-issues"></ul>
+      </section>
+  <div class="editor-workspace" id="editor-layout-panel" role="tabpanel" hidden>
     <section class="editor-palette" aria-labelledby="palette-heading">
       <h3 id="palette-heading">Tools</h3>
       <div class="palette-group" role="group" aria-label="Edit">
@@ -317,11 +367,7 @@ body[data-display=classic] #operator-panel.no-map{grid-template-areas:"camera ca
       <p class="plan-help">Keyboard: Tab to the plan, then use arrow keys to move and Enter or Space to apply the tool.</p>
       <p class="plan-help" id="plan-legend"></p>
       <a href="#entity-panel">Go to entity properties</a>
-      <p id="edit-status" role="status" aria-live="polite"></p>
-      <section id="draft-diagnostics" aria-labelledby="draft-diagnostics-title" hidden>
-        <h3 id="draft-diagnostics-title">Draft validation</h3>
-        <ul id="draft-issues"></ul>
-      </section>
+
       <details id="manage-floors"><summary>Manage floors</summary>
         <div class="options">
           <label>New floor name <input id="edit-floor-name" maxlength="40"></label>
@@ -371,7 +417,38 @@ body[data-display=classic] #operator-panel.no-map{grid-template-areas:"camera ca
         </div>
         <p id="inspect-info"></p>
       </details>
-      <details id="my-artwork">
+
+
+
+
+
+    </aside>
+  </div>
+  <section id="editor-files-panel" role="tabpanel" hidden aria-label="Save and load">
+  <div class="editor-files">
+    <p id="edit-dirty"></p>
+    <div class="options compact-options">
+      <button id="edit-save" type="button">Download draft</button>
+      <button id="edit-export-pack" type="button">Export playable mission ZIP</button>
+      <label>Open draft <input id="edit-open" type="file" accept=".json,.zip,application/json,application/zip"></label>
+
+    </div>
+  </div>
+  </section>
+  <section id="editor-help-panel" role="tabpanel" hidden aria-label="Editor help">
+  <details id="editor-quick-start" open>
+    <summary id="editor-help-heading">Quick start</summary>
+    <ol>
+      <li>Choose <strong>New Mission</strong> for a starter and a guide, or use <strong>Open draft</strong> to continue saved work.</li>
+      <li>Pick a floor, then pick a tool. Try <strong>Wall</strong> and drag across open tiles. <strong>Undo</strong> reverses the stroke.</li>
+      <li>Use <strong>Inspect</strong> and select a marked tile. Edit its properties in the Inspector and choose <strong>Apply Properties</strong>.</li>
+      <li><strong>Validate</strong> lists issues you can jump to. <strong>Test play</strong> runs your draft. End the test to return to editing.</li>
+      <li><strong>Download draft</strong> saves editable work. <strong>Export playable mission ZIP</strong> creates a file other players can open from Play.</li>
+    </ol>
+  </details>
+  </section>
+  <section id="editor-library-panel" role="tabpanel" hidden aria-label="Artwork libraries">
+      <details id="my-artwork" open>
         <summary>My Artwork</summary>
         <p>Images belong to this mission. Enter credits and add a PNG or WebP, or choose an existing image to edit its credits. Select a target in the Inspector to apply an image.</p>
         <div class="options">
@@ -414,25 +491,6 @@ body[data-display=classic] #operator-panel.no-map{grid-template-areas:"camera ca
           <p id="my-artwork-status" role="status"></p><p>Use artwork you have permission to share and include its credit.</p>
         </fieldset>
       </details>
-
-
-
-
-    </aside>
-  </div>
-  <section id="editor-help-panel" hidden aria-label="Editor help">
-  <details id="editor-quick-start" open>
-    <summary id="editor-help-heading">Quick start</summary>
-    <ol>
-      <li>Choose <strong>New Mission</strong> for a starter and a guide, or use <strong>Open draft</strong> to continue saved work.</li>
-      <li>Pick a floor, then pick a tool. Try <strong>Wall</strong> and drag across open tiles. <strong>Undo</strong> reverses the stroke.</li>
-      <li>Use <strong>Inspect</strong> and select a marked tile. Edit its properties in the Inspector and choose <strong>Apply Properties</strong>.</li>
-      <li><strong>Validate</strong> lists issues you can jump to. <strong>Test play</strong> runs your draft. End the test to return to editing.</li>
-      <li><strong>Download draft</strong> saves editable work. <strong>Export playable mission ZIP</strong> creates a file other players can open from Play.</li>
-    </ol>
-  </details>
-  </section>
-  <section id="editor-library-panel" hidden aria-label="Artwork libraries">
       <details id="asset-library-panel" open>
         <summary>Artwork library editor</summary>
         <p>Apply a complete theme to the mission. Edit individual images in your mission's copy of the library. Import or export a standalone JSON or ZIP library. Playable mission ZIPs include custom artwork and built-in library references.</p>
@@ -460,7 +518,29 @@ body[data-display=classic] #operator-panel.no-map{grid-template-areas:"camera ca
         <p id="library-editor-status" role="status"></p>
       </details>
   </section>
-  <section id="editor-robots-panel" hidden aria-label="Robots and rules">
+  <section id="editor-robots-panel" role="tabpanel" hidden aria-label="Robots and rules">
+    <section aria-label="Robot profiles">
+      <h3>Robot editor</h3>
+      <p>Built-in robots are presets. Save a copy to customize their movement and gripper.</p>
+      <div class="options">
+        <label>Robot <select id="robot-profile"></select></label>
+        <button id="new-robot-profile" type="button">New copy</button>
+        <label>Name <input id="robot-title" maxlength="80"></label>
+        <label>Radius <input id="robot-radius" type="number" min="0.05" max="0.45" step="0.01"></label>
+        <label>Speed <input id="robot-speed" type="number" min="0.1" max="5" step="0.05"></label>
+        <label>Turn speed <input id="robot-turn" type="number" min="0.1" max="8" step="0.05"></label>
+        <label>Gripper reach (0 = none) <input id="robot-grip" type="number" min="0" max="3" step="0.05"></label>
+        <button id="save-robot-profile" type="button">Save robot</button>
+        <button id="copy-robot-profile" type="button">Save as copy</button>
+        <button id="delete-robot-profile" type="button">Delete custom robot</button>
+      </div>
+      <div class="options">
+        <button id="export-robot-json" type="button">Export robot JSON</button>
+        <button id="export-robot-zip" type="button">Export robot ZIP</button>
+        <label>Import robot <input id="import-robot" type="file" accept=".json,.zip,application/json,application/zip"></label>
+      </div>
+      <p id="robot-editor-status" role="status"></p>
+    </section>
       <details id="mission-settings" open>
         <summary>Robots, timer, and failure rules</summary>
         <fieldset id="allowed-robots"><legend>Allowed robots</legend></fieldset>
@@ -481,7 +561,18 @@ body[data-display=classic] #operator-panel.no-map{grid-template-areas:"camera ca
         <p>The test robot comes from the saved allowed list. A missed recovery is an unsuccessful attempt to pick up a target.</p>
       </details>
   </section>
-  <section id="editor-objectives-panel" hidden aria-label="Mission objectives">
+  <section id="editor-mission-panel" role="tabpanel" aria-label="Mission">
+  <section id="new-mission-options" hidden aria-labelledby="new-mission-heading">
+    <h3 id="new-mission-heading">Choose a mission starter</h3>
+    <div class="options">
+      <button id="new-one-floor" type="button">One-floor rescue</button>
+      <button id="new-two-floor" type="button">Two-floor rescue</button>
+      <button id="new-navigation" type="button">Navigation challenge</button>
+      <button id="new-mission-cancel" type="button">Cancel</button>
+    </div>
+  </section>
+
+    <div class="options"><label>Mission title <input id="edit-title" maxlength="80"></label></div>
       <details id="objective-panel" open>
         <summary>Mission objectives</summary>
         <div class="options">
@@ -527,7 +618,7 @@ body[data-display=classic] #operator-panel.no-map{grid-template-areas:"camera ca
   <label>Layout
     <select id="display-mode">
       <option value="classic">Classic</option>
-      <option value="touch" selected>Touch Controller</option>
+      <option value="touch">Touch Controller</option>
       <option value="console">Operator Console</option>
     </select>
   </label>
@@ -547,6 +638,10 @@ body[data-display=classic] #operator-panel.no-map{grid-template-areas:"camera ca
 </section>
 <section id="about" hidden aria-labelledby="about-heading">
 <h2 id="about-heading" tabindex="-1">About ChiBots: Rescue Mission</h2>
+<figure class="about-brand">
+  <img src="data:image/png;base64,/* CHIBOTS_LOGO */" alt="ChiBots logo and robot mascot">
+  <figcaption>ChiBots · Chicago Area Robotics Group</figcaption>
+</figure>
 <p>This v0.2 development preview is inspired by the physical robot rescue game built by the Chicago Area Robotics Group. The two-floor mission and Classic-inspired artwork use provisional interpretations of the original.</p>
 <ul>
   <li><a href="https://chicagobots.org">Chicago Area Robotics Group</a></li>
@@ -575,12 +670,13 @@ body[data-display=classic] #operator-panel.no-map{grid-template-areas:"camera ca
   </div></div>
   <div id="view"><canvas id="screen" width="800" height="450" aria-label="Robot camera view"></canvas><div id="lift-doors" hidden aria-hidden="true"><span></span><span></span></div><div id="overlay"><div><h2 id="headline">Robot Search &amp; Rescue</h2><p id="intro">A baby is trapped inside a building. Drive the robot, find the rescue target, pick it up and return to the green deployment zone.</p><button id="start">Start mission</button></div></div></div>
   <figure id="map-panel"><figcaption>Minimap <span id="map-assist">(assist)</span></figcaption><canvas id="map" width="160" height="160" aria-label="Building map" aria-describedby="map-key"></canvas><span id="map-key" class="map-key"></span></figure>
-  <div id="control-deck">
     <dl class="mission-feedback">
       <div><dt>Goal</dt><dd id="objective" tabindex="0"></dd></div>
       <div><dt>Action</dt><dd id="hint"></dd></div>
       <div><dt>Event</dt><dd id="status" role="status" aria-atomic="true"></dd></div>
     </dl>
+  <div id="control-deck">
+
     <div class="bottom"><div class="controls"><span></span><button data-key="forward" aria-label="Drive forward">▲ Forward</button><span></span><button data-key="left">◀ Left</button><button data-key="back">▼ Reverse</button><button data-key="right">Right ▶</button></div><div class="action"><button id="grab">Recover / E</button><button id="lift" hidden>Elevator / F</button><button id="toggle" aria-pressed="true">Minimap / M</button><button id="reset">Restart / R</button></div></div>
   </div>
 </div>
