@@ -53,6 +53,9 @@ let elevator = false;
 let padB = false;
 let padA = false;
 let testingDraft = false;
+let activeArtwork = new Map();
+let sharedMission;
+let sharedOption;
 let previousTime = performance.now();
 let accumulator = 0;
 
@@ -110,7 +113,12 @@ function describeControls(explicitDelivery, hasElevators = explicitDelivery, has
 
 function chooseMission() {
   const builtIn = builtInRescues.get(picker.value);
-  if (builtIn) {
+  activeArtwork = new Map();
+  if (picker.value === 'shared-mission' && sharedMission) {
+    simulation = createTwoFloorMission(sharedMission.data, registry);
+    activeArtwork = sharedMission.images;
+    scene = simulation.cameraScene();
+  } else if (builtIn) {
     simulation = createTwoFloorMission(builtIn, registry);
     scene = simulation.cameraScene();
   } else {
@@ -118,7 +126,8 @@ function chooseMission() {
     simulation = createSimulation(scene);
   }
   const observation = simulation.observe();
-  describeControls(Boolean(builtIn), observation.hasElevators ?? false, observation.total !== 0);
+  $('package-attribution').hidden = picker.value !== 'shared-mission' || !activeArtwork.size;
+  describeControls(Boolean(simulation.cameraScene), observation.hasElevators ?? false, observation.total !== 0);
   resetMission();
 }
 picker.addEventListener('change', chooseMission);
@@ -203,7 +212,8 @@ function frame(now) {
       recover = false;
       accumulator -= fixedDt;
     }
-    render(simulation.cameraScene?.() ?? scene, simulation.snapshot(), simulation.observe());
+    render({ ...(simulation.cameraScene?.() ?? scene), artworkImages: activeArtwork },
+      simulation.snapshot(), simulation.observe());
   }
   previousTime = now;
   requestAnimationFrame(frame);
@@ -223,10 +233,12 @@ setupMissionEditor({
     resolveMissionRobots(mission, registry);
     resolveMissionRules(mission);
   },
-  testPlay: draftSimulation => {
+  testPlay: (draftSimulation, images, failures) => {
     testingDraft = true;
     clearControls();
     simulation = draftSimulation;
+    activeArtwork = images;
+    $('package-status').textContent = failures.length ? 'Using fallback artwork for: ' + failures.join(', ') : '';
     scene = simulation.cameraScene();
     picker.disabled = true;
     $('create-mission').hidden = true;
@@ -244,3 +256,51 @@ setupMissionEditor({
     chooseMission();
   }
 });
+
+$('download-package-schema').onclick = () =>
+  downloadMissionFile(JSON.stringify(publicPackageSchema, null, 2), 'application/schema+json', 'mission-package-v1.schema.json');
+$('download-mission-schema').onclick = () =>
+  downloadMissionFile(JSON.stringify(publicMissionSchema, null, 2), 'application/schema+json', 'mission-definition-v1.schema.json');
+const missionPackagePicker = $('open-mission-package');
+let openingPackage = false;
+missionPackagePicker.onchange = async () => {
+  const file = missionPackagePicker.files[0];
+  missionPackagePicker.value = '';
+  if (!file || openingPackage) return;
+  const status = $('package-status');
+  if (file.size > missionZipLimit) {
+    status.textContent = 'Choose a mission ZIP under 16 MB.';
+    return;
+  }
+  openingPackage = true;
+  try {
+    const { kind, mission, dependencies } = importMissionPackage(new Uint8Array(await file.arrayBuffer()));
+    if (kind !== 'missionPackage') throw Error('Use Open draft in the editor for artwork drafts.');
+    const check = createTwoFloorMission(mission, registry);
+    const { images, failures } = await decodeSessionArtwork(check);
+    const bundled = dependencies.map(({ id, version }) => id + ' ' + version).join(', ');
+    if (!window.confirm('Play "' + mission.title + '"? This package includes ' + check.artwork().size +
+        ' custom image(s). Bundled dependencies: ' + bundled + '.')) return;
+    if (!$('editor').hidden) throw Error('Return to the game before opening a mission ZIP.');
+    const credits = $('package-credits');
+    credits.replaceChildren();
+    for (const record of [...check.artwork().values(), ...check.libraryArtwork().values()]) {
+      const li = document.createElement('li');
+      li.textContent = record.title + ' · ' + record.creator + ' · ' + record.license;
+      credits.append(li);
+    }
+    sharedMission = { data: mission, images };
+    if (!sharedOption) {
+      sharedOption = new Option(mission.title, 'shared-mission');
+      picker.add(sharedOption);
+    } else sharedOption.text = mission.title;
+    picker.value = 'shared-mission';
+    chooseMission();
+    status.textContent = 'Mission package opened. Press Start mission.' +
+      (failures.length ? ' Using fallback artwork for: ' + failures.join(', ') : '');
+  } catch (error) {
+    status.textContent = 'Could not open mission ZIP. ' + error.message;
+  } finally {
+    openingPackage = false;
+  }
+};

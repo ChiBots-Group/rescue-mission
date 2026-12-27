@@ -198,7 +198,23 @@ function setupMissionEditor({ template, robots, references, validate, validateSe
     $('inspect-y').value = entity ? Math.floor(entity.y) + 1 : '';
     $('inspect-heading').value = String(entity?.heading ?? entity?.arrivalHeading ?? 0);
     $('inspect-radius').value = entity?.radius ?? entity?.range ?? '';
-    $('inspect-art').value = entity?.appearanceRef ?? (entity?.definitionRef === 'core/marker-target' ? 'core/marker' : 'core/person');
+    const art = (mission.artwork ?? []).find(entry => entry.id === entity?.appearanceRef) ??
+      builtInArtwork.assets.find(entry => entry.id === entity?.appearanceRef && entry.usage === 'target');
+    fillPicker($('inspect-art'), [['core/person', 'Gold target'], ['core/marker', 'Blue target'],
+      ...builtInArtwork.assets.filter(entry => entry.usage === 'target')
+        .map(entry => [entry.id, builtInArtwork.libraries.find(library => library.id === entry.library).title + ' target']),
+      ...(mission.artwork ?? []).map(entry => [entry.id, entry.title])],
+    entity?.appearanceRef ?? (entity?.definitionRef === 'core/marker-target' ? 'core/marker' : 'core/person'));
+    $('custom-artwork').hidden = record?.type !== 'target';
+    const preview = $('artwork-preview');
+    preview.hidden = !art;
+    if (art) {
+      preview.src = 'data:' + art.mime + ';base64,' + art.data;
+      $('artwork-credit').textContent = art.title + ' · ' + art.creator + ' · ' + art.license;
+    } else {
+      preview.removeAttribute?.('src');
+      $('artwork-credit').textContent = '';
+    }
     const partner = mission.endpoints.find(endpoint => endpoint.id === entity?.destinationId);
     const destination = mission.floors.find(entry => entry.id === partner?.floorId);
     $('inspect-info').textContent = destination ? 'Connects to ' + destination.label + '.' :
@@ -376,6 +392,11 @@ function setupMissionEditor({ template, robots, references, validate, validateSe
     $('play-screen').hidden = true;
     $('create-mission').hidden = true;
     if (!floorPicker.options.length) syncFloors();
+    if (!libraryPicker.options.length) {
+      fillPicker(libraryPicker, builtInArtwork.libraries.map(library => [library.id, library.title]), 'generic-starter');
+      usagePicker.value = 'wall';
+      syncLibraryPicker();
+    }
     draw();
     $('edit-title').focus();
   }
@@ -565,6 +586,33 @@ function setupMissionEditor({ template, robots, references, validate, validateSe
     draw();
     status.textContent = 'Mission settings updated.';
   });
+  const libraryPicker = $('asset-library');
+  const usagePicker = $('asset-usage');
+  const assetPicker = $('asset-pick');
+  function syncLibraryPicker() {
+    const available = builtInArtwork.assets.filter(asset =>
+      asset.library === libraryPicker.value && asset.usage === usagePicker.value);
+    fillPicker(assetPicker, available.map(asset => [asset.id, asset.title]));
+    const asset = available.find(entry => entry.id === assetPicker.value);
+    if (!asset) return;
+    $('library-art-preview').src = 'data:' + asset.mime + ';base64,' + asset.data;
+    $('library-art-credit').textContent = asset.creator + ' · ' + asset.license + '. ' + asset.provenance;
+  }
+  libraryPicker.onchange = syncLibraryPicker;
+  usagePicker.onchange = syncLibraryPicker;
+  assetPicker.onchange = syncLibraryPicker;
+
+  function applyLibrary(ref) {
+    applyEdit(() => {
+      draft.applyLibraryArtwork(usagePicker.value, floorPicker.value, $('inspect-entity').value,
+        ref, getLibraryArtwork);
+      draw();
+      status.textContent = ref ? 'Built-in artwork applied.' : 'Default artwork restored.';
+    });
+  }
+  $('apply-library-art').onclick = () => applyLibrary(assetPicker.value);
+  $('reset-library-art').onclick = () => applyLibrary(undefined);
+
   $('edit-validate').onclick = () => {
     try {
       validateDraft();
@@ -574,13 +622,20 @@ function setupMissionEditor({ template, robots, references, validate, validateSe
       status.textContent = error.message;
     }
   };
-  $('edit-test').onclick = () => {
+  function startTest(simulation, images, failures) {
+    testPlay(simulation, images, failures);
+    testing = true;
+    editor.hidden = true;
+    $('play-screen').hidden = false;
+  }
+  $('edit-test').onclick = async () => {
+    const revision = draft.revision();
     try {
       const simulation = validateDraft($('test-robot').value || undefined);
-      testPlay(simulation);
-      testing = true;
-      editor.hidden = true;
-      $('play-screen').hidden = false;
+      const decoded = simulation.artwork().size || simulation.libraryArtwork().size
+        ? await decodeSessionArtwork(simulation) : { images: new Map(), failures: [] };
+      if (revision !== draft.revision() || editor.hidden) return;
+      startTest(simulation, decoded.images, decoded.failures);
     } catch (error) {
       status.textContent = error.message;
     }
@@ -592,38 +647,91 @@ function setupMissionEditor({ template, robots, references, validate, validateSe
     show();
     status.textContent = 'Test ended. Your draft and undo history are intact.';
   };
-  $('edit-save').onclick = () => {
-    const blob = new Blob([draft.exportDraft()], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'chibots-mission-draft.json';
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 30000);
-    status.textContent = 'Download requested. Keep the draft file to reopen it later.';
+
+  const creatorInput = $('artwork-creator');
+  const licensePicker = $('artwork-license');
+  const licenseHelp = $('artwork-license-help');
+  const licenseGuide = $('artwork-license-guide');
+  creatorInput.value = rememberArtworkCreator();
+  licensePicker.onchange = () => {
+    $('artwork-license-details-field').hidden = licensePicker.value !== 'other';
   };
+  licenseHelp.onclick = () => {
+    licenseGuide.hidden = !licenseGuide.hidden;
+    licenseHelp.setAttribute('aria-expanded', String(!licenseGuide.hidden));
+  };
+
+  const artworkPicker = $('artwork-file');
+  artworkPicker.onchange = async () => {
+    const file = artworkPicker.files[0];
+    artworkPicker.value = '';
+    const selected = $('inspect-entity').value;
+    const revision = draft.revision();
+    if (!file || !selected.startsWith('target:')) return;
+    if (file.size > artworkByteLimit) {
+      status.textContent = 'Choose a PNG or WebP image under 2 MB.';
+      return;
+    }
+    try {
+      const metadata = {
+        title: $('artwork-title').value.trim(), creator: creatorInput.value.trim(),
+        license: artworkLicenseValue(licensePicker.value, $('artwork-license-details').value)
+      };
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const image = normalizeArtwork({ ...metadata, id: 'user-art/art-1' }, bytes);
+      await decodeBrowserArtwork(bytes, image);
+      if (revision !== draft.revision() || selected !== $('inspect-entity').value || editor.hidden) {
+        throw Error('The selected draft or target changed. Select the image again.');
+      }
+      draft.attachArtwork(selected.slice('target:'.length), metadata, bytes, normalizeArtwork, validateMissionArtwork);
+      creatorInput.value = rememberArtworkCreator(metadata.creator);
+      draw({ entity: selected });
+      status.textContent = 'Custom artwork applied to the selected target.';
+    } catch (error) {
+      status.textContent = error.message;
+    }
+  };
+
+  $('edit-save').onclick = () => applyEdit(() => {
+    const mission = draft.snapshot();
+    if (mission.artwork?.length) {
+      downloadMissionFile(exportMissionPackage(mission, 'artworkDraft'), 'application/zip', 'chibots-mission-draft.zip');
+    } else downloadMissionFile(draft.exportDraft(), 'application/json', 'chibots-mission-draft.json');
+    status.textContent = 'Download requested. Keep the draft file to reopen it later.';
+  });
+  $('edit-export-pack').onclick = () => applyEdit(() => {
+    validateDraft();
+    downloadMissionFile(exportMissionPackage(draft.snapshot()), 'application/zip', 'chibots-mission.zip');
+    status.textContent = 'Mission ZIP download requested. Use Open mission ZIP to play it.';
+  });
+
   const filePicker = $('edit-open');
   filePicker.onchange = async () => {
     const file = filePicker.files[0];
     filePicker.value = '';
     if (!file) return;
-    if (file.size > 1024 * 1024) {
-      status.textContent = 'Choose a draft under 1 MB.';
+    const archive = /\.zip$/i.test(file.name ?? '');
+    if (file.size > (archive ? missionZipLimit : 1024 * 1024)) {
+      status.textContent = archive ? 'Choose a ZIP draft under 16 MB.' : 'Choose a JSON draft under 1 MB.';
       return;
     }
     try {
-      const source = await file.text();
+      const result = archive ? importMissionPackage(new Uint8Array(await file.arrayBuffer())) : null;
+      if (result && result.kind !== 'artworkDraft') throw Error('Use Open mission ZIP to play exported missions.');
+      if (result) await decodeMissionArtwork(validateMissionArtwork(result.mission), decodeBrowserArtwork);
+      const source = result ? null : await file.text();
       if (draft.dirty() && !window.confirm('Replace your unsaved draft with the selected file?')) return;
-      draft.replaceDraft(source);
+      if (result) draft.openDraft(result.mission);
+      else draft.replaceDraft(source);
       guide = null;
       $('new-mission-options').hidden = true;
       firstEndpoint = null;
       syncFloors();
       draw();
-      const result = inspectDraft();
-      status.textContent = result.issues.some(issue => issue.severity === 'error')
+      const inspected = inspectDraft();
+      status.textContent = inspected.issues.some(issue => issue.severity === 'error')
         ? 'Draft opened for repair. Fix the errors below before test play.' :
-        result.issues.length ? 'Draft opened. Review the warnings below.' : 'Draft opened.';
+        inspected.issues.length ? 'Draft opened. Review the warnings below.' : 'Draft opened.';
     } catch (error) {
       status.textContent = 'Could not open draft. ' + error.message;
     }

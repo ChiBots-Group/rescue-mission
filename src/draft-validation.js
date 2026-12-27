@@ -8,6 +8,9 @@ function collectDraftDiagnostics(mission, validate, robotRef, references = {}) {
   const report = (severity, code, message, location = {}) => issues.push({ severity, code, message, ...location });
   const error = (code, message, location) => report('error', code, message, location);
   const warning = (code, message, location) => report('warning', code, message, location);
+  const catalogAssetIds = typeof module === 'object'
+    ? require('./artwork-library.js').builtInArtwork.assets.map(asset => asset.id)
+    : builtInArtwork.assets.map(asset => asset.id);
   const floors = new Map(mission.floors.map(floor => [floor.id, floor]));
   const endpoints = new Map(mission.endpoints.map(endpoint => [endpoint.id, endpoint]));
   const obstacles = new Set((mission.fixtures ?? []).filter(entry => entry.type === 'obstacle')
@@ -38,7 +41,7 @@ function collectDraftDiagnostics(mission, validate, robotRef, references = {}) {
       }
     }
     if (type === 'target' && ((references.targetIds && !references.targetIds.includes(entity.definitionRef)) ||
-        (entity.appearanceRef && references.assetIds && !references.assetIds.includes(entity.appearanceRef)))) {
+        (entity.appearanceRef && references.assetIds && !references.assetIds.includes(entity.appearanceRef) && !catalogAssetIds.includes(entity.appearanceRef) && !(mission.artwork ?? []).some(record => record.id === entity.appearanceRef)))) {
       error('TARGET_ASSET', name + ' references missing target content. Select a built-in appearance or replace the target.', location);
     }
   }

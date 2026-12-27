@@ -2,6 +2,8 @@
 
 const draftFormatVersion = 1;
 const draftHistoryLimit = 100;
+const targetLibraryArtIds = () => (typeof module === 'object' ? require('./artwork-library.js').builtInArtwork : builtInArtwork)
+  .assets.filter(asset => asset.usage === 'target').map(asset => asset.id);
 const maxDraftFloors = 12;
 
 function validFloorSize(width, height) {
@@ -102,6 +104,7 @@ function createMissionDraft(template) {
   const undo = [];
   const redo = [];
   let nextId = 1;
+  let revision = 0;
 
   function remember(stack, value) {
     stack.push(value);
@@ -115,6 +118,7 @@ function createMissionDraft(template) {
     remember(undo, world);
     redo.length = 0;
     world = next;
+    revision++;
     return true;
   }
 
@@ -122,6 +126,7 @@ function createMissionDraft(template) {
     if (!source.length) return false;
     remember(destination, world);
     world = source.pop();
+    revision++;
     return true;
   }
 
@@ -336,7 +341,7 @@ function createMissionDraft(template) {
       updated[record.type === 'zone' ? 'radius' : 'range'] = radius;
     }
     if (record.type === 'target') {
-      if (!['core/person', 'core/marker'].includes(appearance)) throw Error('Choose a target appearance.');
+      if (!['core/person', 'core/marker', ...(world.artwork ?? []).map(record => record.id), ...targetLibraryArtIds()].includes(appearance)) throw Error('Choose a target appearance.');
       updated.appearanceRef = appearance;
     }
     if (record.type === 'elevator' && world.endpoints.some(endpoint =>
@@ -447,7 +452,9 @@ function createMissionDraft(template) {
     }
     const next = structuredClone(record.mission);
     assertEditableDraft(next);
+    if (Object.hasOwn(next, 'artwork')) throw Error('Open image-bearing drafts as ZIP files.');
     world = next;
+    revision++;
     saved = JSON.stringify(world);
     undo.length = 0;
     redo.length = 0;
@@ -455,9 +462,53 @@ function createMissionDraft(template) {
 
   function newDraft(starter) {
     world = structuredClone(starter);
+    revision++;
     saved = JSON.stringify(world);
     undo.length = 0;
     redo.length = 0;
+  }
+
+  function applyLibraryArtwork(usage, floorId, entityKey, ref, lookup) {
+    if (ref) lookup(ref, usage);
+    return edit(next => {
+      let record;
+      let field = 'artworkRef';
+      if (usage === 'floor' || usage === 'wall') {
+        record = next.floors.find(floor => floor.id === floorId);
+        field = usage === 'floor' ? 'floorArtRef' : 'wallArtRef';
+      } else if (usage === 'robot') {
+        record = next;
+        field = 'robotArtRef';
+      } else {
+        const selected = entitiesOf(next).find(entry => entry.key === entityKey);
+        if (selected?.type !== usage) throw Error('Select a ' + usage + ' in Entity properties first.');
+        record = selected.entity;
+        if (usage === 'target') field = 'appearanceRef';
+      }
+      if (!record) throw Error('Choose a floor or entity.');
+      if (ref) record[field] = ref;
+      else delete record[field];
+    });
+  }
+
+  function attachArtwork(targetId, metadata, bytes, normalize, validate) {
+    const target = world.targets.find(entry => entry.id === targetId);
+    if (!target) throw Error('Select a rescue target before adding artwork.');
+    const existing = new Set((world.artwork ?? []).map(entry => entry.id));
+    let number = 1;
+    while (existing.has('user-art/art-' + number)) number++;
+    const record = normalize({ ...metadata, id: 'user-art/art-' + number }, bytes);
+    return edit(next => {
+      next.artwork ??= [];
+      next.artwork.push(record);
+      next.targets.find(entry => entry.id === targetId).appearanceRef = record.id;
+      validate(next);
+    });
+  }
+
+  function openDraft(mission) {
+    assertEditableDraft(mission);
+    newDraft(mission);
   }
 
   function snapshot() { return structuredClone(world); }
@@ -465,7 +516,7 @@ function createMissionDraft(template) {
 
   return Object.freeze({
     snapshot, dirty, paint, paintStroke, renameFloor, moveFloor, title, addFloor, assessResize, resizeFloor, place, placePair, remove,
-    setEntity, duplicateEntity, setMissionSettings, addTargetGroup, setTargetGroup, removeTargetGroup, addObjective, setObjective, removeObjective, newDraft, exportDraft, replaceDraft,
+    setEntity, duplicateEntity, setMissionSettings, applyLibraryArtwork, attachArtwork, openDraft, revision: () => revision, addTargetGroup, setTargetGroup, removeTargetGroup, addObjective, setObjective, removeObjective, newDraft, exportDraft, replaceDraft,
     undo: () => moveHistory(undo, redo),
     redo: () => moveHistory(redo, undo),
     canUndo: () => Boolean(undo.length),
