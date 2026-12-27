@@ -1,0 +1,3200 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>ChiBots | Rescue Mission Foundation</title><style>
+*{box-sizing:border-box}body{margin:0;background:#101719;color:#e8eeeb;font:15px system-ui,sans-serif;max-width:1100px;padding:16px;margin:auto}header{display:flex;justify-content:space-between;align-items:center;gap:12px}h1{font-size:clamp(20px,4vw,32px);margin:0}small,.muted{color:#a9bdb9}button{font:inherit;font-weight:650;color:#e8eeeb;background:#263b40;border:1px solid #4a6267;border-radius:8px;padding:12px;touch-action:none;cursor:pointer}button:active{background:#548075}button:focus-visible{outline:3px solid #ffcd70}#view{position:relative;margin:6px 0 8px;background:#080e11;border:1px solid #40585c;border-radius:10px;overflow:hidden}canvas{display:block;width:100%;height:auto;aspect-ratio: 16/9}#hud{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:start;font:700 clamp(10px,2vw,15px) monospace}#hud span{background:#10191de8;padding:7px;border-radius:4px}#hint{display:block;width:max-content;max-width:100%;font-size:clamp(10px,1.7vw,14px);line-height:1.25}
+.hud-left{display:grid;gap:4px;justify-items:start;min-width:0}
+#cargo{justify-self:end;text-align:right;overflow-wrap:anywhere}
+#lift[data-ready="true"]{background:#285948;border-color:#92e5bf}
+#lift[data-travel="true"]{background:#4b3d64;border-color:#b59ddf}
+#hint[data-ready="true"]{background:#285948;color:#f0fff6}
+@media(max-width:450px){#hud{grid-template-columns:minmax(0,1fr);gap:4px}#cargo{justify-self:start;text-align:left}}
+#lift-doors{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+#lift-doors span{position:absolute;top:0;bottom:0;width:50%;background:repeating-linear-gradient(90deg,#332b46 0%,#5e5272 18%,#4c405e 32%);border:2px solid #9b81c8}
+#lift-doors span:first-child{left:0}
+#lift-doors span:last-child{right:0}
+.controls,.action,.bottom button,#start{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#status{min-height:44px;background:#1c2c30;padding:12px;border-left:4px solid #80d2ae;border-radius:4px;margin:10px 0}.controls{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;max-width:400px;flex:1}.controls button{min-height:48px}.action{display:flex;flex-direction:column;gap:7px;flex:1;max-width:280px}.bottom{display:flex;gap:12px;justify-content:space-between;align-items:center}#grab{background:#73521c;border-color:#d3a34e}footer{margin-top:16px;font-size:13px;color:#a9bdb9;line-height:1.6}#map{position:absolute;right:10px;top:10px;width:clamp(90px,19%,160px);aspect-ratio:1;background:#111b1eed;border:1px solid #637976;border-radius:5px}#map[hidden]{display:none}#overlay{position:absolute;inset:0;background:#091113d9;display:grid;place-items:center;padding:12px;text-align:center}#overlay[hidden]{display:none}#overlay>div{max-width:450px}#overlay h2{font-size:clamp(18px,4vw,32px);margin:0 0 8px}#overlay p{font-size:clamp(11px,2vw,16px);line-height:1.4}#start{background:#245c4d;border-color:#72bda0} @media(max-width:450px){body{padding:9px}.bottom{gap:6px}button{padding:9px}.controls{gap:4px}.action{gap:4px}}
+header a{color:inherit}header a.site-link{text-decoration:none}header a.site-link:hover{text-decoration:underline}header a:focus-visible{outline:3px solid #ffcd70;outline-offset:4px}
+
+.options{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin:12px 0}
+.options[hidden]{display:none}
+.options label{display:flex;align-items:center;gap:6px}
+.options select{max-width:100%;font:inherit;color:#e8eeeb;background:#25383c;border:1px solid #698086;border-radius:5px;padding:4px}
+.options input[type=color]{min-width:40px;min-height:29px;padding:2px}
+body[data-display=onscreen] #hud{position:absolute;inset:10px 10px auto;grid-template-columns:minmax(0,1fr) minmax(0,1fr);pointer-events:none;z-index:1}
+body[data-display=onscreen] #cargo{justify-self:end;text-align:right}
+body[data-display=onscreen] #map{top:55px}
+body[data-display=onscreen] #overlay{z-index:2}
+body[data-display=dashboard]{--panel:#252923;--panel-edge:#64553d;--panel-accent:#f1ac48;--panel-buttons:#303630}
+body[data-display=dashboard][data-skin=workshop]{--panel:#27343a;--panel-edge:#5e7682;--panel-accent:#91dce8;--panel-buttons:#35474f}
+body[data-display=dashboard][data-skin=night]{--panel:#20243b;--panel-edge:#625d95;--panel-accent:#bda4ff;--panel-buttons:#302d50}
+body[data-display=dashboard] #operator-panel{background:var(--panel);border:1px solid var(--panel-edge);border-top:3px solid var(--panel-accent);border-radius:9px;padding:clamp(8px,2vw,18px)}
+body[data-display=dashboard] #view{border:3px solid var(--panel-edge)}
+body[data-display=dashboard] #hud span{border:1px solid var(--panel-edge)}
+body[data-display=dashboard] #timer{border-inline-start:4px solid var(--panel-accent)}
+body[data-display=dashboard] #status{border-inline-start-color:var(--panel-accent)}
+body[data-display=dashboard] .bottom button{background:var(--panel-buttons);border-color:var(--panel-edge)}
+body[data-display=dashboard] .bottom button:active{outline:2px solid var(--panel-accent)}
+body[data-display=dashboard] #lift[data-ready=true]{background:#285948;border-color:#92e5bf}
+body[data-display=dashboard] #lift[data-travel=true]{background:#4b3d64;border-color:#b59ddf}
+
+#editor{background:#1a282c;border:1px solid #54686e;border-radius:8px;padding:clamp(10px,3vw,24px)}
+#editor h2{margin-top:0}
+#mission-guide,#new-mission-options{margin:10px 0;padding:10px 12px;border-radius:6px;background:#24383e;border:1px solid #54767d}
+#mission-guide h3,#new-mission-options h3{margin:0 0 6px}
+#mission-guide .options,#new-mission-options .options{margin-bottom:0}
+#editor .options input:not([type=file]){padding:6px;border-radius:5px;border:1px solid #698086;background:#25383c;color:inherit;font:inherit;max-width:100%}
+#edit-plan{overflow:auto;max-width:540px;max-height:65vh;border:1px solid #54686e;border-radius:6px}
+#edit-grid{display:grid;gap:3px;width:100%}
+#edit-grid[data-tool=wall],#edit-grid[data-tool=erase],#edit-grid[data-tool=pan]{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#edit-grid[data-tool=pan]{cursor:grab}
+#edit-grid[data-tool=pan] button{cursor:grab;pointer-events:none}
+#edit-grid .pending-wall{background:#768f9a}
+#edit-grid .pending-erase{background:#284d53}
+#edit-zoom{max-width:130px}
+#edit-grid button{min-width:0;padding:4px;aspect-ratio:1;border-radius:3px}
+#edit-grid .wall-tile{background:#54666c}
+#edit-grid .floor-tile{background:#263b40}
+#edit-grid button:disabled{opacity:.55}
+#edit-status{min-height:1.5em}
+#draft-issues{padding-inline-start:1.3em}
+#draft-issues li{margin:8px 0}
+#draft-issues button{text-align:left}
+#edit-grid button[data-issue=true]{outline:3px solid #ffcd70;outline-offset:-3px}
+#editor details{margin-top:12px;border:1px solid #54686e;border-radius:6px;padding:8px 10px}
+#editor summary{cursor:pointer;font-weight:650}
+#editor details label[hidden],#editor fieldset[hidden]{display:none}
+#editor fieldset{margin:8px 0;border:1px solid #54686e;border-radius:5px}
+#editor fieldset label{display:inline-flex;gap:6px;align-items:center;margin:4px 10px 4px 0}
+#editor input[type=number]{width:5em}
+#artwork-preview{max-width:128px;max-height:96px;object-fit:contain}
+#package-status:empty{display:none}
+</style></head><body data-display="mobile" data-skin="ems"><header>
+  <div>
+    <small><a class="site-link" href="https://chicagobots.org" target="_blank" rel="noopener noreferrer">CHIBOTS - CHICAGO AREA ROBOTICS GROUP</a></small>
+    <h1><a class="site-link" href="https://chicagobots.org/2026/12/05/chibots-rescue-mission-intro/" target="_blank" rel="noopener noreferrer">ChiBots: RESCUE MISSION</a></h1>
+  </div>
+  <small><a href="https://github.com/ChiBots-Group/rescue-mission" target="_blank" rel="noopener noreferrer">V0.2 STAGE 5</a></small>
+</header>
+<p><button id="create-mission" type="button">Create Mission</button>
+<button id="exit-test" type="button" hidden>End test and return to editor</button></p>
+<section id="editor" hidden aria-labelledby="editor-heading">
+  <h2 id="editor-heading">Mission Editor</h2>
+  <button id="new-mission" type="button">New Mission</button>
+  <section id="new-mission-options" hidden aria-labelledby="new-mission-heading">
+    <h3 id="new-mission-heading">Choose a mission starter</h3>
+    <div class="options">
+      <button id="new-one-floor" type="button">One-floor rescue</button>
+      <button id="new-two-floor" type="button">Two-floor rescue</button>
+      <button id="new-navigation" type="button">Navigation challenge</button>
+      <button id="new-mission-cancel" type="button">Cancel</button>
+    </div>
+  </section>
+  <section id="mission-guide" hidden aria-labelledby="guide-step">
+    <h3 id="guide-step"></h3>
+    <p id="guide-instructions"></p>
+    <div class="options">
+      <button id="guide-back" type="button">Back</button>
+      <button id="guide-next" type="button">Next</button>
+      <button id="guide-close" type="button">Close guide</button>
+    </div>
+  </section>
+  <div class="options">
+    <label>Mission title <input id="edit-title" maxlength="80"></label>
+    <label>Floor <select id="edit-floor"></select></label>
+    <label>Tool <select id="edit-tool">
+      <option value="wall">Paint wall</option>
+      <option value="erase">Erase wall</option>
+      <option value="pan">Pan floor plan</option>
+      <option value="spawn">Place robot start</option>
+      <option value="zone">Place delivery zone</option>
+      <option value="target">Add rescue target</option>
+      <option value="obstacle">Add solid obstacle</option>
+      <option value="door">Add decorative door</option>
+      <option value="elevator">Place linked elevator pair</option>
+      <option value="remove">Remove target, fixture, or elevator pair</option>
+    </select></label>
+  </div>
+  <div class="options">
+    <label>New floor name <input id="edit-floor-name" maxlength="40"></label>
+    <label>Width <input id="edit-floor-width" type="number" min="5" max="16" value="7"></label>
+    <label>Height <input id="edit-floor-height" type="number" min="5" max="16" value="5"></label>
+    <button id="edit-add-floor" type="button">Add Floor</button>
+    <label>Start or arrival heading <select id="edit-heading">
+      <option value="0">East</option>
+      <option value="1.5707963267948966">South</option>
+      <option value="3.141592653589793">West</option>
+      <option value="-1.5707963267948966">North</option>
+    </select></label>
+  </div>
+  <p>Tap a tile or drag a wall stroke. To look around a zoomed plan, choose Pan and drag. S = start, E = elevator, T = target, D = delivery zone, X = solid obstacle, P = decorative doorway. For an elevator pair, choose a tile on each of two floors.</p>
+  <div class="options">
+    <label>Zoom <input id="edit-zoom" type="range" min="100" max="250" value="100" step="25"></label>
+    <output id="edit-zoom-value" for="edit-zoom">100%</output>
+    <button id="edit-fit" type="button">Fit plan</button>
+  </div>
+  <div id="edit-plan" tabindex="0" aria-label="Floor plan viewport. Use arrow keys to pan when zoomed.">
+    <div id="edit-grid" aria-label="Floor plan"></div>
+  </div>
+  <details>
+    <summary>Rename or reorder floors</summary>
+    <div class="options">
+      <label>Current floor name <input id="edit-rename-floor" maxlength="40"></label>
+      <button id="apply-floor-name" type="button">Rename Floor</button>
+      <button id="move-floor-up" type="button">Move Earlier</button>
+      <button id="move-floor-down" type="button">Move Later</button>
+    </div>
+  </details>
+  <details>
+    <summary>Resize current floor</summary>
+    <div class="options">
+      <label>New width <input id="resize-width" type="number" min="5" max="16"></label>
+      <label>New height <input id="resize-height" type="number" min="5" max="16"></label>
+      <button id="apply-resize" type="button">Resize Floor</button>
+    </div>
+  </details>
+  <details id="entity-panel">
+    <summary>Entity properties</summary>
+    <div class="options">
+      <label>Entity <select id="inspect-entity"></select></label>
+      <label>Destination floor <select id="inspect-floor"></select></label>
+      <label>Column <input id="inspect-x" type="number" min="2"></label>
+      <label>Row <input id="inspect-y" type="number" min="2"></label>
+      <label id="inspect-heading-field">Heading <select id="inspect-heading">
+        <option value="0">East</option><option value="1.5707963267948966">South</option>
+        <option value="3.141592653589793">West</option><option value="-1.5707963267948966">North</option>
+      </select></label>
+      <label id="inspect-radius-field">Interaction radius <input id="inspect-radius" type="number" min="0.25" max="1.5" step="any"></label>
+      <label id="inspect-art-field">Target appearance <select id="inspect-art">
+        <option value="core/person">Gold target</option><option value="core/marker">Blue target</option>
+      </select></label>
+      <button id="apply-entity" type="button">Apply Properties</button>
+      <button id="duplicate-entity" type="button" hidden>Duplicate to Location</button>
+    </div>
+    <p id="inspect-info"></p>
+    <fieldset id="custom-artwork" hidden>
+      <legend>Import target artwork</legend>
+      <div class="options">
+        <label>Title <input id="artwork-title" maxlength="100"></label>
+        <label>Creator <input id="artwork-creator" maxlength="100"></label>
+        <label>License or permissions <input id="artwork-license" maxlength="100"></label>
+        <label>PNG or WebP <input id="artwork-file" type="file" accept="image/png,image/webp"></label>
+      </div>
+      <img id="artwork-preview" alt="Selected custom target artwork" hidden>
+      <p id="artwork-credit"></p><p>Use artwork you have permission to share and include its credit.</p>
+    </fieldset>
+  </details>
+  <details id="target-group-panel">
+    <summary>Target groups</summary>
+    <div class="options">
+      <label>Group <select id="edit-target-group"></select></label>
+      <label>Group name <input id="group-title" maxlength="80"></label>
+      <button id="add-target-group" type="button">Add Group</button>
+      <button id="remove-target-group" type="button">Remove Group</button>
+    </div>
+    <fieldset id="group-targets"><legend>Group members</legend></fieldset>
+    <button id="apply-target-group" type="button">Apply Group</button>
+  </details>
+  <details id="objective-panel">
+    <summary>Mission objectives</summary>
+    <div class="options">
+      <label>Objective <select id="edit-objective"></select></label>
+      <button id="add-objective" type="button">Add Objective</button>
+      <button id="remove-objective" type="button">Remove Objective</button>
+    </div>
+    <div class="options">
+      <label>Name <input id="objective-title" maxlength="80"></label>
+      <label>Objective type <select id="objective-type">
+        <option value="rescue">Rescue targets</option><option value="visit-zone">Reach the zone</option>
+        <option value="survive">Stay active for a duration</option>
+      </select></label>
+      <label id="objective-progress-field">Count when <select id="objective-state">
+        <option value="located">Discovered on recovery</option><option value="secured">Recovered</option><option value="delivered">Delivered</option>
+      </select></label>
+      <label id="objective-count-field">Required count <input id="objective-count" type="number" min="0"></label>
+      <label id="objective-group-field">Target group <select id="objective-group"></select></label>
+      <label id="objective-duration-field">Duration in seconds <input id="objective-duration" type="number" min="1" max="3600"></label>
+    </div>
+    <p id="objective-zone-note" hidden>Use the delivery-zone tile as the destination. Move it away from the robot start to make a navigation challenge.</p>
+    <fieldset id="objective-targets"><legend>Eligible targets</legend></fieldset>
+    <fieldset id="objective-prerequisites"><legend>Prerequisite objectives</legend></fieldset>
+    <button id="apply-objective" type="button">Apply Objective</button>
+  </details>
+  <details id="mission-settings">
+    <summary>Robots, timer, and failure rules</summary>
+    <fieldset id="allowed-robots"><legend>Allowed robots</legend></fieldset>
+    <div class="options">
+      <label>Default robot <select id="default-robot"></select></label>
+      <label>Test robot <select id="test-robot"></select></label>
+    </div>
+    <p id="robot-warning" role="status"></p>
+    <div class="options">
+      <label>Timer <select id="mission-timer">
+        <option value="hidden">Hidden</option><option value="count-up">Count up</option><option value="countdown">Countdown</option>
+      </select></label>
+      <label id="countdown-field">Countdown seconds <input id="countdown-seconds" type="number" min="5" max="3600" value="60"></label>
+      <label id="timeout-field"><input id="fail-on-timeout" type="checkbox"> Fail at zero</label>
+      <label>Missed recovery limit (0 = off) <input id="miss-limit" type="number" min="0" max="99" value="0"></label>
+    </div>
+    <button id="apply-mission-settings" type="button">Apply Mission Settings</button>
+    <p>The test robot comes from the saved allowed list. A missed recovery is an unsuccessful attempt to pick up a target.</p>
+  </details>
+  <p id="edit-dirty"></p>
+  <div class="options">
+    <button id="edit-undo" type="button">Undo</button>
+    <button id="edit-redo" type="button">Redo</button>
+    <button id="edit-validate" type="button">Validate</button>
+    <button id="edit-test" type="button">Test play</button>
+    <button id="edit-save" type="button">Download draft</button>
+    <button id="edit-export-pack" type="button">Export playable mission ZIP</button>
+    <label>Open draft <input id="edit-open" type="file" accept=".json,.zip,application/json,application/zip"></label>
+    <button id="edit-close" type="button">Return to game</button>
+  </div>
+  <p id="edit-status" role="status" aria-live="polite"></p>
+  <section id="draft-diagnostics" aria-labelledby="draft-diagnostics-title" hidden>
+    <h3 id="draft-diagnostics-title">Draft validation</h3>
+    <ul id="draft-issues"></ul>
+  </section>
+</section>
+<div id="play-screen">
+<div class="options">
+  <label>Mission <select id="mission"></select></label>
+  <label>Open mission ZIP <input id="open-mission-package" type="file" accept=".zip,application/zip"></label>
+  <p id="package-status" role="status"></p>
+  <details id="package-attribution" hidden><summary>Mission artwork credits</summary><ul id="package-credits"></ul></details>
+  <label>Display
+    <select id="display-mode">
+      <option value="onscreen">1. Original on-screen</option>
+      <option value="mobile" selected>2. Mobile-friendly</option>
+      <option value="dashboard">3. Dashboard</option>
+    </select>
+  </label>
+</div>
+<div id="dashboard-options" class="options" hidden>
+  <label>Skin
+    <select id="dashboard-skin">
+      <option value="ems" selected>EMS Robot</option>
+      <option value="workshop">Workshop Remote</option>
+      <option value="night">Night Console</option>
+    </select>
+  </label>
+  <label>Accent <input type="color" id="dashboard-accent" value="#f1ac48"></label>
+  <button id="reset-skin" type="button">Reset accent</button>
+</div>
+<main id="operator-panel"><div id="hud"><div class="hud-left"><span id="timer">TIME 00:00</span><span id="hint">Ready for deployment.</span><span id="active-robot" hidden></span></div><span id="cargo">VICTIM 0/1</span></div><div id="view"><canvas id="screen" width="800" height="450" aria-label="Robot camera view"></canvas><div id="lift-doors" hidden aria-hidden="true"><span></span><span></span></div><canvas id="map" width="160" height="160" aria-label="Building map"></canvas><div id="overlay"><div><h2 id="headline">Robot Search &amp; Rescue</h2><p id="intro">A baby is trapped inside a building. Drive the robot, find the rescue target, pick it up and return to the green deployment zone.</p><button id="start">Start mission</button></div></div></div><div id="status" role="status" aria-live="polite">Ready for deployment.</div><div class="bottom"><div class="controls"><span></span><button data-key="forward" aria-label="Drive forward">▲ Forward</button><span></span><button data-key="left">◀ Left</button><button data-key="back">▼ Reverse</button><button data-key="right">Right ▶</button></div><div class="action"><button id="grab">Recover / E</button><button id="lift" hidden>Elevator / F</button><button id="toggle">Toggle map / M</button><button id="reset">Restart / R</button></div></div><footer id="instructions"></footer></main></div>
+<script>
+const builtInRecords = [{"formatVersion":1,"kind":"asset","id":"core/person","source":"procedural","colors":["#e7a82b","#f5d8a4","#fff0ac"]},{"formatVersion":1,"kind":"asset","id":"core/marker","source":"procedural","colors":["#559fe7","#cceeff","#f4faff"]},{"formatVersion":1,"kind":"target","id":"core/victim","assetRef":"core/person","reach":1.15,"facing":0.55},{"formatVersion":1,"kind":"target","id":"core/marker-target","assetRef":"core/marker","reach":0.8,"facing":0.55},{"formatVersion":1,"kind":"robot","id":"core/prototype-rover","radius":0.19,"speed":1.8,"turnSpeed":2.25,"title":"Prototype Rover","gripperReach":1.15},{"formatVersion":1,"kind":"robot","id":"core/compact-rover","title":"Compact Rover","radius":0.15,"speed":1.55,"turnSpeed":2.75,"gripperReach":0.75},{"formatVersion":1,"kind":"robot","id":"core/scout-rover","title":"Scout Rover","radius":0.13,"speed":2.1,"turnSpeed":2.5,"gripperReach":0},{"formatVersion":1,"kind":"world","id":"prototype/world","tiles":["1111111111111","1000001000001","1000001000001","1000000000001","1110111110111","1000001000001","1000001000001","1000000000001","1011111111101","1000000000001","1000000000001","1111111111111"],"home":{"x":2.5,"y":10.2},"spawn":{"x":2.5,"y":10.2,"heading":-1.5707963267948966},"target":{"x":10.5,"y":1.7,"definitionRef":"core/victim"}},{"formatVersion":1,"kind":"mission","id":"prototype/rescue","title":"Prototype 0.1 compatibility mission","worldRef":"prototype/world","robotRef":"core/prototype-rover","deliveryRadius":0.85},{"formatVersion":1,"kind":"world","id":"training/world","tiles":["1111111","1000001","1000001","1000001","1111111"],"home":{"x":1.5,"y":2.5},"spawn":{"x":1.5,"y":2.5,"heading":0},"target":{"x":4.5,"y":2.5,"definitionRef":"core/marker-target"}},{"formatVersion":1,"kind":"mission","id":"training/recovery","title":"Training Room","worldRef":"training/world","robotRef":"core/prototype-rover","deliveryRadius":0.7},{"formatVersion":1,"kind":"manifest","id":"core/foundation","packageVersion":"0.2.0","entryMissionRefs":["prototype/rescue","training/recovery"]},{"formatVersion":1,"kind":"draft","id":"training/example-draft","missionRef":"training/recovery"}];
+const twoFloorData = {"title":"Two-Floor Rescue","robotRef":"core/prototype-rover","capacityUnits":1,"elevatorTiming":{"doorSeconds":0.3,"travelSeconds":0.9},"spawn":{"floorId":"ground","x":1.5,"y":2.5,"heading":0},"floors":[{"id":"ground","label":"Ground Floor","tiles":["1111111","1000001","1000001","1000001","1111111"]},{"id":"upper","label":"Upper Floor","tiles":["1111111","1000001","1000001","1000001","1111111"]}],"endpoints":[{"id":"ground-lift","floorId":"ground","destinationId":"upper-lift","bidirectional":true,"capacity":1,"range":0.9,"x":4.5,"y":2.5,"arrivalHeading":0},{"id":"upper-lift","floorId":"upper","destinationId":"ground-lift","bidirectional":true,"capacity":1,"range":0.9,"x":4.5,"y":2.5,"arrivalHeading":3.141592653589793}],"zone":{"id":"home","floorId":"ground","x":1.5,"y":2.5,"radius":0.75},"targets":[{"id":"blue","floorId":"upper","x":2.9,"y":2.5,"units":1,"definitionRef":"core/marker-target"},{"id":"gold","floorId":"upper","x":1.5,"y":2.5,"units":1,"definitionRef":"core/victim"}],"objectives":[{"id":"deliver-both","targets":["blue","gold"],"countState":"delivered","requiredCount":2,"zoneId":"home"}]};
+const navigationData = {"title":"Navigation Challenge","robotRef":"core/compact-rover","capacityUnits":1,"spawn":{"floorId":"course","x":1.5,"y":1.5,"heading":1.5707963267948966},"floors":[{"id":"course","label":"Navigation Course","tiles":["111111111","100000001","100000001","100000001","100000001","100000001","111111111"]}],"fixtures":[{"id":"barrier-1","type":"obstacle","floorId":"course","x":3.5,"y":1.5},{"id":"barrier-2","type":"obstacle","floorId":"course","x":3.5,"y":2.5},{"id":"barrier-3","type":"obstacle","floorId":"course","x":3.5,"y":3.5},{"id":"barrier-4","type":"obstacle","floorId":"course","x":5.5,"y":3.5},{"id":"barrier-5","type":"obstacle","floorId":"course","x":5.5,"y":4.5},{"id":"barrier-6","type":"obstacle","floorId":"course","x":5.5,"y":5.5}],"endpoints":[],"elevatorTiming":{"doorSeconds":0.3,"travelSeconds":0.9},"zone":{"id":"finish","floorId":"course","x":7.5,"y":5.5,"radius":0.65},"targets":[],"objectives":[{"id":"navigate","title":"Reach the green zone","type":"visit-zone","zoneId":"finish"}]};
+'use strict';
+
+const contentTypes = ['world', 'mission', 'robot', 'target', 'asset', 'manifest', 'draft'];
+const identifier = /^[a-z0-9][a-z0-9.-]*(?:\/[a-z0-9][a-z0-9.-]*)*$/;
+const validId = value => typeof value === 'string' && identifier.test(value);
+const finite = Number.isFinite;
+
+function clearAt(world, x, y, radius) {
+  const insideTiles = [[-radius, -radius], [-radius, radius], [radius, -radius], [radius, radius], [0, 0]]
+    .every(([dx, dy]) => world.tiles[Math.floor(y + dy)]?.[Math.floor(x + dx)] === '0');
+  if (!insideTiles) return false;
+  return !(world.obstacles ?? []).some(obstacle => {
+    if (obstacle.shape === 'circle') {
+      return Math.hypot(x - obstacle.x, y - obstacle.y) < radius + obstacle.radius;
+    }
+    const dx = Math.max(0, Math.abs(x - obstacle.x) - obstacle.width / 2);
+    const dy = Math.max(0, Math.abs(y - obstacle.y) - obstacle.height / 2);
+    return (dx === 0 && dy === 0) || Math.hypot(dx, dy) < radius;
+  });
+}
+
+function validateRecord(record) {
+  if (!record || record.formatVersion !== 1 || !contentTypes.includes(record.kind) || !validId(record.id)) {
+    throw Error('Expected a supported content kind, ID, and formatVersion 1.');
+  }
+  const requireFields = (condition, message) => {
+    if (!condition) throw Error(record.id + ': ' + message);
+  };
+  switch (record.kind) {
+    case 'world':
+      requireFields(Array.isArray(record.tiles) && record.tiles.length > 0, 'world needs tiles');
+      requireFields(typeof record.tiles[0] === 'string' && record.tiles.every(row =>
+        typeof row === 'string' && /^[01]+$/.test(row) && row.length === record.tiles[0].length),
+      'map rows must have equal widths and contain only 0 and 1');
+      requireFields([record.home?.x, record.home?.y, record.spawn?.x, record.spawn?.y,
+        record.spawn?.heading, record.target?.x, record.target?.y].every(finite), 'invalid entity coordinates');
+      requireFields(record.obstacles === undefined || (Array.isArray(record.obstacles) &&
+        record.obstacles.every(obstacle => obstacle && finite(obstacle.x) && finite(obstacle.y) &&
+          (obstacle.shape === 'circle' ? finite(obstacle.radius) && obstacle.radius > 0 :
+            obstacle.shape === 'box' && finite(obstacle.width) && obstacle.width > 0 &&
+            finite(obstacle.height) && obstacle.height > 0))), 'invalid solid obstacle');
+      requireFields(validId(record.target?.definitionRef), 'invalid target definition reference');
+      break;
+    case 'mission':
+      requireFields(typeof record.title === 'string' && record.title.trim().length > 0, 'mission needs a title');
+      requireFields([record.worldRef, record.robotRef].every(validId), 'invalid mission references');
+      requireFields(finite(record.deliveryRadius) && record.deliveryRadius > 0, 'invalid delivery radius');
+      break;
+    case 'robot':
+      requireFields([record.radius, record.speed, record.turnSpeed].every(value => finite(value) && value > 0),
+        'invalid robot radius or movement parameters');
+      requireFields(record.title === undefined || (typeof record.title === 'string' && record.title.trim()),
+        'robot name must be a nonempty string');
+      requireFields(record.gripperReach === undefined || (finite(record.gripperReach) && record.gripperReach >= 0),
+        'invalid gripper reach');
+      break;
+    case 'target':
+      requireFields(validId(record.assetRef), 'invalid asset reference');
+      requireFields(finite(record.reach) && record.reach > 0 && finite(record.facing) &&
+        record.facing > 0 && record.facing <= Math.PI, 'invalid recovery range or facing tolerance');
+      break;
+    case 'asset':
+      requireFields(record.source === 'procedural' && Array.isArray(record.colors) &&
+        record.colors.length === 3 && record.colors.every(color => typeof color === 'string' &&
+          /^#[0-9a-f]{6}$/i.test(color)), 'expected a procedural asset with three RGB colors');
+      break;
+    case 'manifest':
+      requireFields(typeof record.packageVersion === 'string' &&
+        /^\d+\.\d+\.\d+$/.test(record.packageVersion) &&
+        Array.isArray(record.entryMissionRefs) && record.entryMissionRefs.length > 0 &&
+        record.entryMissionRefs.every(validId) && new Set(record.entryMissionRefs).size === record.entryMissionRefs.length,
+      'invalid built-in manifest version or entry missions');
+      break;
+    case 'draft':
+      requireFields(validId(record.missionRef), 'invalid draft mission reference');
+      break;
+  }
+}
+
+function freezeContent(value) {
+  if (value && typeof value === 'object') {
+    Object.values(value).forEach(freezeContent);
+    Object.freeze(value);
+  }
+  return value;
+}
+
+function createRegistry(records) {
+  const byId = new Map();
+  for (const input of records) {
+    const record = structuredClone(input);
+    validateRecord(record);
+    if (byId.has(record.id)) throw Error('Duplicate content ID: ' + record.id);
+    byId.set(record.id, freezeContent(record));
+  }
+
+  function get(id, kind) {
+    const record = byId.get(id);
+    if (!record || record.kind !== kind) throw Error('Missing ' + kind + ' reference: ' + id);
+    return record;
+  }
+
+  function mission(id) {
+    const definition = get(id, 'mission');
+    const world = get(definition.worldRef, 'world');
+    const robot = get(definition.robotRef, 'robot');
+    const target = get(world.target.definitionRef, 'target');
+    const asset = get(target.assetRef, 'asset');
+    if (!clearAt(world, world.spawn.x, world.spawn.y, robot.radius)) {
+      throw Error(world.id + ': blocked spawn');
+    }
+    for (const point of [world.home, world.target]) {
+      if (!clearAt(world, point.x, point.y, 0)) throw Error(world.id + ': blocked home or target');
+    }
+    return Object.freeze({ definition, world, robot, target, asset });
+  }
+
+  for (const record of byId.values()) {
+    if (record.kind === 'mission') mission(record.id);
+    if (record.kind === 'target') get(record.assetRef, 'asset');
+    if (record.kind === 'world') get(record.target.definitionRef, 'target');
+    if (record.kind === 'manifest') record.entryMissionRefs.forEach(id => get(id, 'mission'));
+    if (record.kind === 'draft') get(record.missionRef, 'mission');
+  }
+  return Object.freeze({ get, mission });
+}
+
+if (typeof module === 'object') module.exports = { clearAt, createRegistry, validateRecord };
+
+'use strict';
+
+const simulationClearAt = typeof module === 'object' ? require('./content.js').clearAt : clearAt;
+
+const fixedDt = 1 / 60;
+const wrapAngle = angle => Math.atan2(Math.sin(angle), Math.cos(angle));
+const clampAxis = value => Number.isFinite(value) ? Math.max(-1, Math.min(1, value)) : 0;
+
+function castRay(world, x, y, angle) {
+  const dx = Math.cos(angle);
+  const dy = Math.sin(angle);
+  let mx = Math.floor(x);
+  let my = Math.floor(y);
+  const sx = dx < 0 ? -1 : 1;
+  const sy = dy < 0 ? -1 : 1;
+  const ddx = Math.abs(1 / (dx || 1e-10));
+  const ddy = Math.abs(1 / (dy || 1e-10));
+  let tx = (dx < 0 ? x - mx : mx + 1 - x) * ddx;
+  let ty = (dy < 0 ? y - my : my + 1 - y) * ddy;
+  const maxSteps = world.tiles.length + world.tiles[0].length + 2;
+  for (let step = 0; step < maxSteps; step++) {
+    const side = tx < ty ? 0 : 1;
+    const d = side ? ty : tx;
+    if (side) {
+      ty += ddy;
+      my += sy;
+    } else {
+      tx += ddx;
+      mx += sx;
+    }
+    if (world.tiles[my]?.[mx] !== '0') {
+      return { d, side, mx, my, u: side ? x + d * dx : y + d * dy };
+    }
+  }
+  throw Error('Ray did not exit the bounded tile grid.');
+}
+
+function createSimulation(content) {
+  const { world, robot, target, definition } = content;
+  let state;
+  function reset() {
+    state = { ...world.spawn, carrying: false, tick: 0, elapsed: 0, phase: 'ready', notice: 'ready' };
+  }
+  function start() {
+    reset();
+    state.phase = 'running';
+    state.notice = 'search';
+  }
+  function canRecover() {
+    const dx = world.target.x - state.x;
+    const dy = world.target.y - state.y;
+    const distance = Math.hypot(dx, dy);
+    const angle = Math.atan2(dy, dx);
+    return !state.carrying && distance <= target.reach &&
+      Math.abs(wrapAngle(angle - state.heading)) < target.facing &&
+      castRay(world, state.x, state.y, angle).d > distance;
+  }
+  function observe() {
+    return { phase: state.phase, elapsed: state.elapsed, carrying: state.carrying,
+      recoveryAvailable: state.phase === 'running' && canRecover(), notice: state.notice };
+  }
+  function snapshot() {
+    return { ...state };
+  }
+  function step(command = {}, dt = fixedDt) {
+    if (dt !== fixedDt) throw RangeError('Simulation requires the fixed timestep.');
+    if (state.phase !== 'running') return { ok: false, code: 'not-running' };
+    let result = { ok: true, code: 'stepped' };
+    if (command.recover) {
+      if (state.carrying) {
+        state.notice = 'return';
+        result = { ok: false, code: 'already-carrying' };
+      } else if (canRecover()) {
+        state.carrying = true;
+        state.notice = 'secured';
+        result = { ok: true, code: 'secured' };
+      } else {
+        state.notice = 'out-of-reach';
+        result = { ok: false, code: 'out-of-reach' };
+      }
+    }
+    state.tick++;
+    state.elapsed = state.tick * dt;
+    state.heading = wrapAngle(state.heading + clampAxis(command.angular) * robot.turnSpeed * dt);
+    const distance = clampAxis(command.linear) * robot.speed * dt;
+    const x = state.x + Math.cos(state.heading) * distance;
+    const y = state.y + Math.sin(state.heading) * distance;
+    if (simulationClearAt(world, x, state.y, robot.radius)) state.x = x;
+    if (simulationClearAt(world, state.x, y, robot.radius)) state.y = y;
+    if (state.carrying && Math.hypot(state.x - world.home.x, state.y - world.home.y) < definition.deliveryRadius) {
+      state.phase = 'complete';
+      state.notice = 'delivered';
+    }
+    return result;
+  }
+  reset();
+  return Object.freeze({ start, reset, step, observe, snapshot });
+}
+
+if (typeof module === 'object') module.exports = { castRay, createSimulation, fixedDt };
+
+'use strict';
+
+const floorTransitionClearAt = typeof module === 'object' ? require('./content.js').clearAt : clearAt;
+
+function createPortals(floors, endpoints, robotRadius) {
+  const portals = new Map();
+  for (const endpoint of endpoints) {
+    const { id, floorId, x, y, range, arrivalHeading, capacity, enabled = true } = endpoint;
+    const floor = floors.get(floorId);
+    if (typeof id !== 'string' || !id || portals.has(id) || !floor ||
+        ![x, y, range, arrivalHeading].every(Number.isFinite) || range <= 0 ||
+        !Number.isInteger(capacity) || capacity < 1 || typeof enabled !== 'boolean' ||
+        !floorTransitionClearAt(floor, x, y, robotRadius)) {
+      throw Error('Invalid elevator endpoint: ' + id);
+    }
+    portals.set(id, endpoint);
+  }
+  for (const endpoint of portals.values()) {
+    const destination = portals.get(endpoint.destinationId);
+    if (!destination || destination.floorId === endpoint.floorId ||
+        typeof endpoint.bidirectional !== 'boolean' ||
+        (endpoint.bidirectional && (!destination.bidirectional || destination.destinationId !== endpoint.id))) {
+      throw Error('Invalid elevator link: ' + endpoint.id);
+    }
+  }
+
+  function transition(pose, endpointId, occupancy, isBlocked = () => false) {
+    const source = portals.get(endpointId);
+    if (!source || source.floorId !== pose.floorId ||
+        Math.hypot(source.x - pose.x, source.y - pose.y) > source.range) {
+      return { ok: false, code: 'out-of-range' };
+    }
+    const arrival = portals.get(source.destinationId);
+    if (source.enabled === false || arrival.enabled === false) return { ok: false, code: 'disabled' };
+    if (!Number.isInteger(occupancy) || occupancy < 1 || occupancy > Math.min(source.capacity, arrival.capacity)) {
+      return { ok: false, code: 'capacity' };
+    }
+    const next = { floorId: arrival.floorId, x: arrival.x, y: arrival.y, heading: arrival.arrivalHeading };
+    if (isBlocked(next)) return { ok: false, code: 'blocked-arrival' };
+    return { ok: true, pose: next };
+  }
+  return Object.freeze({ transition });
+}
+
+if (typeof module === 'object') module.exports = { createPortals };
+
+'use strict';
+
+function createCustody(targets, capacityUnits, emit) {
+  const byId = new Map(targets.map(target => [target.id, { ...target, custody: 'unlocated' }]));
+  if (byId.size !== targets.length) throw Error('Duplicate target ID.');
+  if (!Number.isInteger(capacityUnits) || capacityUnits < 0 ||
+      targets.some(target => !Number.isInteger(target.units) || target.units < 1)) {
+    throw Error('Invalid cargo units.');
+  }
+
+  function locate(targetId) {
+    const target = byId.get(targetId);
+    if (!target || target.custody !== 'unlocated') return false;
+    target.custody = 'located';
+    emit({ type: 'targetLocated', targetId });
+    return true;
+  }
+
+  function grasp(targetId, allowed) {
+    const target = byId.get(targetId);
+    if (!target || !['unlocated', 'located'].includes(target.custody) || !allowed) {
+      return { ok: false, code: 'grasp-ineligible' };
+    }
+    const occupied = snapshot().reduce((total, entry) =>
+      total + (entry.custody === 'secured' ? entry.units : 0), 0);
+    if (occupied + target.units > capacityUnits) return { ok: false, code: 'cargo-full' };
+    locate(targetId);
+    target.custody = 'secured';
+    emit({ type: 'targetSecured', targetId });
+    return { ok: true };
+  }
+
+  function release(targetId, placement) {
+    const target = byId.get(targetId);
+    if (!target || target.custody !== 'secured' || !placement ||
+        typeof placement.floorId !== 'string' || ![placement.x, placement.y].every(Number.isFinite)) {
+      return { ok: false, code: 'release-ineligible' };
+    }
+    Object.assign(target, { custody: 'located', floorId: placement.floorId, x: placement.x, y: placement.y });
+    emit({ type: 'targetReleased', targetId });
+    return { ok: true };
+  }
+
+  function deliver(targetId, zoneId, allowed) {
+    const target = byId.get(targetId);
+    if (!target || target.custody !== 'secured' || !allowed) return { ok: false, code: 'delivery-ineligible' };
+    target.custody = 'delivered';
+    emit({ type: 'targetDelivered', targetId, zoneId });
+    return { ok: true };
+  }
+
+  function snapshot() {
+    return [...byId.values()].map(target => ({ ...target }));
+  }
+
+  return Object.freeze({ locate, grasp, release, deliver, snapshot });
+}
+
+if (typeof module === 'object') module.exports = { createCustody };
+
+'use strict';
+
+const rescueEventByProgress = Object.freeze({
+  located: 'targetLocated',
+  secured: 'targetSecured',
+  delivered: 'targetDelivered'
+});
+
+function resolveTargetGroups(groups, targetIds) {
+  if (!Array.isArray(groups) || groups.length > 12) throw Error('A mission can have up to 12 target groups.');
+  const byId = new Map();
+  for (const group of groups) {
+    if (!group || typeof group.id !== 'string' || !group.id || byId.has(group.id) ||
+        typeof group.title !== 'string' || !group.title.trim() || !Array.isArray(group.targets) ||
+        new Set(group.targets).size !== group.targets.length || group.targets.some(id => !targetIds.has(id))) {
+      throw Error('Invalid target group: ' + (group?.id ?? 'unknown'));
+    }
+    byId.set(group.id, group.targets);
+  }
+  return byId;
+}
+
+function validateObjectives(objectives, targetIds, zoneIds, groups = []) {
+  const targetGroups = resolveTargetGroups(groups, targetIds);
+  const known = new Map();
+  for (const objective of objectives) {
+    const { id, requiredCount, countState, zoneId, prerequisites = [],
+      type = 'rescue', groupId } = objective;
+    if (typeof id !== 'string' || !id || known.has(id)) throw Error('Invalid or duplicate objective ID.');
+    let resolved = objective;
+    if (type === 'rescue') {
+      const targets = groupId === undefined ? objective.targets : targetGroups.get(groupId);
+      if (!Object.hasOwn(rescueEventByProgress, countState) || !Array.isArray(targets) ||
+          new Set(targets).size !== targets.length || targets.some(target => !targetIds.has(target)) ||
+          !Number.isInteger(requiredCount) || requiredCount < 0 || requiredCount > targets.length) {
+        throw Error(id + ': invalid objective progress, target group, or target count.');
+      }
+      if (zoneId !== undefined && (countState !== 'delivered' || !zoneIds.has(zoneId))) {
+        throw Error(id + ': invalid objective delivery zone.');
+      }
+      resolved = { ...objective, targets };
+    } else if (type === 'visit-zone') {
+      if (!zoneIds.has(zoneId)) throw Error(id + ': choose a valid zone to visit.');
+    } else if (type === 'survive') {
+      if (!Number.isInteger(objective.seconds) || objective.seconds < 1 || objective.seconds > 3600) {
+        throw Error(id + ': survival time must be a whole number from 1 to 3600 seconds.');
+      }
+    } else throw Error(id + ': unknown objective type.');
+    if (!Array.isArray(prerequisites)) throw Error(id + ': invalid prerequisites.');
+    known.set(id, resolved);
+  }
+  const active = new Set();
+  const visited = new Set();
+  function visit(id) {
+    if (active.has(id)) throw Error(id + ': objective prerequisite cycle.');
+    if (visited.has(id)) return;
+    if (!known.has(id)) throw Error(id + ': missing objective prerequisite.');
+    active.add(id);
+    for (const parent of known.get(id).prerequisites ?? []) visit(parent);
+    active.delete(id);
+    visited.add(id);
+  }
+  for (const id of known.keys()) visit(id);
+  return [...known.values()];
+}
+
+function resolveObjectives(objectives, events, elapsed = 0) {
+  const results = new Map();
+  for (const objective of objectives) {
+    if (objective.type === 'visit-zone') {
+      const visited = events.some(event => event.type === 'zoneVisited' && event.zoneId === objective.zoneId);
+      results.set(objective.id, { count: Number(visited), complete: false });
+      continue;
+    }
+    if (objective.type === 'survive') {
+      results.set(objective.id, { count: Math.floor(elapsed), complete: false });
+      continue;
+    }
+    const targets = new Set(objective.targets);
+    const eventType = rescueEventByProgress[objective.countState];
+    const matched = new Set(events.filter(event => event.type === eventType &&
+      targets.has(event.targetId) && (objective.zoneId === undefined || event.zoneId === objective.zoneId))
+      .map(event => event.targetId));
+    results.set(objective.id, { count: matched.size, complete: false });
+  }
+
+  function complete(objective) {
+    const progress = results.get(objective.id);
+    if (!progress.complete) {
+      const required = objective.type === 'visit-zone' ? 1 :
+        objective.type === 'survive' ? objective.seconds : objective.requiredCount;
+      progress.complete = progress.count >= required &&
+        (objective.prerequisites ?? []).every(id => complete(byId.get(id)));
+    }
+    return progress.complete;
+  }
+  const byId = new Map(objectives.map(objective => [objective.id, objective]));
+  for (const objective of objectives) complete(objective);
+  return Object.fromEntries(results);
+}
+
+if (typeof module === 'object') module.exports = { validateObjectives, resolveObjectives };
+
+'use strict';
+
+const artworkByteLimit = 2 * 1024 * 1024;
+const artworkCountLimit = 24;
+const artworkDimensionLimit = 1024;
+const customArtworkId = /^user-art\/art-[1-9][0-9]*$/;
+
+function inspectArtwork(bytes) {
+  if (!(bytes instanceof Uint8Array) || bytes.length < 25 || bytes.length > artworkByteLimit) {
+    throw Error('Choose a PNG or WebP image no larger than 2 MB.');
+  }
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const ascii = (offset, length) => String.fromCharCode(...bytes.subarray(offset, offset + length));
+  let mime, extension, width, height;
+  if (view.getUint32(0) === 0x89504e47 && view.getUint32(4) === 0x0d0a1a0a &&
+      view.getUint32(8) === 13 && ascii(12, 4) === 'IHDR') {
+    mime = 'image/png';
+    extension = 'png';
+    width = view.getUint32(16);
+    height = view.getUint32(20);
+  } else if (ascii(0, 4) === 'RIFF' && ascii(8, 4) === 'WEBP' && view.getUint32(4, true) + 8 === bytes.length) {
+    mime = 'image/webp';
+    extension = 'webp';
+    const type = ascii(12, 4);
+    if (type === 'VP8X' && bytes.length >= 30 && !(bytes[20] & 2)) {
+      width = 1 + bytes[24] + bytes[25] * 256 + bytes[26] * 65536;
+      height = 1 + bytes[27] + bytes[28] * 256 + bytes[29] * 65536;
+    } else if (type === 'VP8L' && bytes[20] === 0x2f) {
+      const packed = view.getUint32(21, true);
+      width = 1 + (packed & 0x3fff);
+      height = 1 + ((packed >>> 14) & 0x3fff);
+    } else if (type === 'VP8 ' && bytes.length >= 30 && ascii(23, 3) === '\x9d\x01\x2a') {
+      width = view.getUint16(26, true) & 0x3fff;
+      height = view.getUint16(28, true) & 0x3fff;
+    }
+  }
+  if (!width || !height) throw Error('Unsupported or malformed PNG/WebP image.');
+  if (width > artworkDimensionLimit || height > artworkDimensionLimit) {
+    throw Error('Artwork must be at most 1024 × 1024 pixels.');
+  }
+  return { mime, extension, width, height };
+}
+
+function artworkToBase64(bytes) {
+  let binary = '';
+  for (let offset = 0; offset < bytes.length; offset += 8192) {
+    binary += String.fromCharCode(...bytes.subarray(offset, offset + 8192));
+  }
+  return btoa(binary);
+}
+
+function artworkFromBase64(value) {
+  if (typeof value !== 'string' || value.length > Math.ceil(artworkByteLimit / 3) * 4) {
+    throw Error('Artwork data exceeds the file limit.');
+  }
+  return Uint8Array.from(atob(value), char => char.charCodeAt(0));
+}
+
+function normalizeArtwork(record, bytes) {
+  const { id, creator, license, title } = record ?? {};
+  if (!customArtworkId.test(id) || ![creator, license, title].every(value =>
+    typeof value === 'string' && value.trim() && value.length <= 100)) {
+    throw Error('Artwork needs a valid ID, title, creator and license.');
+  }
+  return { id, title, creator, license, ...inspectArtwork(bytes), data: artworkToBase64(bytes) };
+}
+
+function validateMissionArtwork(mission) {
+  const input = mission.artwork ?? [];
+  if (!Array.isArray(input) || input.length > artworkCountLimit) throw Error('Use up to 24 custom images per mission.');
+  const records = new Map();
+  let total = 0;
+  for (const record of input) {
+    const bytes = artworkFromBase64(record?.data);
+    total += bytes.length;
+    if (total > 12 * 1024 * 1024) throw Error('Use no more than 12 MB of artwork per mission.');
+    const normalized = normalizeArtwork(record, bytes);
+    if (records.has(normalized.id)) throw Error('Duplicate artwork ID: ' + normalized.id);
+    records.set(normalized.id, normalized);
+  }
+  for (const target of mission.targets ?? []) {
+    if (target.appearanceRef?.startsWith('user-art/') && !records.has(target.appearanceRef)) {
+      throw Error('Missing custom artwork for target ' + target.id + '.');
+    }
+  }
+  return records;
+}
+
+async function decodeMissionArtwork(records, decode) {
+  return new Map(await Promise.all([...records].map(async ([id, record]) =>
+    [id, await decode(artworkFromBase64(record.data), record)])));
+}
+
+if (typeof module === 'object') {
+  module.exports = { artworkByteLimit, inspectArtwork, artworkFromBase64, normalizeArtwork, validateMissionArtwork, decodeMissionArtwork };
+}
+
+'use strict';
+
+// Stage 5 exchange uses standard ZIP STORE entries. Keeping the data stored
+// makes the extracted byte count known before allocation and requires no
+// inflater in the portable browser bundle.
+const missionZipLimit = 16 * 1024 * 1024;
+const missionZipEntryLimit = 64;
+
+function zipChecksum(bytes) {
+  let crc = 0xffffffff;
+  for (const byte of bytes) {
+    crc ^= byte;
+    for (let bit = 0; bit < 8; bit++) crc = (crc >>> 1) ^ ((crc & 1) ? 0xedb88320 : 0);
+  }
+  return (crc ^ 0xffffffff) >>> 0;
+}
+
+function safeZipPath(path) {
+  return typeof path === 'string' && path.length <= 120 &&
+    /^(?:[a-z0-9][a-z0-9_-]*\/)*[a-z0-9][a-z0-9_-]*\.(?:json|png|webp)$/.test(path);
+}
+
+function writeMissionZip(entries) {
+  if (!(entries instanceof Map) || !entries.size || entries.size > missionZipEntryLimit) {
+    throw Error('The package has too many or too few files.');
+  }
+  const zipEncoder = new TextEncoder();
+  const files = [...entries].map(([path, data]) => {
+    if (!safeZipPath(path) || !(data instanceof Uint8Array)) throw Error('Invalid package file: ' + path);
+    return { name: zipEncoder.encode(path), data };
+  });
+  const localLength = files.reduce((total, file) => total + 30 + file.name.length + file.data.length, 0);
+  const centralLength = files.reduce((total, file) => total + 46 + file.name.length, 0);
+  if (localLength + centralLength + 22 > missionZipLimit) throw Error('Mission ZIP exceeds 16 MB.');
+  const bytes = new Uint8Array(localLength + centralLength + 22);
+  const view = new DataView(bytes.buffer);
+  const word = (offset, value) => view.setUint16(offset, value, true);
+  const long = (offset, value) => view.setUint32(offset, value, true);
+  let local = 0;
+  let central = localLength;
+  for (const { name, data } of files) {
+    const checksum = zipChecksum(data);
+    long(local, 0x04034b50);
+    word(local + 4, 20);
+    word(local + 12, 33);
+    long(local + 14, checksum);
+    long(local + 18, data.length);
+    long(local + 22, data.length);
+    word(local + 26, name.length);
+    bytes.set(name, local + 30);
+    bytes.set(data, local + 30 + name.length);
+
+    long(central, 0x02014b50);
+    word(central + 4, 20);
+    word(central + 6, 20);
+    word(central + 14, 33);
+    long(central + 16, checksum);
+    long(central + 20, data.length);
+    long(central + 24, data.length);
+    word(central + 28, name.length);
+    long(central + 42, local);
+    bytes.set(name, central + 46);
+    local += 30 + name.length + data.length;
+    central += 46 + name.length;
+  }
+  long(central, 0x06054b50);
+  word(central + 8, files.length);
+  word(central + 10, files.length);
+  long(central + 12, centralLength);
+  long(central + 16, localLength);
+  return bytes;
+}
+
+function readMissionZip(bytes) {
+  if (!(bytes instanceof Uint8Array) || bytes.length < 22 || bytes.length > missionZipLimit) {
+    throw Error('Mission ZIP is truncated or exceeds 16 MB.');
+  }
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const word = offset => view.getUint16(offset, true);
+  const long = offset => view.getUint32(offset, true);
+  const end = bytes.length - 22;
+  const centralStart = long(end + 16);
+  const count = word(end + 10);
+  const invalid = () => { throw Error('Invalid, compressed, or unsupported mission ZIP.'); };
+  if (long(end) !== 0x06054b50 || word(end + 4) || word(end + 6) || word(end + 20) ||
+      word(end + 8) !== count || !count || count > missionZipEntryLimit ||
+      centralStart > end || long(end + 12) !== end - centralStart) invalid();
+
+  const zipDecoder = new TextDecoder('utf-8', { fatal: true });
+  const files = new Map();
+  let local = 0;
+  let central = centralStart;
+  for (let index = 0; index < count; index++) {
+    if (central + 46 > end || local + 30 > centralStart ||
+        long(central) !== 0x02014b50 || long(local) !== 0x04034b50 ||
+        word(central + 8) || word(central + 10) || word(central + 30) ||
+        word(central + 32) || word(central + 34) || long(central + 42) !== local ||
+        word(local + 6) || word(local + 8) || word(local + 28)) invalid();
+    const length = long(central + 24);
+    const nameLength = word(central + 28);
+    const checksum = long(central + 16);
+    const nameEnd = central + 46 + nameLength;
+    const dataStart = local + 30 + nameLength;
+    if (!nameLength || nameLength > 120 || nameEnd > end || dataStart + length > centralStart ||
+        word(local + 26) !== nameLength || long(central + 20) !== length ||
+        long(local + 18) !== length || long(local + 22) !== length || long(local + 14) !== checksum) invalid();
+    const name = zipDecoder.decode(bytes.subarray(central + 46, nameEnd));
+    if (!safeZipPath(name) || files.has(name) ||
+        zipDecoder.decode(bytes.subarray(local + 30, dataStart)) !== name) invalid();
+    const data = bytes.subarray(dataStart, dataStart + length);
+    if (zipChecksum(data) !== checksum) invalid();
+    files.set(name, data);
+    local = dataStart + length;
+    central = nameEnd;
+  }
+  if (local !== centralStart || central !== end) invalid();
+  return files;
+}
+
+if (typeof module === 'object') module.exports = { writeMissionZip, readMissionZip, missionZipLimit };
+
+'use strict';
+
+const rescueCore = typeof module === 'object' ? require('./simulation.js') : { castRay, fixedDt };
+const rescueClearAt = typeof module === 'object' ? require('./content.js').clearAt : clearAt;
+const definePortals = typeof module === 'object' ? require('./floor-transitions.js').createPortals : createPortals;
+const defineCustody = typeof module === 'object' ? require('./rescue-custody.js').createCustody : createCustody;
+const rescueArt = typeof module === 'object' ? require('./mission-artwork.js').validateMissionArtwork : validateMissionArtwork;
+const rescueObjectives = typeof module === 'object' ? require('./rescue-events.js') : { validateObjectives, resolveObjectives };
+
+function resolveMissionRobots(mission, registry) {
+  const allowed = mission.allowedRobotRefs ?? [mission.robotRef];
+  if (!Array.isArray(allowed) || !allowed.length || new Set(allowed).size !== allowed.length ||
+      !allowed.includes(mission.robotRef)) throw Error('The default robot must be among the allowed robots.');
+  return allowed.map(id => registry.get(id, 'robot'));
+}
+
+function resolveMissionRules(mission) {
+  const mode = mission.rules?.timerMode ?? 'count-up';
+  const seconds = mission.rules?.timeLimitSeconds ?? 60;
+  const failOnTimeout = mission.rules?.failOnTimeout ?? false;
+  const missLimit = mission.rules?.missLimit ?? 0;
+  if (!['hidden', 'count-up', 'countdown'].includes(mode)) throw Error('Choose a supported timer mode.');
+  if (!Number.isInteger(seconds) || seconds < 5 || seconds > 3600) {
+    throw Error('Countdown length must be a whole number from 5 to 3600 seconds.');
+  }
+  if (typeof failOnTimeout !== 'boolean' || (failOnTimeout && mode !== 'countdown')) {
+    throw Error('Time-out failure requires a countdown timer.');
+  }
+  if (!Number.isInteger(missLimit) || missLimit < 0 || missLimit > 99) {
+    throw Error('Missed recovery limit must be a whole number from 0 to 99.');
+  }
+  return { mode, seconds, failOnTimeout, missLimit };
+}
+
+function createTwoFloorMission(input, registry, selectedRobotRef = input.robotRef) {
+  const mission = structuredClone(input);
+  const { spawn, zone, endpoints, targets } = mission;
+  const allowedRobots = resolveMissionRobots(mission, registry);
+  const robot = allowedRobots.find(entry => entry.id === selectedRobotRef);
+  if (!robot) throw Error('Choose a robot allowed by this mission.');
+  const gripperReach = robot.gripperReach ?? Infinity;
+  const rules = resolveMissionRules(mission);
+  const floors = new Map();
+  for (const floor of mission.floors) {
+    const { id, tiles } = floor;
+    if (!id || floors.has(id) || !tiles?.length ||
+        !tiles.every(row => typeof row === 'string' && /^[01]+$/.test(row) && row.length === tiles[0].length)) {
+      throw Error('Invalid mission floor: ' + id);
+    }
+    floors.set(id, floor);
+  }
+  function traversable(point, radius = 0) {
+    const floor = floors.get(point.floorId);
+    return floor && [point.x, point.y].every(Number.isFinite) &&
+      rescueClearAt(floor, point.x, point.y, radius);
+  }
+  const fixtures = mission.fixtures ?? [];
+  if (!Array.isArray(fixtures) || fixtures.length > 256) throw Error('A mission can contain up to 256 fixtures.');
+  const fixtureIds = new Set();
+  for (const fixture of fixtures) {
+    if (!fixture || typeof fixture.id !== 'string' || !fixture.id || fixtureIds.has(fixture.id) ||
+        !['obstacle', 'door'].includes(fixture.type) || !traversable(fixture)) {
+      throw Error('Invalid obstacle or decorative door: ' + (fixture?.id ?? 'unknown'));
+    }
+    fixtureIds.add(fixture.id);
+    const floor = floors.get(fixture.floorId);
+    if (fixture.type === 'obstacle') {
+      const row = Math.floor(fixture.y);
+      const column = Math.floor(fixture.x);
+      floor.obstacleTiles ??= new Set();
+      floor.obstacleTiles.add(column + ':' + row);
+      floor.tiles[row] = floor.tiles[row].slice(0, column) + '1' + floor.tiles[row].slice(column + 1);
+    }
+  }
+  if (!Number.isFinite(spawn.heading) ||
+      !traversable(zone) || !Number.isFinite(zone.radius) || zone.radius <= 0) {
+    throw Error('Invalid rescue spawn or delivery zone.');
+  }
+  for (const allowed of allowedRobots) {
+    if (!traversable(spawn, allowed.radius)) throw Error('Robot spawn is blocked for ' + (allowed.title ?? allowed.id) + '.');
+  }
+  const portal = definePortals(floors, endpoints, Math.max(...allowedRobots.map(entry => entry.radius)));
+  const artwork = rescueArt(mission);
+  const definitions = new Map();
+  for (const target of targets) {
+    if (!target.id || definitions.has(target.id) || !traversable(target)) {
+      throw Error('Invalid rescue target: ' + target.id);
+    }
+    const definition = registry.get(target.definitionRef, 'target');
+    const custom = artwork.get(target.appearanceRef);
+    const asset = custom ? { ...registry.get(definition.assetRef, 'asset'), artworkId: custom.id }
+      : registry.get(target.appearanceRef ?? definition.assetRef, 'asset');
+    definitions.set(target.id, { definition, asset });
+  }
+  if (!Array.isArray(mission.objectives) || !mission.objectives.length) throw Error('Add at least one mission objective.');
+  const objectives = rescueObjectives.validateObjectives(mission.objectives, new Set(definitions.keys()),
+    new Set([zone.id]), mission.targetGroups ?? []);
+  const trackTime = objectives.some(objective => objective.type === 'survive');
+  const trackVisit = objectives.some(objective => objective.type === 'visit-zone');
+  const defaultAsset = definitions.values().next().value?.asset ?? registry.get('core/person', 'asset');
+
+  const { doorSeconds, travelSeconds } = mission.elevatorTiming ?? {};
+  if (![doorSeconds, travelSeconds].every(seconds => Number.isFinite(seconds) && seconds > 0)) {
+    throw Error('Invalid elevator timing.');
+  }
+  const doorTicks = Math.ceil(doorSeconds / rescueCore.fixedDt);
+  const travelTicks = Math.ceil(travelSeconds / rescueCore.fixedDt);
+  let pose, custody, events, phase, notice, tick, progress, transit, missedRecoveries, zoneVisited;
+  const deliveries = () => events.filter(event => event.type === 'targetDelivered').length;
+  function reset() {
+    pose = { ...spawn };
+    events = [];
+    tick = 0;
+    zoneVisited = false;
+    missedRecoveries = 0;
+    transit = null;
+    phase = 'ready';
+    notice = 'ready';
+    custody = defineCustody(targets, mission.capacityUnits, event => events.push({ ...event, tick }));
+    progress = rescueObjectives.resolveObjectives(objectives, events);
+  }
+  function start() {
+    reset();
+    phase = 'running';
+    notice = targets.length ? 'search' : trackVisit ? 'navigate' : 'survive';
+    recordVisit();
+    finishIfComplete();
+  }
+  function carried() {
+    return custody.snapshot().find(target => target.custody === 'secured');
+  }
+  function inZone() {
+    return pose.floorId === zone.floorId && Math.hypot(zone.x - pose.x, zone.y - pose.y) < zone.radius;
+  }
+  function targetInReach() {
+    if (gripperReach === 0) return null;
+    const floor = floors.get(pose.floorId);
+    return custody.snapshot().find(target => {
+      if (target.floorId !== pose.floorId || !['unlocated', 'located'].includes(target.custody)) return false;
+      const dx = target.x - pose.x, dy = target.y - pose.y;
+      const angle = Math.atan2(dy, dx), distance = Math.hypot(dx, dy);
+      const delta = angle - pose.heading;
+      const definition = definitions.get(target.id).definition;
+      return distance <= Math.min(definition.reach, gripperReach) && Math.abs(Math.atan2(Math.sin(delta), Math.cos(delta))) < definition.facing &&
+        rescueCore.castRay(floor, pose.x, pose.y, angle).d > distance;
+    });
+  }
+  function nearbyElevator() {
+    let nearest;
+    let bestDistance = Infinity;
+    for (const endpoint of endpoints) {
+      if (endpoint.floorId !== pose.floorId) continue;
+      const distance = Math.hypot(endpoint.x - pose.x, endpoint.y - pose.y);
+      if (distance <= endpoint.range && distance < bestDistance) {
+        nearest = endpoint;
+        bestDistance = distance;
+      }
+    }
+    return nearest;
+  }
+  function move(command, dt) {
+    const axis = value => Number.isFinite(value) ? Math.max(-1, Math.min(1, value)) : 0;
+    const heading = pose.heading + axis(command.angular) * robot.turnSpeed * dt;
+    pose.heading = Math.atan2(Math.sin(heading), Math.cos(heading));
+    const distance = axis(command.linear) * robot.speed * dt;
+    const x = pose.x + Math.cos(pose.heading) * distance;
+    const y = pose.y + Math.sin(pose.heading) * distance;
+    const floor = floors.get(pose.floorId);
+    if (rescueClearAt(floor, x, pose.y, robot.radius)) pose.x = x;
+    if (rescueClearAt(floor, pose.x, y, robot.radius)) pose.y = y;
+  }
+  function recordVisit() {
+    if (!trackVisit || zoneVisited || !inZone()) return false;
+    events.push({ type: 'zoneVisited', zoneId: zone.id, tick });
+    zoneVisited = true;
+    return true;
+  }
+  function finishIfComplete() {
+    progress = rescueObjectives.resolveObjectives(objectives, events, tick * rescueCore.fixedDt);
+    if (Object.values(progress).every(objective => objective.complete)) {
+      phase = 'complete';
+      notice = 'all-delivered';
+    }
+  }
+  function step(command = {}, dt = rescueCore.fixedDt) {
+    if (dt !== rescueCore.fixedDt) throw RangeError('Simulation requires the fixed timestep.');
+    if (phase !== 'running') return;
+    tick++;
+    // The deadline wins over a command on the same tick, including delivery.
+    if (rules.failOnTimeout && tick >= rules.seconds / rescueCore.fixedDt) {
+      phase = 'failed';
+      notice = 'time-expired';
+      transit = null;
+      return;
+    }
+    if (trackTime) {
+      finishIfComplete();
+      if (phase === 'complete') { transit = null; return; }
+    }
+    if (transit) {
+      transit.elapsed++;
+      if (transit.elapsed === doorTicks + travelTicks) {
+        const arrival = portal.transition(pose, transit.endpointId, 1);
+        if (arrival.ok) pose = arrival.pose;
+        transit.arrived = arrival.ok;
+      }
+      if (transit.elapsed >= doorTicks * 2 + travelTicks) {
+        notice = transit.arrived ? 'lift-arrived' : 'lift-unavailable';
+        transit = null;
+        const visited = recordVisit();
+        if (visited) finishIfComplete();
+      }
+      return;
+    }
+    if (command.elevator) {
+      const endpointId = nearbyElevator()?.id;
+      const result = portal.transition(pose, endpointId, 1);
+      if (result.ok) {
+        transit = { elapsed: 0, endpointId, arrived: false };
+        notice = 'lift-travel';
+      } else notice = 'lift-unavailable';
+      return;
+    }
+    move(command, dt);
+    const visited = recordVisit();
+    if (visited) finishIfComplete();
+    if (!command.recover || phase === 'complete' || !targets.length) return;
+    const cargo = carried();
+    if (cargo) {
+      if (!inZone()) {
+        notice = 'return';
+        return;
+      }
+      custody.deliver(cargo.id, zone.id, true);
+      notice = 'one-delivered';
+      finishIfComplete();
+    } else {
+      const target = targetInReach();
+      if (target && custody.grasp(target.id, true).ok) {
+        notice = 'secured';
+        finishIfComplete();
+      } else {
+        notice = gripperReach === 0 ? 'no-gripper' : 'out-of-reach';
+        missedRecoveries++;
+        if (rules.missLimit && missedRecoveries >= rules.missLimit) {
+          phase = 'failed';
+          notice = 'miss-limit';
+        }
+      }
+    }
+  }
+  function observe() {
+    const carrying = Boolean(carried());
+    const doorClosure = transit ? Math.min(1, transit.elapsed / doorTicks,
+      (doorTicks * 2 + travelTicks - transit.elapsed) / doorTicks) : 0;
+    const endpoint = !transit && nearbyElevator();
+    const nextFloor = endpoint && endpoints.find(entry => entry.id === endpoint.destinationId);
+    return {
+      phase, carrying, notice,
+      robotTitle: robot.title ?? robot.id, timerMode: rules.mode,
+      remainingSeconds: Math.max(0, rules.seconds - tick * rescueCore.fixedDt),
+      missedRecoveries, missLimit: rules.missLimit, trackVisit, trackTime,
+      hasElevators: endpoints.length > 0, floorLabel: floors.get(pose.floorId).label,
+      delivered: deliveries(), total: targets.length, liftAvailable: phase === 'running' && Boolean(endpoint),
+      liftDestination: nextFloor ? floors.get(nextFloor.floorId).label : null,
+      inTransit: Boolean(transit), doorClosure,
+      recoveryAvailable: phase === 'running' && !transit && (carrying ? inZone() : Boolean(targetInReach()))
+    };
+  }
+  function snapshot() {
+    return { ...pose, ...observe(), elapsed: tick * rescueCore.fixedDt };
+  }
+  function cameraScene() {
+    const floor = floors.get(pose.floorId);
+    const cargo = carried();
+    return {
+      world: { tiles: floor.tiles, obstacleTiles: floor.obstacleTiles, home: zone.floorId === floor.id ? { x: zone.x, y: zone.y } : null },
+      definition: { title: mission.title, deliveryRadius: zone.radius },
+      asset: cargo ? definitions.get(cargo.id).asset : defaultAsset,
+      doors: fixtures.filter(fixture => fixture.type === 'door' && fixture.floorId === floor.id),
+      elevators: endpoints.filter(endpoint => endpoint.floorId === floor.id),
+      sprites: custody.snapshot().filter(target => target.floorId === floor.id &&
+        ['unlocated', 'located'].includes(target.custody))
+        .map(target => ({ x: target.x, y: target.y, asset: definitions.get(target.id).asset }))
+    };
+  }
+  if (mission.capacityUnits !== 1) throw Error('The preview requires a one-slot robot.');
+  reset();
+  return Object.freeze({ start, reset, step, observe, snapshot, cameraScene, artwork: () => new Map(artwork) });
+}
+
+if (typeof module === 'object') module.exports = { createTwoFloorMission, resolveMissionRobots, resolveMissionRules };
+
+'use strict';
+
+const draftFormatVersion = 1;
+const draftHistoryLimit = 100;
+const maxDraftFloors = 12;
+
+function validFloorSize(width, height) {
+  return [width, height].every(size => Number.isInteger(size) && size >= 5 && size <= 16);
+}
+
+function entitiesOf(mission) {
+  return [
+    { key: 'spawn', type: 'spawn', entity: mission.spawn },
+    { key: 'zone', type: 'zone', entity: mission.zone },
+    ...mission.targets.map(entity => ({ key: 'target:' + entity.id, type: 'target', entity })),
+    ...mission.endpoints.map(entity => ({ key: 'elevator:' + entity.id, type: 'elevator', entity })),
+    ...(mission.fixtures ?? []).map(entity => ({ key: 'fixture:' + entity.id, type: entity.type, entity }))
+  ];
+}
+
+function draftCell(mission, floorId, x, y) {
+  const floor = mission.floors.find(entry => entry.id === floorId);
+  if (!floor || !Number.isInteger(x) || !Number.isInteger(y) || x < 1 || y < 1 ||
+      y >= floor.tiles.length - 1 || x >= floor.tiles[y].length - 1) return null;
+  return { floor, x, y };
+}
+
+function tilePose(floorId, x, y) {
+  return { floorId, x: x + 0.5, y: y + 0.5 };
+}
+
+function sameTile(entity, point) {
+  return entity.floorId === point.floorId && Math.floor(entity.x) === Math.floor(point.x) &&
+    Math.floor(entity.y) === Math.floor(point.y);
+}
+
+function createMissionStarter(template, mode) {
+  const mission = structuredClone(template);
+  if (mode === 'two-floor') {
+    mission.title = 'My two-floor rescue';
+    // The guide teaches the author to place a usable pair.
+    mission.endpoints = [];
+    return mission;
+  }
+  if (!['one-floor', 'navigation'].includes(mode)) throw Error('Choose a mission starter.');
+  mission.title = 'My one-floor rescue';
+  const startFloor = mission.spawn.floorId;
+  mission.floors = mission.floors.filter(floor => floor.id === startFloor);
+  mission.endpoints = [];
+  const target = { ...mission.targets[0], floorId: startFloor, x: 4.5, y: 2.5 };
+  if (mode === 'navigation') {
+    mission.title = 'My navigation challenge';
+    mission.zone = { ...mission.zone, floorId: startFloor, x: 4.5, y: 2.5 };
+    mission.targets = [];
+    mission.objectives = [{ id: 'arrive', title: 'Reach the zone', type: 'visit-zone', zoneId: mission.zone.id }];
+    return mission;
+  }
+  mission.targets = [target];
+  mission.objectives = [{ ...mission.objectives[0], targets: [target.id], requiredCount: 1 }];
+  return mission;
+}
+
+function assertEditableDraft(mission) {
+  const object = value => value && typeof value === 'object' && !Array.isArray(value);
+  const list = (value, limit) => Array.isArray(value) && value.length <= limit;
+  const id = value => typeof value === 'string' && value.length > 0 && value.length <= 120;
+  const point = value => object(value) && id(value.floorId) && [value.x, value.y].every(Number.isFinite);
+  const identifiers = (entries, optional = false) => {
+    const ids = entries.map(entry => entry.id).filter(value => !(optional && value === undefined));
+    return ids.every(id) && new Set(ids).size === ids.length;
+  };
+  if (!object(mission) || typeof mission.title !== 'string' || !list(mission.floors, maxDraftFloors) ||
+      !mission.floors.length || !mission.floors.every(floor => object(floor) && typeof floor.label === 'string' &&
+        list(floor.tiles, 32) && floor.tiles.length >= 3 &&
+        floor.tiles.every(row => typeof row === 'string' && /^[01]{3,32}$/.test(row) && row.length === floor.tiles[0].length)) ||
+      !identifiers(mission.floors)) {
+    throw Error('The draft needs 1–12 named floors with unique IDs and rectangular 3–32 tile grids.');
+  }
+  const fixtures = mission.fixtures ?? [];
+  const groups = mission.targetGroups ?? [];
+  if (!point(mission.spawn) || !point(mission.zone) || !id(mission.zone.id) ||
+      !list(mission.targets, 256) || !list(mission.endpoints, 128) || !list(fixtures, 256) ||
+      ![...mission.targets, ...mission.endpoints, ...fixtures].every(point) ||
+      !identifiers([...mission.targets, ...mission.endpoints, ...fixtures]) ||
+      !fixtures.every(entry => ['obstacle', 'door'].includes(entry.type))) {
+    throw Error('The draft needs editable spawn, zone and entity records with unique entity IDs.');
+  }
+  const idList = value => list(value, 256) && value.every(id);
+  if (!list(mission.objectives, 12) || !mission.objectives.every(entry => object(entry) &&
+      (entry.targets === undefined || idList(entry.targets)) &&
+      (entry.prerequisites === undefined || idList(entry.prerequisites))) || !identifiers(mission.objectives) ||
+      !list(groups, 12) || !groups.every(group => object(group) && typeof group.title === 'string' && idList(group.targets)) ||
+      !identifiers(groups) || (mission.allowedRobotRefs !== undefined && !idList(mission.allowedRobotRefs)) ||
+      (mission.rules !== undefined && !object(mission.rules))) {
+    throw Error('The draft contains unsupported objective, target group, or robot settings records.');
+  }
+}
+
+function createMissionDraft(template) {
+  let world = structuredClone(template);
+  let saved = JSON.stringify(world);
+  const undo = [];
+  const redo = [];
+  let nextId = 1;
+  let revision = 0;
+
+  function remember(stack, value) {
+    stack.push(value);
+    if (stack.length > draftHistoryLimit) stack.shift();
+  }
+
+  function edit(update) {
+    const next = structuredClone(world);
+    update(next);
+    if (JSON.stringify(next) === JSON.stringify(world)) return false;
+    remember(undo, world);
+    redo.length = 0;
+    world = next;
+    revision++;
+    return true;
+  }
+
+  function moveHistory(source, destination) {
+    if (!source.length) return false;
+    remember(destination, world);
+    world = source.pop();
+    revision++;
+    return true;
+  }
+
+  function paintStroke(floorId, cells, wall) {
+    if (typeof wall !== 'boolean') return false;
+    const points = cells.filter(({ x, y }) => draftCell(world, floorId, x, y));
+    if (!points.length) return false;
+    return edit(next => {
+      const tiles = next.floors.find(floor => floor.id === floorId).tiles;
+      for (const { x, y } of points) {
+        tiles[y] = tiles[y].slice(0, x) + (wall ? '1' : '0') + tiles[y].slice(x + 1);
+      }
+    });
+  }
+
+  function paint(floorId, x, y, wall) {
+    return paintStroke(floorId, [{ x, y }], wall);
+  }
+
+  function renameFloor(id, value) {
+    const label = value.trim().slice(0, 40);
+    if (!label) throw Error('Enter a floor name.');
+    if (!world.floors.some(floor => floor.id === id)) throw Error('Choose a floor.');
+    return edit(next => { next.floors.find(floor => floor.id === id).label = label; });
+  }
+
+  function moveFloor(id, direction) {
+    const index = world.floors.findIndex(floor => floor.id === id);
+    const destination = index + direction;
+    if (index < 0 || ![-1, 1].includes(direction) || destination < 0 ||
+        destination >= world.floors.length) return false;
+    return edit(next => {
+      const [floor] = next.floors.splice(index, 1);
+      next.floors.splice(destination, 0, floor);
+    });
+  }
+
+  function allocateId(prefix) {
+    const ids = new Set([world.spawn, world.zone, ...world.floors, ...world.targets,
+      ...world.endpoints, ...(world.fixtures ?? []), ...world.objectives, ...(world.targetGroups ?? [])].map(entity => entity.id));
+    let id;
+    do id = prefix + '-' + nextId++;
+    while (ids.has(id));
+    return id;
+  }
+
+  function addFloor(label, width = 7, height = 5) {
+    if (world.floors.length >= maxDraftFloors) throw Error('This editor supports up to 12 floors.');
+    const name = label.trim().slice(0, 40);
+    if (!name) throw Error('Enter a name for the new floor.');
+    if (!validFloorSize(width, height)) {
+      throw Error('Floor width and height must be whole numbers from 5 to 16.');
+    }
+    const id = allocateId('floor');
+    const tiles = Array.from({ length: height }, (_, row) =>
+      row === 0 || row === height - 1 ? '1'.repeat(width) : '1' + '0'.repeat(width - 2) + '1');
+    edit(next => next.floors.push({ id, label: name, tiles }));
+    return id;
+  }
+
+  function requireOpenTile(floorId, x, y) {
+    const cell = draftCell(world, floorId, x, y);
+    if (cell?.floor.tiles[y][x] !== '0') throw Error('Choose an open interior tile.');
+    return tilePose(floorId, x, y);
+  }
+
+  function checkPlacement(kind, pose, excludedKey) {
+    const neighbors = entitiesOf(world).filter(({ key, entity }) => key !== excludedKey && sameTile(entity, pose));
+    if (neighbors.some(({ type }) => type === 'obstacle') || (kind === 'obstacle' && neighbors.length)) {
+      throw Error('Solid obstacles need an empty tile away from other entities.');
+    }
+    if (['target', 'elevator', 'door'].includes(kind) && neighbors.some(({ type }) => type === kind)) {
+      throw Error('This tile already has an entity of this type.');
+    }
+  }
+
+  function addReusable(kind, pose, original) {
+    checkPlacement(kind, pose);
+    if (kind !== 'target' && (world.fixtures?.length ?? 0) >= 256) throw Error('This editor supports up to 256 fixtures.');
+    const id = allocateId(kind);
+    edit(next => {
+      if (kind === 'target') {
+        const defaults = { units: 1, definitionRef: 'core/victim' };
+        next.targets.push({ ...defaults, ...original, ...pose, id });
+        const objective = next.objectives.find(entry => entry.id === 'deliver-both');
+        if (objective?.autoInclude !== false && objective?.countState === 'delivered' &&
+            objective.zoneId === next.zone.id) {
+          const requiresAll = objective.requiredCount === objective.targets.length;
+          objective.targets.push(id);
+          if (requiresAll) objective.requiredCount++;
+        }
+      } else {
+        next.fixtures ??= [];
+        next.fixtures.push({ ...pose, id, type: kind });
+      }
+    });
+    return (kind === 'target' ? 'target:' : 'fixture:') + id;
+  }
+
+  function place(kind, floorId, x, y, heading = 0) {
+    const pose = requireOpenTile(floorId, x, y);
+    if (kind === 'spawn' || kind === 'zone') {
+      checkPlacement(kind, pose, kind);
+      return edit(next => Object.assign(next[kind], pose, kind === 'spawn' ? { heading } : {}));
+    }
+    if (['target', 'obstacle', 'door'].includes(kind)) return addReusable(kind, pose);
+    throw Error('Choose a supported placement tool.');
+  }
+
+  function duplicateEntity(key, floorId, x, y) {
+    const record = entitiesOf(world).find(entry => entry.key === key);
+    if (!record || !['target', 'obstacle', 'door'].includes(record.type)) {
+      throw Error('Only targets, obstacles, and decorative doors can be duplicated.');
+    }
+    return addReusable(record.type, requireOpenTile(floorId, x, y), record.entity);
+  }
+
+  function placePair(first, second, heading) {
+    const source = requireOpenTile(first.floorId, first.x, first.y);
+    const destination = requireOpenTile(second.floorId, second.x, second.y);
+    if (source.floorId === destination.floorId) throw Error('Place the second elevator endpoint on another floor.');
+    checkPlacement('elevator', source);
+    checkPlacement('elevator', destination);
+    const sourceId = allocateId('lift');
+    const destinationId = allocateId('lift');
+    const defaults = { bidirectional: true, capacity: 1, range: 0.9 };
+    return edit(next => next.endpoints.push(
+      { ...defaults, ...source, id: sourceId, destinationId, arrivalHeading: first.heading },
+      { ...defaults, ...destination, id: destinationId, destinationId: sourceId, arrivalHeading: heading }
+    ));
+  }
+
+  function remove(floorId, x, y) {
+    const pose = tilePose(floorId, x, y);
+    const fixture = (world.fixtures ?? []).find(entry => sameTile(entry, pose));
+    if (fixture) return edit(next => { next.fixtures = next.fixtures.filter(entry => entry.id !== fixture.id); });
+    const target = world.targets.find(entry => sameTile(entry, pose));
+    if (target) {
+      if (world.targets.length === 1 && world.objectives.every(objective => !objective.type || objective.type === 'rescue')) {
+        throw Error('Add a non-rescue objective before removing the last target.');
+      }
+      return edit(next => {
+        next.targets = next.targets.filter(entry => entry.id !== target.id);
+        for (const group of next.targetGroups ?? []) {
+          group.targets = group.targets.filter(id => id !== target.id);
+        }
+        for (const objective of next.objectives) {
+          if (objective.type && objective.type !== 'rescue') continue;
+          if (objective.groupId) {
+            const group = next.targetGroups.find(entry => entry.id === objective.groupId);
+            objective.requiredCount = Math.min(objective.requiredCount, group.targets.length);
+          } else {
+            objective.targets = objective.targets.filter(id => id !== target.id);
+            objective.requiredCount = Math.min(objective.requiredCount, objective.targets.length);
+          }
+        }
+      });
+    }
+    const endpoint = world.endpoints.find(entry => sameTile(entry, pose));
+    if (endpoint) return edit(next => {
+      next.endpoints = next.endpoints.filter(entry => entry.id !== endpoint.id && entry.id !== endpoint.destinationId);
+    });
+    throw Error('Choose a target, fixture, or elevator endpoint to remove. Use the placement tools to move the start or delivery zone.');
+  }
+
+  function assessResize(floorId, width, height) {
+    if (!validFloorSize(width, height)) throw Error('Floor width and height must be whole numbers from 5 to 16.');
+    const floor = world.floors.find(entry => entry.id === floorId);
+    if (!floor) throw Error('Choose a floor to resize.');
+    const truncatedEntities = entitiesOf(world).filter(({ entity }) => entity.floorId === floorId &&
+      (entity.x >= width - 1 || entity.y >= height - 1));
+    if (truncatedEntities.length) {
+      throw Error('Move or remove these entities before resizing: ' + truncatedEntities.map(({ key }) => key).join(', ') + '.');
+    }
+    let removedWalls = 0;
+    for (let y = 1; y < floor.tiles.length - 1; y++) {
+      for (let x = 1; x < floor.tiles[y].length - 1; x++) {
+        if ((x >= width - 1 || y >= height - 1) && floor.tiles[y][x] === '1') removedWalls++;
+      }
+    }
+    const changed = width !== floor.tiles[0].length || height !== floor.tiles.length;
+    return { changed, removedWalls };
+  }
+
+  function resizeFloor(floorId, width, height) {
+    if (!assessResize(floorId, width, height).changed) return false;
+    return edit(next => {
+      const floor = next.floors.find(entry => entry.id === floorId);
+      const old = floor.tiles;
+      floor.tiles = Array.from({ length: height }, (_, y) => Array.from({ length: width }, (_, x) => {
+        if (x === 0 || y === 0 || x === width - 1 || y === height - 1) return '1';
+        return y < old.length - 1 && x < old[0].length - 1 ? old[y][x] : '0';
+      }).join(''));
+    });
+  }
+
+  function setEntity(key, properties) {
+    const record = entitiesOf(world).find(entry => entry.key === key);
+    if (!record) throw Error('Choose an entity.');
+    const { x, y, floorId = record.entity.floorId } = properties;
+    const pose = requireOpenTile(floorId, x, y);
+    checkPlacement(record.type, pose, key);
+    const { angle, radius, appearance } = properties;
+    const allowedHeadings = [0, Math.PI / 2, Math.PI, -Math.PI / 2];
+    const updated = sameTile(record.entity, pose) ? {} : { ...pose };
+    if (record.type === 'spawn' || record.type === 'elevator') {
+      if (!allowedHeadings.includes(angle)) throw Error('Choose a heading.');
+      updated[record.type === 'spawn' ? 'heading' : 'arrivalHeading'] = angle;
+    }
+    if (record.type === 'zone' || record.type === 'elevator') {
+      if (!Number.isFinite(radius) || radius < .25 || radius > 1.5) throw Error('Radius must be from 0.25 to 1.5 tiles.');
+      updated[record.type === 'zone' ? 'radius' : 'range'] = radius;
+    }
+    if (record.type === 'target') {
+      if (!['core/person', 'core/marker', ...(world.artwork ?? []).map(record => record.id)].includes(appearance)) throw Error('Choose a target appearance.');
+      updated.appearanceRef = appearance;
+    }
+    if (record.type === 'elevator' && world.endpoints.some(endpoint =>
+      endpoint.id === record.entity.destinationId && endpoint.floorId === floorId)) {
+      throw Error('Linked elevator endpoints must stay on different floors.');
+    }
+    return edit(next => Object.assign(entitiesOf(next).find(entry => entry.key === key).entity, updated));
+  }
+
+  function validateMissionObjectives(mission, validate) {
+    return validate(mission.objectives, new Set(mission.targets.map(target => target.id)),
+      new Set([mission.zone.id]), mission.targetGroups ?? []);
+  }
+
+  function addTargetGroup() {
+    if ((world.targetGroups ?? []).length >= 12) throw Error('This editor supports up to 12 target groups.');
+    const id = allocateId('group');
+    edit(next => {
+      next.targetGroups ??= [];
+      next.targetGroups.push({ id, title: 'New target group', targets: [] });
+    });
+    return id;
+  }
+
+  function setTargetGroup(id, values, validate) {
+    const title = values.title.trim().slice(0, 80);
+    if (!title) throw Error('Enter a target group name.');
+    return edit(next => {
+      const group = (next.targetGroups ?? []).find(entry => entry.id === id);
+      if (!group) throw Error('Choose a target group.');
+      Object.assign(group, { title, targets: [...values.targets] });
+      validateMissionObjectives(next, validate);
+    });
+  }
+
+  function removeTargetGroup(id) {
+    if (world.objectives.some(objective => objective.groupId === id)) {
+      throw Error('Change objectives that use this group before removing it.');
+    }
+    return edit(next => {
+      next.targetGroups = (next.targetGroups ?? []).filter(group => group.id !== id);
+    });
+  }
+
+  function addObjective() {
+    if (world.objectives.length >= 12) throw Error('This editor supports up to 12 objectives.');
+    const id = allocateId('objective');
+    edit(next => next.objectives.push(next.targets.length ?
+      { id, title: 'New objective', targets: next.targets.map(target => target.id),
+        requiredCount: 1, countState: 'delivered', zoneId: next.zone.id } :
+      { id, title: 'New objective', type: 'visit-zone', zoneId: next.zone.id }));
+    return id;
+  }
+
+  function setObjective(id, values, validate) {
+    const title = values.title.trim().slice(0, 80);
+    if (!title) throw Error('Enter an objective name.');
+    return edit(next => {
+      const index = next.objectives.findIndex(objective => objective.id === id);
+      if (index < 0) throw Error('Choose an objective.');
+      const type = values.type ?? 'rescue';
+      const objective = { id, title, type, prerequisites: values.prerequisites ?? [], autoInclude: false };
+      if (type === 'rescue') {
+        objective.requiredCount = values.requiredCount;
+        objective.countState = values.countState;
+        if (values.groupId) objective.groupId = values.groupId;
+        else objective.targets = values.targets;
+        if (objective.countState === 'delivered') objective.zoneId = next.zone.id;
+      } else if (type === 'visit-zone') objective.zoneId = next.zone.id;
+      else if (type === 'survive') objective.seconds = values.seconds;
+      next.objectives[index] = objective;
+      validateMissionObjectives(next, validate);
+    });
+  }
+
+  function removeObjective(id) {
+    if (world.objectives.length <= 1) throw Error('Keep at least one objective.');
+    if (!world.objectives.some(objective => objective.id === id)) throw Error('Choose an objective.');
+    return edit(next => {
+      next.objectives = next.objectives.filter(objective => objective.id !== id);
+      for (const objective of next.objectives) {
+        if (objective.prerequisites) objective.prerequisites = objective.prerequisites.filter(parent => parent !== id);
+      }
+    });
+  }
+
+  function setMissionSettings(settings, validate) {
+    return edit(next => {
+      next.robotRef = settings.robotRef;
+      next.allowedRobotRefs = [...settings.allowedRobotRefs];
+      next.rules = { ...next.rules, ...settings.rules };
+      validate(next);
+    });
+  }
+
+  function title(value) {
+    return edit(next => { next.title = value.trim().slice(0, 80); });
+  }
+
+  function exportDraft() {
+    return JSON.stringify({ formatVersion: draftFormatVersion, kind: 'editorDraft', mission: world }, null, 2);
+  }
+
+  function replaceDraft(source) {
+    const record = JSON.parse(source);
+    if (!record || record.kind !== 'editorDraft' || record.formatVersion !== draftFormatVersion) {
+      throw Error('Expected an editable mission draft with format version 1.');
+    }
+    const next = structuredClone(record.mission);
+    assertEditableDraft(next);
+    if (Object.hasOwn(next, 'artwork')) throw Error('Open image-bearing drafts as ZIP files.');
+    world = next;
+    revision++;
+    saved = JSON.stringify(world);
+    undo.length = 0;
+    redo.length = 0;
+  }
+
+  function newDraft(starter) {
+    world = structuredClone(starter);
+    revision++;
+    saved = JSON.stringify(world);
+    undo.length = 0;
+    redo.length = 0;
+  }
+
+  function attachArtwork(targetId, metadata, bytes, normalize, validate) {
+    const target = world.targets.find(entry => entry.id === targetId);
+    if (!target) throw Error('Select a rescue target before adding artwork.');
+    const existing = new Set((world.artwork ?? []).map(entry => entry.id));
+    let number = 1;
+    while (existing.has('user-art/art-' + number)) number++;
+    const record = normalize({ ...metadata, id: 'user-art/art-' + number }, bytes);
+    return edit(next => {
+      next.artwork ??= [];
+      next.artwork.push(record);
+      next.targets.find(entry => entry.id === targetId).appearanceRef = record.id;
+      validate(next);
+    });
+  }
+
+  function openDraft(mission) {
+    assertEditableDraft(mission);
+    newDraft(mission);
+  }
+
+  function snapshot() { return structuredClone(world); }
+  function dirty() { return JSON.stringify(world) !== saved; }
+
+  return Object.freeze({
+    snapshot, dirty, paint, paintStroke, renameFloor, moveFloor, title, addFloor, assessResize, resizeFloor, place, placePair, remove,
+    setEntity, duplicateEntity, setMissionSettings, attachArtwork, openDraft, revision: () => revision, addTargetGroup, setTargetGroup, removeTargetGroup, addObjective, setObjective, removeObjective, newDraft, exportDraft, replaceDraft,
+    undo: () => moveHistory(undo, redo),
+    redo: () => moveHistory(redo, undo),
+    canUndo: () => Boolean(undo.length),
+    canRedo: () => Boolean(redo.length)
+  });
+}
+
+if (typeof module === 'object') module.exports = { createMissionDraft, createMissionStarter, assertEditableDraft, entitiesOf };
+
+'use strict';
+
+const packageZip = typeof module === 'object' ? require('./mission-zip.js') : { writeMissionZip, readMissionZip };
+const packageArt = typeof module === 'object' ? require('./mission-artwork.js') :
+  { artworkFromBase64, normalizeArtwork, validateMissionArtwork };
+const packageDraft = typeof module === 'object' ? require('./mission-draft.js').assertEditableDraft : assertEditableDraft;
+const packageTextLimit = 1024 * 1024;
+const packageBuiltIns = { id: 'core/foundation', version: '0.2.0' };
+
+function exportMissionPackage(mission, kind = 'missionPackage') {
+  packageDraft(mission);
+  if (!['missionPackage', 'artworkDraft'].includes(kind)) throw Error('Unsupported package type.');
+  const art = packageArt.validateMissionArtwork(mission);
+  const { artwork, ...definition } = mission;
+  const files = new Map();
+  const manifest = {
+    formatVersion: 1, kind, title: mission.title, builtIns: packageBuiltIns, entry: 'mission.json', artwork: []
+  };
+  const usedArtwork = new Set(mission.targets.map(target => target.appearanceRef));
+  for (const [id, record] of art) {
+    if (kind === 'missionPackage' && !usedArtwork.has(id)) continue;
+    const { data, ...metadata } = record;
+    const path = 'artwork/' + id.split('/')[1] + '.' + record.extension;
+    manifest.artwork.push({ ...metadata, path });
+    files.set(path, packageArt.artworkFromBase64(data));
+  }
+  const encode = value => new TextEncoder().encode(JSON.stringify(value, null, 2));
+  const definitionBytes = encode(definition);
+  if (definitionBytes.length > packageTextLimit) throw Error('Mission definition exceeds 1 MB.');
+  files.set('mission.json', definitionBytes);
+  files.set('manifest.json', encode(manifest));
+  return packageZip.writeMissionZip(files);
+}
+
+function importMissionPackage(bytes) {
+  const files = packageZip.readMissionZip(bytes);
+  function readJson(path) {
+    const data = files.get(path);
+    if (!data || data.length > packageTextLimit) throw Error('Missing or oversized package file: ' + path);
+    return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(data));
+  }
+  const manifest = readJson('manifest.json');
+  if (!manifest || manifest.formatVersion !== 1 || !['missionPackage', 'artworkDraft'].includes(manifest.kind) ||
+      manifest.builtIns?.id !== packageBuiltIns.id || manifest.builtIns?.version !== packageBuiltIns.version ||
+      manifest.entry !== 'mission.json' || !Array.isArray(manifest.artwork) || manifest.artwork.length > 24) {
+    throw Error('Unsupported mission package or built-in content version.');
+  }
+  const definition = readJson('mission.json');
+  packageDraft(definition);
+  if (Object.hasOwn(definition, 'artwork') || manifest.title !== definition.title) throw Error('Invalid package mission definition.');
+  const expected = new Set(['manifest.json', 'mission.json']);
+  const artwork = manifest.artwork.map(record => {
+    const path = record?.path;
+    if (expected.has(path) || !files.has(path)) throw Error('Missing or duplicate artwork file.');
+    const art = packageArt.normalizeArtwork(record, files.get(path));
+    const expectedPath = 'artwork/' + art.id.split('/')[1] + '.' + art.extension;
+    if (path !== expectedPath || art.mime !== record.mime || art.width !== record.width || art.height !== record.height) {
+      throw Error('Artwork does not match its manifest.');
+    }
+    expected.add(path);
+    return art;
+  });
+  if (expected.size !== files.size) throw Error('The archive includes undeclared files.');
+  const mission = { ...definition, ...(artwork.length ? { artwork } : {}) };
+  packageArt.validateMissionArtwork(mission);
+  return { kind: manifest.kind, mission };
+}
+
+if (typeof module === 'object') module.exports = { exportMissionPackage, importMissionPackage };
+
+'use strict';
+
+const inspectDraftEntities = typeof module === 'object' ? require('./mission-draft.js').entitiesOf : entitiesOf;
+const inspectDraftObjectives = typeof module === 'object' ? require('./rescue-events.js').validateObjectives : validateObjectives;
+
+function collectDraftDiagnostics(mission, validate, robotRef, references = {}) {
+  const issues = [];
+  const report = (severity, code, message, location = {}) => issues.push({ severity, code, message, ...location });
+  const error = (code, message, location) => report('error', code, message, location);
+  const warning = (code, message, location) => report('warning', code, message, location);
+  const floors = new Map(mission.floors.map(floor => [floor.id, floor]));
+  const endpoints = new Map(mission.endpoints.map(endpoint => [endpoint.id, endpoint]));
+  const obstacles = new Set((mission.fixtures ?? []).filter(entry => entry.type === 'obstacle')
+    .map(entry => entry.floorId + ':' + Math.floor(entry.x) + ':' + Math.floor(entry.y)));
+  let simulation;
+
+  if (!mission.title.trim()) error('TITLE_REQUIRED', 'Enter a mission title.', { field: 'edit-title' });
+
+  for (const { key, type, entity } of inspectDraftEntities(mission)) {
+    const floor = floors.get(entity.floorId);
+    const x = Math.floor(entity.x);
+    const y = Math.floor(entity.y);
+    const label = { spawn: 'Robot start', zone: 'Mission zone', elevator: 'Elevator',
+      target: 'Target', obstacle: 'Obstacle', door: 'Decorative door' }[type];
+    const name = label + (entity.id ? ' ' + entity.id : '');
+    const location = { entityKey: key, floorId: floor?.id, x, y };
+    if (!floor || floor.tiles[y]?.[x] === undefined) {
+      error('ENTITY_OFF_MAP', name + ' is outside a floor plan. Move it to an open interior tile.', location);
+    } else if (floor.tiles[y][x] !== '0' ||
+        (type !== 'obstacle' && obstacles.has(floor.id + ':' + x + ':' + y))) {
+      error('ENTITY_BLOCKED', name + ' is on a wall or solid obstacle. Clear the tile or move the entity.', location);
+    }
+    if (type === 'elevator') {
+      const destination = endpoints.get(entity.destinationId);
+      if (!destination || destination.floorId === entity.floorId ||
+          (entity.bidirectional && destination.destinationId !== entity.id)) {
+        error('ELEVATOR_LINK', name + ' needs a valid endpoint on another floor. Remove the broken endpoint and place a linked pair.', location);
+      }
+    }
+    if (type === 'target' && ((references.targetIds && !references.targetIds.includes(entity.definitionRef)) ||
+        (entity.appearanceRef && references.assetIds && !references.assetIds.includes(entity.appearanceRef) && !(mission.artwork ?? []).some(record => record.id === entity.appearanceRef)))) {
+      error('TARGET_ASSET', name + ' references missing target content. Select a built-in appearance or replace the target.', location);
+    }
+  }
+
+  if (!mission.objectives.length) {
+    error('OBJECTIVE_REQUIRED', 'Add at least one mission objective.', { field: 'add-objective', panel: 'objective-panel' });
+  } else {
+    try {
+      inspectDraftObjectives(mission.objectives, new Set(mission.targets.map(target => target.id)),
+        new Set([mission.zone.id]), mission.targetGroups ?? []);
+    } catch (issue) {
+      const id = issue.message.split(':')[0];
+      const objective = mission.objectives.find(entry => entry.id === id);
+      error('OBJECTIVE_INVALID', issue.message, {
+        objectiveId: objective?.id,
+        panel: objective ? 'objective-panel' : 'target-group-panel',
+        field: objective ? (objective.type === 'survive' ? 'objective-duration' :
+          objective.type === 'visit-zone' ? 'objective-type' : 'objective-count') : 'edit-target-group'
+      });
+    }
+  }
+
+  const allowed = mission.allowedRobotRefs ?? [mission.robotRef];
+  if (!allowed.includes(mission.robotRef) || allowed.some(id => references.robotIds && !references.robotIds.includes(id))) {
+    error('ROBOT_SELECTION', 'Choose a built-in default robot and include it in the allowed list.',
+      { field: 'default-robot', panel: 'mission-settings' });
+  }
+
+  if (!issues.some(issue => issue.severity === 'error')) {
+    try {
+      simulation = validate(mission, robotRef);
+    } catch (issue) {
+      const settings = /timer|countdown|missed recovery|allowed robot/i.test(issue.message);
+      const floor = /spawn/i.test(issue.message) ? mission.spawn.floorId : undefined;
+      error('PLAY_RULES', issue.message, settings ? { field: 'mission-timer', panel: 'mission-settings' } :
+        floor ? { floorId: floor, entityKey: 'spawn', x: Math.floor(mission.spawn.x), y: Math.floor(mission.spawn.y) } : {});
+    }
+  }
+
+  if (floors.has(mission.spawn.floorId)) {
+    const reached = new Set([mission.spawn.floorId]);
+    const queue = [mission.spawn.floorId];
+    for (let index = 0; index < queue.length; index++) {
+      for (const endpoint of mission.endpoints) {
+        const destination = endpoints.get(endpoint.destinationId);
+        if (endpoint.floorId === queue[index] && destination && !reached.has(destination.floorId)) {
+          reached.add(destination.floorId);
+          queue.push(destination.floorId);
+        }
+      }
+    }
+    for (const floor of floors.values()) {
+      if (!reached.has(floor.id)) {
+        warning('UNLINKED_FLOOR', floor.label + ' has no elevator route from the robot start. Link it if the mission uses it.',
+          { floorId: floor.id });
+      }
+    }
+  }
+  return { issues, simulation };
+}
+
+if (typeof module === 'object') module.exports = { collectDraftDiagnostics };
+
+'use strict';
+
+function wallLine(start, end) {
+  const points = [];
+  let { x, y } = start;
+  const dx = Math.abs(end.x - x);
+  const dy = -Math.abs(end.y - y);
+  const sx = x < end.x ? 1 : -1;
+  const sy = y < end.y ? 1 : -1;
+  let error = dx + dy;
+  for (;;) {
+    points.push({ x, y });
+    if (x === end.x && y === end.y) return points;
+    const doubled = 2 * error;
+    if (doubled >= dy) { error += dy; x += sx; }
+    if (doubled <= dx) { error += dx; y += sy; }
+  }
+}
+
+function setupPlanInteraction({ viewport, grid, tool, activeFloor, commitStroke }) {
+  let gesture = null;
+  const zoom = $('edit-zoom');
+
+  function applyZoom() {
+    grid.style.width = zoom.value + '%';
+    $('edit-zoom-value').textContent = zoom.value + '%';
+  }
+  zoom.addEventListener('input', applyZoom);
+  $('edit-fit').onclick = () => {
+    zoom.value = '100';
+    applyZoom();
+    viewport.scrollLeft = 0;
+    viewport.scrollTop = 0;
+  };
+  viewport.addEventListener('keydown', event => {
+    if (event.target !== viewport) return;
+    const offsets = { ArrowUp: [0, -48], ArrowDown: [0, 48], ArrowLeft: [-48, 0], ArrowRight: [48, 0] };
+    if (!Object.hasOwn(offsets, event.key)) return;
+    event.preventDefault();
+    const [left, top] = offsets[event.key];
+    viewport.scrollBy(left, top);
+  });
+
+  function tileAt(event) {
+    const tile = document.elementFromPoint(event.clientX, event.clientY)?.closest('button[data-cell-x]');
+    if (!tile || !grid.contains(tile) || tile.disabled) return null;
+    return { x: Number(tile.dataset.cellX), y: Number(tile.dataset.cellY) };
+  }
+
+  function extendStroke(point) {
+    const state = gesture;
+    if (!point) {
+      state.previous = null;
+      return;
+    }
+    for (const cell of wallLine(state.previous ?? point, point)) {
+      const key = cell.y + ':' + cell.x;
+      if (state.cells.has(key)) continue;
+      const tile = grid.children[cell.y * state.width + cell.x];
+      if (!tile || tile.disabled) continue;
+      state.cells.set(key, cell);
+      tile.classList.add(state.mode === 'wall' ? 'pending-wall' : 'pending-erase');
+      state.preview.add(tile);
+    }
+    state.previous = point;
+  }
+
+  function finish(commit) {
+    if (!gesture) return;
+    const state = gesture;
+    gesture = null;
+    if (grid.hasPointerCapture(state.pointerId)) grid.releasePointerCapture(state.pointerId);
+    for (const tile of state.preview ?? []) tile.classList.remove('pending-wall', 'pending-erase');
+    if (commit && state.cells?.size) commitStroke(state.floorId, [...state.cells.values()], state.mode === 'wall');
+  }
+
+  grid.addEventListener('pointerdown', event => {
+    const mode = tool.value;
+    if (gesture || event.button !== 0 || !['wall', 'erase', 'pan'].includes(mode)) return;
+    const point = mode === 'pan' ? null : tileAt(event);
+    if (mode !== 'pan' && !point) return;
+    event.preventDefault();
+    gesture = { pointerId: event.pointerId, mode };
+    if (mode === 'pan') {
+      Object.assign(gesture, {
+        x: event.clientX, y: event.clientY, left: viewport.scrollLeft, top: viewport.scrollTop
+      });
+    } else {
+      const floor = activeFloor();
+      Object.assign(gesture, {
+        floorId: floor.id, width: floor.tiles[0].length, cells: new Map(), preview: new Set()
+      });
+      extendStroke(point);
+    }
+    grid.setPointerCapture(event.pointerId);
+  });
+  grid.addEventListener('pointermove', event => {
+    if (gesture?.pointerId !== event.pointerId) return;
+    if (gesture.mode === 'pan') {
+      viewport.scrollLeft = gesture.left + gesture.x - event.clientX;
+      viewport.scrollTop = gesture.top + gesture.y - event.clientY;
+    } else extendStroke(tileAt(event));
+  });
+  grid.addEventListener('pointerup', event => {
+    if (gesture?.pointerId !== event.pointerId) return;
+    if (gesture.cells) extendStroke(tileAt(event));
+    finish(true);
+  });
+  for (const eventName of ['pointercancel', 'lostpointercapture']) {
+    grid.addEventListener(eventName, event => {
+      if (gesture?.pointerId === event.pointerId) finish(false);
+    });
+  }
+  return Object.freeze({ cancel: () => finish(false) });
+}
+
+if (typeof module === 'object') module.exports = { wallLine };
+
+'use strict';
+
+async function decodeBrowserArtwork(bytes, record) {
+  const url = URL.createObjectURL(new Blob([bytes], { type: record.mime }));
+  try {
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    if (image.naturalWidth !== record.width || image.naturalHeight !== record.height) {
+      throw Error('Decoded artwork dimensions do not match its file header.');
+    }
+    return image;
+  } catch (error) {
+    throw Error('Could not decode artwork "' + record.title + '". ' + error.message);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+function downloadMissionFile(data, mime, filename) {
+  const blob = new Blob([data], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+}
+
+'use strict';
+
+function setupMissionEditor({ template, robots, references, validate, validateSettings, testPlay, exitTest }) {
+  const editor = $('editor');
+  const draft = createMissionDraft(template);
+  const floorPicker = $('edit-floor');
+  const grid = $('edit-grid');
+  const viewport = $('edit-plan');
+  const toolPicker = $('edit-tool');
+  const status = $('edit-status');
+  let testing = false;
+  let firstEndpoint = null;
+  let guide = null;
+
+  function activeFloor(mission = draft.snapshot()) {
+    return mission.floors.find(floor => floor.id === floorPicker.value) ?? mission.floors[0];
+  }
+
+  const interactions = setupPlanInteraction({
+    viewport, grid, tool: toolPicker, activeFloor,
+    commitStroke: (floorId, cells, wall) => {
+      if (draft.paintStroke(floorId, cells, wall)) {
+        draw();
+        status.textContent = 'Wall stroke updated. Undo reverses the whole stroke.';
+      }
+    }
+  });
+
+  const steps = {
+    layout: ['Draw your floor plan', 'Use Paint wall or Erase wall to shape the room. Keep a clear route between the start, target, and delivery zone. You can undo any edit.'],
+    entities: ['Place mission entities', 'Place the robot start and zone. Add targets if the mission calls for rescue. Use Entity properties to adjust positions or appearances.'],
+    elevator: ['Connect the floors', 'Choose Place linked elevator pair. Try column 5, row 3 on both floors. Set the heading to East on Ground Floor and West on Upper Floor, then tap the tile on each floor.'],
+    objectives: ['Review objectives', 'Open Mission objectives to confirm the objective type and what counts as success. Use Validate to check your mission.'],
+    test: ['Test and save', 'Select Test play to try the mission. End the test to return to this draft, then select Download draft. Open draft lets you reopen the saved file.']
+  };
+
+  function renderGuide() {
+    $('mission-guide').hidden = !guide;
+    if (!guide) return;
+    const [title, instructions] = steps[guide.steps[guide.index]];
+    $('guide-step').textContent = 'Step ' + (guide.index + 1) + ' of ' + guide.steps.length + ' · ' + title;
+    $('guide-instructions').textContent = instructions;
+    $('guide-back').disabled = guide.index === 0;
+    $('guide-next').textContent = guide.index === guide.steps.length - 1 ? 'Finish guide' : 'Next';
+  }
+
+  function prepareGuideStep() {
+    const step = guide.steps[guide.index];
+    const tool = { layout: 'wall', entities: 'spawn', elevator: 'elevator' }[step];
+    firstEndpoint = null;
+    if (tool) $('edit-tool').value = tool;
+    if (step === 'objectives') $('objective-panel').open = true;
+  }
+
+  function chooseStarter(mode) {
+    if (draft.dirty() && !window.confirm('Discard unsaved edits and start a new mission?')) return;
+    draft.newDraft(createMissionStarter(template, mode));
+    guide = { index: 0, steps: mode === 'two-floor'
+      ? ['layout', 'entities', 'elevator', 'objectives', 'test']
+      : ['layout', 'entities', 'objectives', 'test'] };
+    $('new-mission-options').hidden = true;
+    syncFloors(draft.snapshot().spawn.floorId);
+    prepareGuideStep();
+    draw();
+    status.textContent = 'New mission created.';
+    $('guide-next').focus();
+  }
+
+  function advanceGuide() {
+    if (!guide) return;
+    const step = guide.steps[guide.index];
+    if (step === 'elevator' && !draft.snapshot().endpoints.length) {
+      throw Error('Place a linked elevator pair before continuing.');
+    }
+    if (step === 'objectives') validateDraft();
+    if (guide.index === guide.steps.length - 1) {
+      guide = null;
+      renderGuide();
+      $('edit-test').focus();
+      return;
+    }
+    guide.index++;
+    prepareGuideStep();
+    draw();
+  }
+
+  function jumpToIssue(issue) {
+    const mission = draft.snapshot();
+    const floor = mission.floors.find(entry => entry.id === issue.floorId);
+    if (floor) floorPicker.value = floor.id;
+    const cell = floor?.tiles[issue.y]?.[issue.x];
+    const index = cell !== undefined ? issue.y * floor.tiles[0].length + issue.x : undefined;
+    draw({ focus: index, issueCell: index, entity: issue.entityKey, objective: issue.objectiveId, keepDiagnostics: true });
+    if (issue.panel) $(issue.panel).open = true;
+    if (issue.field) $(issue.field).focus();
+    else if (issue.entityKey) {
+      $('entity-panel').open = true;
+      if (index === undefined || grid.children[index]?.disabled) $('inspect-x').focus();
+    } else if (index === undefined && floor) floorPicker.focus();
+  }
+
+  function showDiagnostics(result) {
+    const list = $('draft-issues');
+    list.replaceChildren();
+    $('draft-diagnostics').hidden = result.issues.length === 0;
+    for (const issue of result.issues) {
+      const row = document.createElement('li');
+      const text = (issue.severity === 'error' ? 'Error: ' : 'Warning: ') + issue.message;
+      if (issue.floorId || issue.entityKey || issue.field) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = text;
+        button.onclick = () => jumpToIssue(issue);
+        row.append(button);
+      } else row.textContent = text;
+      list.append(row);
+    }
+  }
+
+  function inspectDraft(robotRef) {
+    const mission = draft.snapshot();
+    const result = collectDraftDiagnostics(mission, validate, robotRef, references);
+    if (guide?.steps.includes('elevator') && !mission.endpoints.length) {
+      result.issues.unshift({ severity: 'error', code: 'GUIDE_ELEVATOR_REQUIRED',
+        message: 'Place a linked elevator pair before testing this two-floor mission.', field: 'edit-tool' });
+      result.simulation = null;
+    }
+    showDiagnostics(result);
+    return result;
+  }
+
+  function validateDraft(robotRef) {
+    const result = inspectDraft(robotRef);
+    const first = result.issues.find(issue => issue.severity === 'error');
+    if (first) throw Error(first.message);
+    return result.simulation;
+  }
+
+  function syncFloors(selection = floorPicker.value) {
+    floorPicker.replaceChildren();
+    for (const floor of draft.snapshot().floors) floorPicker.add(new Option(floor.label, floor.id));
+    if ([...floorPicker.options].some(option => option.value === selection)) floorPicker.value = selection;
+  }
+
+  function editTile(floorId, x, y) {
+    const tool = toolPicker.value;
+    if (tool === 'pan') return '';
+    const heading = Number($('edit-heading').value);
+    if (tool === 'wall' || tool === 'erase') {
+      return draft.paint(floorId, x, y, tool === 'wall') ? 'Tile updated.' : '';
+    }
+    if (tool === 'remove') {
+      draft.remove(floorId, x, y);
+      return 'Entity removed.';
+    }
+    if (tool === 'elevator') {
+      if (draft.snapshot().floors.find(floor => floor.id === floorId)?.tiles[y][x] !== '0') {
+        throw Error('Choose an open interior tile for the elevator.');
+      }
+      if (!firstEndpoint) {
+        firstEndpoint = { floorId, x, y, heading };
+        return 'First endpoint selected. Switch to another floor and choose the second tile.';
+      }
+      draft.placePair(firstEndpoint, { floorId, x, y }, heading);
+      firstEndpoint = null;
+      return 'Linked both elevator endpoints.';
+    }
+    draft.place(tool, floorId, x, y, heading);
+    return 'Entity placed.';
+  }
+
+  function fillPicker(picker, options, preferred = picker.value) {
+    picker.replaceChildren();
+    for (const [id, name] of options) picker.add(new Option(name, id));
+    if (options.some(([id]) => id === preferred)) picker.value = preferred;
+  }
+
+  function describeEntity({ key, type, entity }) {
+    const label = { spawn: 'Robot start', zone: 'Delivery zone', target: 'Target', elevator: 'Elevator', obstacle: 'Obstacle', door: 'Decorative door' }[type];
+    return [key, entity.id && type !== 'zone' ? label + ' ' + entity.id : label];
+  }
+
+  function syncInspector(mission, floor, preferred) {
+    const picker = $('inspect-entity');
+    const records = entitiesOf(mission).filter(({ entity }) => entity.floorId === floor.id ||
+      !mission.floors.some(entry => entry.id === entity.floorId));
+    fillPicker(picker, records.map(describeEntity), preferred);
+    const record = records.find(entry => entry.key === picker.value);
+    fillPicker($('inspect-floor'), mission.floors.map(entry => [entry.id, entry.label]),
+      mission.floors.some(entry => entry.id === record?.entity.floorId) ? record.entity.floorId : floor.id);
+    $('duplicate-entity').hidden = !['target', 'obstacle', 'door'].includes(record?.type);
+    for (const id of ['inspect-x', 'inspect-y', 'inspect-floor', 'apply-entity']) $(id).disabled = !record;
+    $('inspect-heading-field').hidden = !['spawn', 'elevator'].includes(record?.type);
+    $('inspect-radius-field').hidden = !['zone', 'elevator'].includes(record?.type);
+    $('inspect-art-field').hidden = record?.type !== 'target';
+    const entity = record?.entity;
+    $('inspect-x').value = entity ? Math.floor(entity.x) + 1 : '';
+    $('inspect-y').value = entity ? Math.floor(entity.y) + 1 : '';
+    $('inspect-heading').value = String(entity?.heading ?? entity?.arrivalHeading ?? 0);
+    $('inspect-radius').value = entity?.radius ?? entity?.range ?? '';
+    const art = (mission.artwork ?? []).find(entry => entry.id === entity?.appearanceRef);
+    fillPicker($('inspect-art'), [['core/person', 'Gold target'], ['core/marker', 'Blue target'],
+      ...(mission.artwork ?? []).map(entry => [entry.id, entry.title])],
+    entity?.appearanceRef ?? (entity?.definitionRef === 'core/marker-target' ? 'core/marker' : 'core/person'));
+    $('custom-artwork').hidden = record?.type !== 'target';
+    const preview = $('artwork-preview');
+    preview.hidden = !art;
+    if (art) {
+      preview.src = 'data:' + art.mime + ';base64,' + art.data;
+      $('artwork-credit').textContent = art.title + ' · ' + art.creator + ' · ' + art.license;
+    } else {
+      preview.removeAttribute?.('src');
+      $('artwork-credit').textContent = '';
+    }
+    const partner = mission.endpoints.find(endpoint => endpoint.id === entity?.destinationId);
+    const destination = mission.floors.find(entry => entry.id === partner?.floorId);
+    $('inspect-info').textContent = destination ? 'Connects to ' + destination.label + '.' :
+      record && !mission.floors.some(entry => entry.id === entity.floorId) ? 'Location is missing. Choose a destination floor and an open tile.' :
+      record ? '' : 'Place an entity on this floor to inspect it.';
+  }
+
+  function fillChecks(id, legend, options, checked) {
+    const field = $(id);
+    const heading = document.createElement('legend');
+    heading.textContent = legend;
+    field.replaceChildren(heading);
+    for (const [value, name] of options) {
+      const input = document.createElement('input');
+      input.type = 'checkbox';
+      input.value = value;
+      input.checked = checked.includes(value);
+      const label = document.createElement('label');
+      label.append(input, document.createTextNode(name));
+      field.append(label);
+    }
+  }
+
+  function syncTargetGroup(mission, preferred) {
+    const picker = $('edit-target-group');
+    const groups = mission.targetGroups ?? [];
+    fillPicker(picker, groups.map(group => [group.id, group.title]), preferred);
+    const group = groups.find(entry => entry.id === picker.value);
+    $('group-title').value = group?.title ?? '';
+    for (const id of ['group-title', 'remove-target-group', 'apply-target-group', 'group-targets']) $(id).disabled = !group;
+    fillChecks('group-targets', 'Group members', mission.targets.map(target => [target.id, target.id]), group?.targets ?? []);
+  }
+
+  function syncObjectiveFields() {
+    const type = $('objective-type').value;
+    for (const id of ['objective-progress-field', 'objective-count-field', 'objective-group-field']) {
+      $(id).hidden = type !== 'rescue';
+    }
+    $('objective-targets').hidden = type !== 'rescue' || Boolean($('objective-group').value);
+    $('objective-duration-field').hidden = type !== 'survive';
+    $('objective-zone-note').hidden = type !== 'visit-zone';
+  }
+
+  function syncObjective(mission, preferred) {
+    const picker = $('edit-objective');
+    fillPicker(picker, mission.objectives.map(objective => [objective.id, objective.title ?? 'Deliver targets']), preferred);
+    const objective = mission.objectives.find(entry => entry.id === picker.value);
+    $('remove-objective').disabled = mission.objectives.length <= 1;
+    $('apply-objective').disabled = !objective;
+    $('objective-title').value = objective?.title ?? (objective ? 'Deliver targets' : '');
+    $('objective-type').value = objective?.type ?? 'rescue';
+    $('objective-count').value = objective?.requiredCount ?? 1;
+    $('objective-state').value = objective?.countState ?? 'delivered';
+    $('objective-duration').value = objective?.seconds ?? 10;
+    fillPicker($('objective-group'), [['', 'Select targets individually'],
+      ...(mission.targetGroups ?? []).map(group => [group.id, group.title])], objective?.groupId ?? '');
+    fillChecks('objective-targets', 'Eligible targets', mission.targets.map(target => [target.id, target.id]), objective?.targets ?? []);
+    fillChecks('objective-prerequisites', 'Prerequisite objectives', mission.objectives
+      .filter(entry => entry.id !== objective?.id).map(entry => [entry.id, entry.title ?? entry.id]), objective?.prerequisites ?? []);
+    syncObjectiveFields();
+  }
+
+  function checkedValues(id) {
+    return [...$(id).querySelectorAll('input:checked')].map(input => input.value);
+  }
+
+  function syncTimerFields() {
+    const countdown = $('mission-timer').value === 'countdown';
+    $('countdown-field').hidden = !countdown;
+    $('timeout-field').hidden = !countdown;
+  }
+
+  function syncRobotWarning() {
+    const allowed = checkedValues('allowed-robots');
+    const selected = robots.find(robot => robot.id === $('default-robot').value);
+    const needsGripper = draft.snapshot().objectives.some(objective =>
+      (!objective.type || objective.type === 'rescue') && objective.requiredCount > 0);
+    const noGripper = robots.filter(robot => allowed.includes(robot.id) && robot.gripperReach === 0);
+    const warning = $('robot-warning');
+    if (!allowed.includes(selected?.id)) {
+      warning.textContent = 'Choose an allowed robot as the default.';
+    } else if (needsGripper && selected.gripperReach === 0) {
+      warning.textContent = 'The default robot has no gripper and cannot complete a rescue.';
+    } else if (needsGripper && noGripper.length) {
+      warning.textContent = noGripper.map(robot => robot.title).join(', ') + ': no gripper for rescue objectives.';
+    } else {
+      warning.textContent = '';
+    }
+  }
+
+  function syncMissionSettings(mission) {
+    const allowed = mission.allowedRobotRefs ?? [mission.robotRef];
+    fillChecks('allowed-robots', 'Allowed robots', robots.map(robot => [robot.id, robot.title ?? robot.id]), allowed);
+    fillPicker($('default-robot'), robots.map(robot => [robot.id, robot.title ?? robot.id]), mission.robotRef);
+    fillPicker($('test-robot'), robots.filter(robot => allowed.includes(robot.id))
+      .map(robot => [robot.id, robot.title ?? robot.id]), mission.robotRef);
+    $('mission-timer').value = mission.rules?.timerMode ?? 'count-up';
+    $('countdown-seconds').value = mission.rules?.timeLimitSeconds ?? 60;
+    $('fail-on-timeout').checked = mission.rules?.failOnTimeout ?? false;
+    $('miss-limit').value = mission.rules?.missLimit ?? 0;
+    syncTimerFields();
+    syncRobotWarning();
+  }
+
+  function draw(options = {}) {
+    const mission = draft.snapshot();
+    if (!options.keepDiagnostics) $('draft-diagnostics').hidden = true;
+    const floor = activeFloor(mission);
+    const floorIndex = mission.floors.indexOf(floor);
+    $('edit-rename-floor').value = floor.label;
+    $('move-floor-up').disabled = floorIndex === 0;
+    $('move-floor-down').disabled = floorIndex === mission.floors.length - 1;
+    grid.dataset.tool = toolPicker.value;
+    $('edit-title').value = mission.title;
+    $('resize-width').value = floor.tiles[0].length;
+    $('resize-height').value = floor.tiles.length;
+    syncInspector(mission, floor, options.entity);
+    syncTargetGroup(mission, options.group);
+    syncObjective(mission, options.objective);
+    syncMissionSettings(mission);
+    $('edit-undo').disabled = !draft.canUndo();
+    $('edit-redo').disabled = !draft.canRedo();
+    $('edit-dirty').textContent = draft.dirty() ? 'Unsaved edits' : '';
+    renderGuide();
+    grid.replaceChildren();
+    grid.style.gridTemplateColumns = 'repeat(' + floor.tiles[0].length + ', minmax(0, 1fr))';
+    const markers = [
+      { ...mission.spawn, label: 'Start', symbol: 'S' },
+      { ...mission.zone, label: 'Delivery zone', symbol: 'D' },
+      ...mission.endpoints.map(endpoint => ({ ...endpoint, label: 'Elevator', symbol: 'E' })),
+      ...mission.targets.map(target => ({ ...target, label: 'Target ' + target.id, symbol: 'T' })),
+      ...(mission.fixtures ?? []).map(fixture => ({
+        ...fixture,
+        label: fixture.type === 'obstacle' ? 'Solid obstacle' : 'Decorative door',
+        symbol: fixture.type === 'obstacle' ? 'X' : 'P'
+      }))
+    ];
+    const tiles = [];
+    floor.tiles.forEach((row, y) => [...row].forEach((value, x) => {
+      const button = document.createElement('button');
+      const cellMarkers = markers.filter(entry => entry.floorId === floor.id &&
+        Math.floor(entry.x) === x && Math.floor(entry.y) === y);
+      if (firstEndpoint?.floorId === floor.id && firstEndpoint.x === x && firstEndpoint.y === y) {
+        cellMarkers.push({ label: 'Pending elevator endpoint', symbol: 'E?' });
+      }
+      const boundary = x === 0 || y === 0 || x === row.length - 1 || y === floor.tiles.length - 1;
+      button.type = 'button';
+      button.dataset.cellX = String(x);
+      button.dataset.cellY = String(y);
+      button.className = value === '1' ? 'wall-tile' : 'floor-tile';
+      if (options.issueCell === y * row.length + x) button.dataset.issue = 'true';
+      button.disabled = boundary;
+      button.textContent = cellMarkers.map(marker => marker.symbol).join('/') || (value === '1' ? '■' : '·');
+      button.setAttribute('aria-label', [...cellMarkers.map(marker => marker.label), value === '1' ? 'Wall' : 'Open floor',
+        'column ' + (x + 1), 'row ' + (y + 1)].filter(Boolean).join(', '));
+      button.onclick = event => {
+        if (event?.detail > 0 && ['wall', 'erase', 'pan'].includes(toolPicker.value)) return;
+        try {
+          const message = editTile(floor.id, x, y);
+          if (!message) return;
+          draw({ focus: y * row.length + x });
+          status.textContent = message;
+        } catch (error) {
+          status.textContent = error.message;
+        }
+      };
+      tiles.push(button);
+      grid.append(button);
+    }));
+    tiles[options.focus]?.focus();
+  }
+
+  function show() {
+    editor.hidden = false;
+    $('play-screen').hidden = true;
+    $('create-mission').hidden = true;
+    if (!floorPicker.options.length) syncFloors();
+    draw();
+    $('edit-title').focus();
+  }
+
+  function close() {
+    editor.hidden = true;
+    $('play-screen').hidden = false;
+    $('create-mission').hidden = false;
+    if (testing) {
+      exitTest();
+      testing = false;
+    }
+    $('create-mission').focus();
+  }
+
+  $('create-mission').onclick = show;
+  $('new-mission').onclick = () => {
+    $('new-mission-options').hidden = false;
+    $('new-one-floor').focus();
+  };
+  $('new-one-floor').onclick = () => applyEdit(() => chooseStarter('one-floor'));
+  $('new-two-floor').onclick = () => applyEdit(() => chooseStarter('two-floor'));
+  $('new-navigation').onclick = () => applyEdit(() => chooseStarter('navigation'));
+  $('new-mission-cancel').onclick = () => {
+    $('new-mission-options').hidden = true;
+    $('new-mission').focus();
+  };
+  $('guide-next').onclick = () => applyEdit(advanceGuide);
+  $('guide-back').onclick = () => {
+    if (!guide || guide.index === 0) return;
+    guide.index--;
+    prepareGuideStep();
+    draw();
+  };
+  $('guide-close').onclick = () => {
+    guide = null;
+    renderGuide();
+    $('edit-tool').focus();
+  };
+  $('edit-close').onclick = close;
+  $('edit-title').addEventListener('change', event => {
+    draft.title(event.target.value);
+    draw();
+  });
+  floorPicker.onchange = () => { interactions.cancel(); draw(); };
+  toolPicker.onchange = () => { interactions.cancel(); firstEndpoint = null; draw(); };
+  $('apply-floor-name').onclick = () => applyEdit(() => {
+    if (!draft.renameFloor(floorPicker.value, $('edit-rename-floor').value)) return;
+    syncFloors();
+    draw();
+    status.textContent = 'Floor renamed.';
+  });
+  function reorder(direction) {
+    applyEdit(() => {
+      if (!draft.moveFloor(floorPicker.value, direction)) return;
+      syncFloors();
+      draw();
+      status.textContent = 'Floor order updated.';
+    });
+  }
+  $('move-floor-up').onclick = () => reorder(-1);
+  $('move-floor-down').onclick = () => reorder(1);
+  $('edit-add-floor').onclick = () => {
+    try {
+      const id = draft.addFloor($('edit-floor-name').value, Number($('edit-floor-width').value),
+        Number($('edit-floor-height').value));
+      $('edit-floor-name').value = '';
+      syncFloors(id);
+      draw();
+      status.textContent = 'Floor added. Use a linked elevator pair to connect it to another floor.';
+    } catch (error) {
+      status.textContent = error.message;
+    }
+  };
+  function changeHistory(action) {
+    firstEndpoint = null;
+    draft[action]();
+    syncFloors();
+    draw();
+    status.textContent = action === 'undo' ? 'Edit undone.' : 'Edit restored.';
+  }
+  $('edit-undo').onclick = () => changeHistory('undo');
+  $('edit-redo').onclick = () => changeHistory('redo');
+  function applyEdit(action) {
+    try {
+      action();
+    } catch (error) {
+      status.textContent = error.message;
+    }
+  }
+
+  $('apply-resize').onclick = () => applyEdit(() => {
+    const width = Number($('resize-width').value);
+    const height = Number($('resize-height').value);
+    const assessment = draft.assessResize(floorPicker.value, width, height);
+    if (!assessment.changed) return;
+    if (assessment.removedWalls && !window.confirm('Resizing removes ' +
+        assessment.removedWalls + ' interior wall tile(s). Continue?')) return;
+    draft.resizeFloor(floorPicker.value, width, height);
+    draw();
+    status.textContent = 'Floor resized.';
+  });
+  $('inspect-entity').onchange = () => {
+    const mission = draft.snapshot();
+    syncInspector(mission, mission.floors.find(floor => floor.id === floorPicker.value));
+  };
+  function inspectionLocation() {
+    return { floorId: $('inspect-floor').value,
+      x: Number($('inspect-x').value) - 1, y: Number($('inspect-y').value) - 1 };
+  }
+  function showEditedEntity(floorId, key) {
+    syncFloors(floorId);
+    draw({ entity: key });
+  }
+  $('apply-entity').onclick = () => applyEdit(() => {
+    const location = inspectionLocation();
+    const key = $('inspect-entity').value;
+    draft.setEntity(key, {
+      ...location,
+      angle: Number($('inspect-heading').value), radius: Number($('inspect-radius').value),
+      appearance: $('inspect-art').value
+    });
+    showEditedEntity(location.floorId, key);
+    status.textContent = 'Entity properties updated.';
+  });
+  $('duplicate-entity').onclick = () => applyEdit(() => {
+    const { floorId, x, y } = inspectionLocation();
+    const key = draft.duplicateEntity($('inspect-entity').value, floorId, x, y);
+    showEditedEntity(floorId, key);
+    status.textContent = 'Entity duplicated.';
+  });
+  $('edit-target-group').onchange = () => syncTargetGroup(draft.snapshot());
+  $('add-target-group').onclick = () => applyEdit(() => {
+    draw({ group: draft.addTargetGroup() });
+    status.textContent = 'Target group added.';
+  });
+  $('apply-target-group').onclick = () => applyEdit(() => {
+    draft.setTargetGroup($('edit-target-group').value, {
+      title: $('group-title').value, targets: checkedValues('group-targets')
+    }, validateObjectives);
+    draw();
+    status.textContent = 'Target group updated.';
+  });
+  $('remove-target-group').onclick = () => applyEdit(() => {
+    draft.removeTargetGroup($('edit-target-group').value);
+    draw();
+    status.textContent = 'Target group removed.';
+  });
+  $('objective-type').onchange = syncObjectiveFields;
+  $('objective-group').onchange = syncObjectiveFields;
+  $('edit-objective').onchange = () => syncObjective(draft.snapshot());
+  $('add-objective').onclick = () => applyEdit(() => {
+    draw({ objective: draft.addObjective() });
+    status.textContent = 'Objective added.';
+  });
+  $('remove-objective').onclick = () => applyEdit(() => {
+    draft.removeObjective($('edit-objective').value);
+    draw();
+    status.textContent = 'Objective removed.';
+  });
+  $('apply-objective').onclick = () => applyEdit(() => {
+    draft.setObjective($('edit-objective').value, {
+      title: $('objective-title').value, type: $('objective-type').value, countState: $('objective-state').value,
+      groupId: $('objective-group').value, seconds: Number($('objective-duration').value),
+      requiredCount: $('objective-count').value === '' ? NaN : Number($('objective-count').value),
+      targets: checkedValues('objective-targets'), prerequisites: checkedValues('objective-prerequisites')
+    }, validateObjectives);
+    draw();
+    status.textContent = 'Objective updated.';
+  });
+  $('mission-timer').onchange = syncTimerFields;
+  $('default-robot').onchange = syncRobotWarning;
+  $('allowed-robots').addEventListener('change', syncRobotWarning);
+  $('apply-mission-settings').onclick = () => applyEdit(() => {
+    const timerMode = $('mission-timer').value;
+    draft.setMissionSettings({
+      robotRef: $('default-robot').value,
+      allowedRobotRefs: checkedValues('allowed-robots'),
+      rules: {
+        timerMode,
+        timeLimitSeconds: timerMode === 'countdown' ? Number($('countdown-seconds').value)
+          : draft.snapshot().rules?.timeLimitSeconds ?? 60,
+        failOnTimeout: timerMode === 'countdown' && $('fail-on-timeout').checked,
+        missLimit: Number($('miss-limit').value)
+      }
+    }, validateSettings);
+    draw();
+    status.textContent = 'Mission settings updated.';
+  });
+  $('edit-validate').onclick = () => {
+    try {
+      validateDraft();
+      status.textContent = $('draft-diagnostics').hidden ? 'Draft can be test-played.' :
+        'Draft can be test-played. Review the warnings below.';
+    } catch (error) {
+      status.textContent = error.message;
+    }
+  };
+  function startTest(simulation, images) {
+    testPlay(simulation, images);
+    testing = true;
+    editor.hidden = true;
+    $('play-screen').hidden = false;
+  }
+  $('edit-test').onclick = async () => {
+    const revision = draft.revision();
+    try {
+      const simulation = validateDraft($('test-robot').value || undefined);
+      const records = simulation.artwork();
+      const images = records.size ? await decodeMissionArtwork(records, decodeBrowserArtwork) : new Map();
+      if (revision !== draft.revision() || editor.hidden) return;
+      startTest(simulation, images);
+    } catch (error) {
+      status.textContent = error.message;
+    }
+  };
+  $('exit-test').onclick = () => {
+    if (!testing) return;
+    exitTest();
+    testing = false;
+    show();
+    status.textContent = 'Test ended. Your draft and undo history are intact.';
+  };
+
+  const artworkPicker = $('artwork-file');
+  artworkPicker.onchange = async () => {
+    const file = artworkPicker.files[0];
+    artworkPicker.value = '';
+    const selected = $('inspect-entity').value;
+    const revision = draft.revision();
+    if (!file || !selected.startsWith('target:')) return;
+    if (file.size > artworkByteLimit) {
+      status.textContent = 'Choose a PNG or WebP image under 2 MB.';
+      return;
+    }
+    const metadata = {
+      title: $('artwork-title').value.trim(), creator: $('artwork-creator').value.trim(),
+      license: $('artwork-license').value.trim()
+    };
+    try {
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const image = normalizeArtwork({ ...metadata, id: 'user-art/art-1' }, bytes);
+      await decodeBrowserArtwork(bytes, image);
+      if (revision !== draft.revision() || selected !== $('inspect-entity').value || editor.hidden) {
+        throw Error('The selected draft or target changed. Select the image again.');
+      }
+      draft.attachArtwork(selected.slice('target:'.length), metadata, bytes, normalizeArtwork, validateMissionArtwork);
+      draw({ entity: selected });
+      status.textContent = 'Custom artwork applied to the selected target.';
+    } catch (error) {
+      status.textContent = error.message;
+    }
+  };
+
+  $('edit-save').onclick = () => applyEdit(() => {
+    const mission = draft.snapshot();
+    if (mission.artwork?.length) {
+      downloadMissionFile(exportMissionPackage(mission, 'artworkDraft'), 'application/zip', 'chibots-mission-draft.zip');
+    } else downloadMissionFile(draft.exportDraft(), 'application/json', 'chibots-mission-draft.json');
+    status.textContent = 'Download requested. Keep the draft file to reopen it later.';
+  });
+  $('edit-export-pack').onclick = () => applyEdit(() => {
+    validateDraft();
+    downloadMissionFile(exportMissionPackage(draft.snapshot()), 'application/zip', 'chibots-mission.zip');
+    status.textContent = 'Mission ZIP download requested. Use Open mission ZIP to play it.';
+  });
+
+  const filePicker = $('edit-open');
+  filePicker.onchange = async () => {
+    const file = filePicker.files[0];
+    filePicker.value = '';
+    if (!file) return;
+    const archive = /\.zip$/i.test(file.name ?? '');
+    if (file.size > (archive ? missionZipLimit : 1024 * 1024)) {
+      status.textContent = archive ? 'Choose a ZIP draft under 16 MB.' : 'Choose a JSON draft under 1 MB.';
+      return;
+    }
+    try {
+      const result = archive ? importMissionPackage(new Uint8Array(await file.arrayBuffer())) : null;
+      if (result && result.kind !== 'artworkDraft') throw Error('Use Open mission ZIP to play exported missions.');
+      if (result) await decodeMissionArtwork(validateMissionArtwork(result.mission), decodeBrowserArtwork);
+      const source = result ? null : await file.text();
+      if (draft.dirty() && !window.confirm('Replace your unsaved draft with the selected file?')) return;
+      if (result) draft.openDraft(result.mission);
+      else draft.replaceDraft(source);
+      guide = null;
+      $('new-mission-options').hidden = true;
+      firstEndpoint = null;
+      syncFloors();
+      draw();
+      const inspected = inspectDraft();
+      status.textContent = inspected.issues.some(issue => issue.severity === 'error')
+        ? 'Draft opened for repair. Fix the errors below before test play.' :
+        inspected.issues.length ? 'Draft opened. Review the warnings below.' : 'Draft opened.';
+    } catch (error) {
+      status.textContent = 'Could not open draft. ' + error.message;
+    }
+  };
+  window.addEventListener('beforeunload', event => {
+    if (!draft.dirty()) return;
+    event.preventDefault();
+    event.returnValue = true;
+  });
+}
+
+// Procedural camera renderer adapted from the archived v0.1 fixture.
+const $ = id => document.getElementById(id);
+const c = $('screen'), ctx = c.getContext('2d'), mc = $('map'), m = mc.getContext('2d');
+const W = c.width, H = c.height, FOV = Math.PI / 3, depth = new Float32Array(W);
+const notices = {
+  ready: 'Ready for deployment.',
+  search: 'Search the building for the rescue target.',
+  navigate: 'Drive to the green mission zone.',
+  survive: 'Stay active until the objective time is reached.',
+  return: 'Target secured. Return to the green zone.',
+  secured: 'Target secured! Return to the green deployment zone.',
+  'out-of-reach': 'Move closer and face the rescue target.',
+  delivered: 'Mission complete! Target delivered safely.',
+  'lift-travel': 'Elevator in transit. Cargo stays with the robot.',
+  'lift-arrived': 'Elevator arrived. Cargo stays with the robot.',
+  'lift-unavailable': 'Drive onto the purple elevator pad before using the elevator.',
+  'one-delivered': 'Target delivered. Take the elevator back for the remaining target.',
+  'no-gripper': 'This robot has no gripper and cannot pick up a target.',
+  'time-expired': 'Time ran out.',
+  'miss-limit': 'The missed recovery limit was reached.',
+  'all-delivered': 'Mission complete! Objective achieved.'
+};
+function render(scene, p, observation){const { world, definition, asset } = scene;
+const elevators = scene.elevators ?? [];
+const { tiles: LEVEL, home: HOME, target: VICTIM } = world;
+const [bodyColor, faceColor, trimColor] = asset.colors;
+const  horizon=H*.48,proj=W/(2*Math.tan(FOV/2));let g=ctx.createLinearGradient(0,0,0,horizon);g.addColorStop(0,'#19262b');g.addColorStop(1,'#465359');ctx.fillStyle=g;ctx.fillRect(0,0,W,horizon);g=ctx.createLinearGradient(0,horizon,0,H);g.addColorStop(0,'#41494a');g.addColorStop(1,'#222a2b');ctx.fillStyle=g;ctx.fillRect(0,horizon,W,H-horizon);
+// Floor projection: checker tiles and green deployment zone.
+for(let sy=Math.ceil(horizon)+2;sy<H;sy+=3){let dist=.5*proj/(sy-horizon);for(let sx=0;sx<W;sx+=4){let lateral=(sx-W/2)/proj*dist,wx=p.x+Math.cos(p.heading)*dist-Math.sin(p.heading)*lateral,wy=p.y+Math.sin(p.heading)*dist+Math.cos(p.heading)*lateral;if(elevators.some(elevator => Math.hypot(wx-elevator.x,wy-elevator.y)<elevator.range)){ctx.fillStyle='#7359ac';ctx.fillRect(sx,sy,4,3)}else if(HOME && Math.hypot(wx-HOME.x,wy-HOME.y)<definition.deliveryRadius){ctx.fillStyle=((Math.floor(wx*5)+Math.floor(wy*5))%2===0)?'#327d58':'#28694b';ctx.fillRect(sx,sy,4,3)}else if((Math.floor(wx)+Math.floor(wy))%2===0){ctx.fillStyle='rgba(190,210,204,.035)';ctx.fillRect(sx,sy,4,3)}}}
+for(let x=0;x<W;x+=2){let a=p.heading+Math.atan((x-W/2)/proj),r=castRay(world,p.x,p.y,a),d=Math.max(.04,r.d*Math.cos(a-p.heading)),h=proj/d,top=horizon-h*.5,shade=Math.max(.22,1/(1+d*.15))*(r.side?.75:1),stripe=(Math.floor(r.u*8)%8===0)?.82:1,base=world.obstacleTiles?.has(r.mx+':'+r.my)?[151,99,54]:(r.mx+r.my)%2===0?[119,132,130]:[145,150,138];ctx.fillStyle=`rgb(${base.map(v=>Math.floor(v*shade*stripe)).join(',')})`;ctx.fillRect(x,top,2,h);ctx.fillStyle=`rgba(18,26,28,${.45*shade})`;ctx.fillRect(x,top+h*.84,2,h*.035);depth[x]=depth[x+1]=d;}
+// Project an open elevator frame onto its approach pad, with wall occlusion.
+function drawFrame(elevator, color) {
+  if (!elevator) return;
+  const dx = elevator.x - p.x;
+  const dy = elevator.y - p.y;
+  const z = dx * Math.cos(p.heading) + dy * Math.sin(p.heading);
+  if (z < .45) return;
+  const lateral = -dx * Math.sin(p.heading) + dy * Math.cos(p.heading);
+  const center = W / 2 + proj * lateral / z;
+  const width = Math.min(W * .75, proj * 1.35 / z);
+  const height = Math.min(H * .7, proj * .9 / z);
+  const bottom = horizon + Math.min(H * .35, proj * .5 / z);
+  const top = bottom - height;
+  const left = center - width / 2;
+  const thickness = Math.max(3, width * .08);
+  ctx.fillStyle = color;
+  for (let x = Math.max(0, Math.floor(left)); x < Math.min(W, left + width); x++) {
+    if (depth[x] < z) continue;
+    const edge = x < left + thickness || x > left + width - thickness;
+    ctx.fillRect(x, top, 1, edge ? height : thickness);
+  }
+}
+for (const elevator of elevators) drawFrame(elevator, '#c5abff');
+for (const door of scene.doors ?? []) drawFrame(door, '#cf9858');
+// Billboard target with per-column wall occlusion.
+const sprites = (scene.sprites ?? (p.carrying ? [] : [{ ...VICTIM, asset }])).slice();
+const forwardDepth = sprite => (sprite.x - p.x) * Math.cos(p.heading) + (sprite.y - p.y) * Math.sin(p.heading);
+sprites.sort((first, second) => forwardDepth(second) - forwardDepth(first));
+function drawCustomTarget(sprite, picture) {
+  const z = forwardDepth(sprite);
+  if (z <= .05) return;
+  const dx = sprite.x - p.x, dy = sprite.y - p.y;
+  const lateral = -dx * Math.sin(p.heading) + dy * Math.cos(p.heading);
+  const size = proj * .62 / z;
+  const ratio = picture.naturalWidth / picture.naturalHeight;
+  const width = size * Math.min(1, ratio);
+  const height = size * Math.min(1, 1 / ratio);
+  const left = W / 2 + proj * lateral / z - width / 2;
+  const bottom = horizon + proj * .5 / z;
+  const sourceWidth = picture.naturalWidth / width;
+  for (let x = Math.max(0, Math.ceil(left)); x < Math.min(W, left + width); x++) {
+    if (depth[x] < z) continue;
+    const sourceX = (x - left) * sourceWidth;
+    ctx.drawImage(picture, sourceX, 0, Math.min(sourceWidth, picture.naturalWidth - sourceX),
+      picture.naturalHeight, x, bottom - height, 1, height);
+  }
+}
+for (const sprite of sprites) {
+const picture = scene.artworkImages?.get(sprite.asset.artworkId);
+if (picture) {
+  drawCustomTarget(sprite, picture);
+  continue;
+}
+const [bodyColor, faceColor, trimColor] = sprite.asset.colors;
+let dx=sprite.x-p.x,dy=sprite.y-p.y,z=dx*Math.cos(p.heading)+dy*Math.sin(p.heading),l=-dx*Math.sin(p.heading)+dy*Math.cos(p.heading);if(z>.05){let cx=W/2+proj*l/z,sz=proj*.46/z,cy=horizon+proj*.25/z;for(let x=Math.max(0,Math.floor(cx-sz/2));x<Math.min(W,cx+sz/2);x++){if(depth[x]<z)continue;let u=(x-cx)/(sz/2);if(Math.abs(u)<.85){ctx.fillStyle=bodyColor;ctx.fillRect(x,cy-sz*.28,1,sz*.65)}if(Math.abs(u)<.55){let h=Math.sqrt(1-(u/.55)**2)*sz*.23;ctx.fillStyle=faceColor;ctx.fillRect(x,cy-sz*.44-h,1,h*2)}if(Math.abs(u)<.2){ctx.fillStyle=trimColor;ctx.fillRect(x,cy-sz*.05,1,sz*.15)}}}}
+// Robot nose, gripper and crosshair.
+ctx.fillStyle='#b69b42';ctx.beginPath();ctx.moveTo(W*.29,H);ctx.lineTo(W*.37,H*.9);ctx.lineTo(W*.63,H*.9);ctx.lineTo(W*.71,H);ctx.fill();ctx.strokeStyle='#a8b9bd';ctx.lineWidth=9;ctx.beginPath();ctx.moveTo(W*.36,H*.96);ctx.lineTo(W*.29,H*.84);ctx.lineTo(W*.32,H*.8);ctx.moveTo(W*.64,H*.96);ctx.lineTo(W*.71,H*.84);ctx.lineTo(W*.68,H*.8);ctx.stroke();if(p.carrying&&!scene.artworkImages?.has(asset.artworkId)){ctx.fillStyle=bodyColor;ctx.fillRect(W*.44,H*.82,W*.12,H*.12);ctx.fillStyle=faceColor;ctx.beginPath();ctx.arc(W*.5,H*.82,18,0,Math.PI*2);ctx.fill()}const carriedPicture = p.carrying && scene.artworkImages?.get(asset.artworkId);
+if (carriedPicture) ctx.drawImage(carriedPicture, W * .44, H * .82, W * .12, H * .12);
+ctx.strokeStyle=observation.recoveryAvailable?'#86ffbe':'#d2e0de88';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(W/2-10,horizon);ctx.lineTo(W/2+10,horizon);ctx.moveTo(W/2,horizon-10);ctx.lineTo(W/2,horizon+10);ctx.stroke();
+if(!mc.hidden){m.fillStyle='#111b1e';m.fillRect(0,0,160,160);const s=Math.min(150/LEVEL[0].length,138/LEVEL.length),ox=5,oy=11;LEVEL.forEach((row,y)=>[...row].forEach((v,x)=>{m.fillStyle=world.obstacleTiles?.has(x+':'+y)?'#a6693a':v==='1'?'#748380':'#26373a';m.fillRect(ox+x*s,oy+y*s,s-.6,s-.6)}));if(HOME){m.fillStyle='#62d197';m.fillRect(ox+(HOME.x-.65)*s,oy+(HOME.y-.65)*s,1.3*s,1.3*s);}
+for(const elevator of elevators){m.fillStyle='#aa8af9';m.fillRect(ox+(elevator.x-.4)*s,oy+(elevator.y-.4)*s,.8*s,.8*s);}m.save();m.translate(ox+p.x*s,oy+p.y*s);m.rotate(p.heading);m.fillStyle='#f6d36b';m.beginPath();m.moveTo(7,0);m.lineTo(-5,-4);m.lineTo(-5,4);m.closePath();m.fill();m.restore()}
+function clockText(seconds) {
+  return String(Math.floor(seconds / 60)).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0');
+}
+const timer = $('timer');
+timer.hidden = observation.timerMode === 'hidden';
+timer.textContent = observation.timerMode === 'countdown'
+  ? 'TIME LEFT ' + clockText(Math.ceil(observation.remainingSeconds))
+  : 'TIME ' + clockText(Math.floor(p.elapsed));
+const robotInfo = $('active-robot');
+robotInfo.hidden = !observation.robotTitle;
+robotInfo.textContent = observation.robotTitle ?
+  observation.robotTitle + (observation.missLimit ? ' · Misses ' + observation.missedRecoveries + '/' + observation.missLimit : '') : '';
+$('cargo').textContent=observation.floorLabel ? observation.floorLabel + (observation.total ? ' · Cargo ' + Number(p.carrying) + '/1 · Delivered ' + observation.delivered + '/' + observation.total : '') : 'VICTIM '+(p.carrying?'1':'0')+'/1';$('status').textContent=notices[p.notice];$('hint').textContent=p.carrying?'Return to the green deployment zone.':observation.recoveryAvailable?'Target in reach — press Recover / E':'Search for the rescue target.';if(observation.floorLabel){
+  const hint = observation.inTransit ? 'Elevator in transit' :
+    observation.liftAvailable ? 'On elevator pad · Press F to ride' :
+    observation.recoveryAvailable ? (p.carrying ? 'Press E to deliver cargo.' : 'Press E to recover the target.') :
+    p.carrying ? 'Carry the target to the green zone.' : !observation.total && observation.trackVisit ? 'Drive into the green mission zone.' :
+    !observation.total && observation.trackTime ? 'Stay active until the objective time is reached.' :
+    observation.hasElevators ? 'Drive through the purple frame onto the elevator pad.' : 'Find the rescue target.';
+  $('hint').textContent = hint;
+}
+const lift = $('lift');
+const liftReady = Boolean(observation.liftAvailable);
+const liftTravel = Boolean(observation.inTransit);
+$('hint').setAttribute('data-ready', String(liftReady));
+if (liftReady && p.notice !== 'lift-arrived') {
+  $('status').textContent = 'Elevator ready. Press F or tap Ride to ' + observation.liftDestination + '.';
+}
+lift.textContent = liftTravel ? 'Elevator in transit' :
+  liftReady ? 'Ride to ' + observation.liftDestination + ' / F' : 'Elevator / F';
+lift.setAttribute('data-ready', String(liftReady));
+lift.setAttribute('data-travel', String(liftTravel));
+lift.disabled = liftTravel;
+const doorOverlay = $('lift-doors');
+doorOverlay.hidden = !observation.inTransit;
+if (observation.inTransit) {
+  const offset = (1 - observation.doorClosure) * 100;
+  doorOverlay.children[0].style.transform = 'translateX(' + -offset + '%)';
+  doorOverlay.children[1].style.transform = 'translateX(' + offset + '%)';
+}
+$('grab').style.background=observation.recoveryAvailable?'#246349':'';
+if (['complete', 'failed'].includes(p.phase) && $('overlay').hidden) {
+  const failed = p.phase === 'failed';
+  $('headline').textContent = failed ? 'Mission failed' : 'Mission successful!';
+  $('intro').textContent = failed ? notices[p.notice]
+    : (observation.floorLabel ? 'Objective completed in ' : 'Victim rescued in ') +
+      clockText(Math.floor(p.elapsed)) + '. Try again and improve your time.';
+  $('start').textContent = failed ? 'Try again' : 'Play again';
+  $('overlay').hidden = false;
+}
+}
+
+'use strict';
+
+const registry = createRegistry(builtInRecords);
+const manifest = registry.get('core/foundation', 'manifest');
+const picker = $('mission');
+const modePicker = $('display-mode');
+const skinPicker = $('dashboard-skin');
+const accentPicker = $('dashboard-accent');
+const hud = $('hud');
+const cameraView = $('view');
+const skinAccents = Object.freeze({ ems: '#f1ac48', workshop: '#91dce8', night: '#bda4ff' });
+const customAccents = new Map();
+
+function applyDisplay() {
+  const mode = modePicker.value;
+  document.body.dataset.display = mode;
+  $('dashboard-options').hidden = mode !== 'dashboard';
+  if (mode === 'onscreen') cameraView.insertBefore(hud, $('map'));
+  else cameraView.before(hud);
+}
+
+function applySkin() {
+  const skin = skinPicker.value;
+  document.body.dataset.skin = skin;
+  accentPicker.value = customAccents.get(skin) ?? skinAccents[skin];
+  document.body.style.setProperty('--panel-accent', accentPicker.value);
+}
+
+modePicker.value = 'mobile';
+skinPicker.value = 'ems';
+applyDisplay();
+applySkin();
+modePicker.addEventListener('change', applyDisplay);
+skinPicker.addEventListener('change', applySkin);
+accentPicker.addEventListener('input', () => {
+  customAccents.set(skinPicker.value, accentPicker.value);
+  applySkin();
+});
+$('reset-skin').onclick = () => {
+  customAccents.delete(skinPicker.value);
+  applySkin();
+};
+const keys = new Set();
+const touch = new Map();
+const movementKeys = {
+  w: 'forward', arrowup: 'forward', s: 'back', arrowdown: 'back',
+  a: 'left', arrowleft: 'left', d: 'right', arrowright: 'right'
+};
+let scene;
+let simulation;
+let recover = false;
+let elevator = false;
+let padB = false;
+let padA = false;
+let testingDraft = false;
+let activeArtwork = new Map();
+let sharedMission;
+let sharedOption;
+let previousTime = performance.now();
+let accumulator = 0;
+
+function clearControls() {
+  keys.clear();
+  touch.clear();
+  recover = false;
+  elevator = false;
+  accumulator = 0;
+  previousTime = performance.now();
+}
+
+function resetMission() {
+  clearControls();
+  simulation.reset();
+  $('headline').textContent = scene.definition.title;
+  const observation = simulation.observe();
+  if (observation.total === 0) {
+    $('intro').textContent = observation.trackVisit
+      ? 'Drive around the barriers to reach the green zone. Use the minimap to plan your route.'
+      : 'Stay active until the objective time is reached.';
+  } else {
+    $('intro').textContent = observation.hasElevators
+      ? 'Drive to the purple elevator pad and press F. Recover each upstairs target with E, take the elevator back, then press E in the green zone to unload. The robot carries one target per trip.'
+      : 'Find the rescue target, recover it, and return to the green deployment zone.';
+  }
+  $('start').textContent = 'Start mission';
+  $('overlay').hidden = false;
+}
+
+for (const id of manifest.entryMissionRefs) {
+  picker.add(new Option(registry.get(id, 'mission').title, id));
+}
+
+const builtInRescues = new Map([
+  ['two-floor-preview', twoFloorData],
+  ['navigation-challenge', navigationData]
+]);
+for (const [id, mission] of builtInRescues) picker.add(new Option(mission.title, id));
+picker.value = 'two-floor-preview';
+
+function describeControls(explicitDelivery, hasElevators = explicitDelivery, hasTargets = true) {
+  $('lift').hidden = !hasElevators;
+  $('grab').hidden = !hasTargets;
+  $('grab').textContent = explicitDelivery ? 'Recover / Deliver / E' : 'Recover / E';
+  const recover = explicitDelivery ? 'recover or deliver' : 'recover';
+  $('instructions').textContent =
+    'Keyboard: W/S or ↑/↓ drive · A/D or ←/→ turn' + (hasTargets ? ' · E ' + recover : '') +
+    (hasElevators ? ' · F elevator' : '') +
+    ' · M map · R restart. Touch: hold the direction buttons and tap actions. ' +
+    'Gamepad: left stick or D-pad to drive' + (hasTargets ? ', A to ' + recover : '') +
+    (hasElevators ? ', B for the elevator. Purple = elevator.' : '.') +
+    (hasTargets ? (explicitDelivery ? ' Green = delivery zone.' : ' Return to the green zone to deliver.') : ' Green = mission zone.');
+}
+
+function chooseMission() {
+  const builtIn = builtInRescues.get(picker.value);
+  activeArtwork = new Map();
+  if (picker.value === 'shared-mission' && sharedMission) {
+    simulation = createTwoFloorMission(sharedMission.data, registry);
+    activeArtwork = sharedMission.images;
+    scene = simulation.cameraScene();
+  } else if (builtIn) {
+    simulation = createTwoFloorMission(builtIn, registry);
+    scene = simulation.cameraScene();
+  } else {
+    scene = registry.mission(picker.value);
+    simulation = createSimulation(scene);
+  }
+  const observation = simulation.observe();
+  $('package-attribution').hidden = picker.value !== 'shared-mission' || !activeArtwork.size;
+  describeControls(Boolean(simulation.cameraScene), observation.hasElevators ?? false, observation.total !== 0);
+  resetMission();
+}
+picker.addEventListener('change', chooseMission);
+chooseMission();
+
+function requestRecovery() {
+  if (simulation.observe().phase === 'running') recover = true;
+}
+function toggleMap() {
+  mc.hidden = !mc.hidden;
+}
+
+window.addEventListener('keydown', event => {
+  if (!$('editor').hidden || ['SELECT', 'INPUT', 'TEXTAREA'].includes(event.target?.tagName)) return;
+  const key = event.key.toLowerCase();
+  if (Object.hasOwn(movementKeys, key)) {
+    event.preventDefault();
+    keys.add(key);
+  }
+  if (event.repeat) return;
+  if (key === 'e') requestRecovery();
+  if (key === 'f') requestElevator();
+  if (key === 'm') toggleMap();
+  if (key === 'r') resetMission();
+});
+window.addEventListener('keyup', event => keys.delete(event.key.toLowerCase()));
+window.addEventListener('blur', clearControls);
+document.addEventListener('visibilitychange', clearControls);
+
+for (const button of document.querySelectorAll('.bottom button, #start')) {
+  button.addEventListener('selectstart', event => event.preventDefault());
+  button.addEventListener('contextmenu', event => event.preventDefault());
+}
+for (const button of document.querySelectorAll('[data-key]')) {
+  button.addEventListener('pointerdown', event => {
+    event.preventDefault();
+    button.setPointerCapture(event.pointerId);
+    touch.set(event.pointerId, button.dataset.key);
+  });
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    button.addEventListener(type, event => touch.delete(event.pointerId));
+  }
+}
+$('start').onclick = () => {
+  clearControls();
+  simulation.start();
+  $('overlay').hidden = true;
+};
+function requestElevator() {
+  if (simulation.observe().hasElevators && simulation.observe().phase === 'running') elevator = true;
+}
+$('lift').onclick = requestElevator;
+$('grab').onclick = requestRecovery;
+$('toggle').onclick = toggleMap;
+$('reset').onclick = resetMission;
+
+function readCommand() {
+  const active = new Set([...keys].map(key => movementKeys[key]).concat([...touch.values()]));
+  let linear = Number(active.has('forward')) - Number(active.has('back'));
+  let angular = Number(active.has('right')) - Number(active.has('left'));
+  const pad = Array.from(navigator.getGamepads?.() || []).find(Boolean);
+  const pressed = index => Boolean(pad?.buttons[index]?.pressed);
+  const axis = index => Math.abs(pad?.axes[index] ?? 0) > .18 ? pad.axes[index] : 0;
+  linear += Number(pressed(12)) - Number(pressed(13)) - axis(1);
+  angular += Number(pressed(15)) - Number(pressed(14)) + axis(0);
+  const nextPadA = pressed(0);
+  if (nextPadA && !padA) requestRecovery();
+  padA = nextPadA;
+  const nextPadB = pressed(1);
+  if (nextPadB && !padB) requestElevator();
+  padB = nextPadB;
+  return { linear, angular };
+}
+
+function frame(now) {
+  if (!document.hidden && !$('play-screen').hidden) {
+    accumulator += Math.min(.05, Math.max(0, (now - previousTime) / 1000));
+    const command = readCommand();
+    while (accumulator >= fixedDt) {
+      simulation.step({ ...command, recover, elevator });
+      elevator = false;
+      recover = false;
+      accumulator -= fixedDt;
+    }
+    render({ ...(simulation.cameraScene?.() ?? scene), artworkImages: activeArtwork },
+      simulation.snapshot(), simulation.observe());
+  }
+  previousTime = now;
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+setupMissionEditor({
+  template: { ...twoFloorData, title: 'My rescue mission' },
+  robots: builtInRecords.filter(record => record.kind === 'robot'),
+  references: {
+    robotIds: builtInRecords.filter(record => record.kind === 'robot').map(record => record.id),
+    targetIds: builtInRecords.filter(record => record.kind === 'target').map(record => record.id),
+    assetIds: builtInRecords.filter(record => record.kind === 'asset').map(record => record.id)
+  },
+  validate: (mission, robotRef) => createTwoFloorMission(mission, registry, robotRef),
+  validateSettings: mission => {
+    resolveMissionRobots(mission, registry);
+    resolveMissionRules(mission);
+  },
+  testPlay: (draftSimulation, images) => {
+    testingDraft = true;
+    clearControls();
+    simulation = draftSimulation;
+    activeArtwork = images;
+    scene = simulation.cameraScene();
+    picker.disabled = true;
+    $('create-mission').hidden = true;
+    $('exit-test').hidden = false;
+    const { hasElevators, total } = simulation.observe();
+    describeControls(true, hasElevators, total > 0);
+    simulation.start();
+    $('overlay').hidden = true;
+  },
+  exitTest: () => {
+    if (!testingDraft) return;
+    testingDraft = false;
+    picker.disabled = false;
+    $('exit-test').hidden = true;
+    chooseMission();
+  }
+});
+
+const missionPackagePicker = $('open-mission-package');
+let openingPackage = false;
+missionPackagePicker.onchange = async () => {
+  const file = missionPackagePicker.files[0];
+  missionPackagePicker.value = '';
+  if (!file || openingPackage) return;
+  const status = $('package-status');
+  if (file.size > missionZipLimit) {
+    status.textContent = 'Choose a mission ZIP under 16 MB.';
+    return;
+  }
+  openingPackage = true;
+  try {
+    const { kind, mission } = importMissionPackage(new Uint8Array(await file.arrayBuffer()));
+    if (kind !== 'missionPackage') throw Error('Use Open draft in the editor for artwork drafts.');
+    const check = createTwoFloorMission(mission, registry);
+    const images = await decodeMissionArtwork(check.artwork(), decodeBrowserArtwork);
+    if (!window.confirm('Play "' + mission.title + '"? This package includes ' + images.size +
+        ' custom image(s) and uses the bundled ChiBots library.')) return;
+    if (!$('editor').hidden) throw Error('Return to the game before opening a mission ZIP.');
+    const credits = $('package-credits');
+    credits.replaceChildren();
+    for (const record of check.artwork().values()) {
+      const li = document.createElement('li');
+      li.textContent = record.title + ' · ' + record.creator + ' · ' + record.license;
+      credits.append(li);
+    }
+    sharedMission = { data: mission, images };
+    if (!sharedOption) {
+      sharedOption = new Option(mission.title, 'shared-mission');
+      picker.add(sharedOption);
+    } else sharedOption.text = mission.title;
+    picker.value = 'shared-mission';
+    chooseMission();
+    status.textContent = 'Mission package opened. Press Start mission.';
+  } catch (error) {
+    status.textContent = 'Could not open mission ZIP. ' + error.message;
+  } finally {
+    openingPackage = false;
+  }
+};
+
+</script></body></html>
