@@ -110,4 +110,40 @@ function importMissionPackage(bytes) {
   return { kind: manifest.kind, mission, dependencies: [...dependencies.values()].map(({ id, version }) => ({ id, version })) };
 }
 
-if (typeof module === 'object') module.exports = { exportMissionPackage, importMissionPackage };
+// Standalone libraries use the same bounded, stored ZIP format as mission packages.
+function writeArtworkLibraryZip(bundle) {
+  if (bundle?.format !== 'chibots-art-library-v1' || !Array.isArray(bundle.artwork)) throw Error('Invalid library.');
+  const files = new Map();
+  const artwork = bundle.artwork.map(record => {
+    const { data, ...metadata } = record;
+    const path = 'artwork/' + record.id.split('/')[1] + '.' + record.extension;
+    if (files.has(path)) throw Error('Duplicate library image.');
+    files.set(path, packageArt.artworkFromBase64(data));
+    return { ...metadata, path };
+  });
+  files.set('library.json', new TextEncoder().encode(JSON.stringify({ ...bundle, artwork }, null, 2)));
+  return packageZip.writeMissionZip(files);
+}
+
+function readArtworkLibraryZip(bytes) {
+  const files = packageZip.readMissionZip(bytes);
+  const manifest = files.get('library.json');
+  if (!manifest || manifest.length > packageTextLimit) throw Error('Missing or oversized library manifest.');
+  const bundle = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(manifest));
+  if (bundle?.format !== 'chibots-art-library-v1' || !Array.isArray(bundle.artwork) || bundle.artwork.length > 24) {
+    throw Error('Unsupported artwork library.');
+  }
+  const expected = new Set(['library.json']);
+  bundle.artwork = bundle.artwork.map(record => {
+    const path = record.path;
+    if (expected.has(path) || !files.has(path)) throw Error('Missing or duplicate library image.');
+    const art = packageArt.normalizeArtwork(record, files.get(path));
+    if (path !== 'artwork/' + art.id.split('/')[1] + '.' + art.extension) throw Error('Invalid library image path.');
+    expected.add(path);
+    return art;
+  });
+  if (expected.size !== files.size) throw Error('Library ZIP includes undeclared files.');
+  return bundle;
+}
+
+if (typeof module === 'object') module.exports = { exportMissionPackage, importMissionPackage, writeArtworkLibraryZip, readArtworkLibraryZip };
