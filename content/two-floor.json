@@ -2,20 +2,100 @@
   "title": "Two-Floor Rescue",
   "robotRef": "core/prototype-rover",
   "capacityUnits": 1,
-  "elevatorTiming": { "doorSeconds": 0.3, "travelSeconds": 0.9 },
-  "spawn": { "floorId": "ground", "x": 1.5, "y": 2.5, "heading": 0 },
+  "elevatorTiming": {
+    "doorSeconds": 0.3,
+    "travelSeconds": 0.9
+  },
+  "spawn": {
+    "floorId": "ground",
+    "x": 1.5,
+    "y": 2.5,
+    "heading": 0
+  },
   "floors": [
-    { "id": "ground", "label": "Ground Floor", "tiles": ["1111111", "1000001", "1000001", "1000001", "1111111"] },
-    { "id": "upper", "label": "Upper Floor", "tiles": ["1111111", "1000001", "1000001", "1000001", "1111111"] }
+    {
+      "id": "ground",
+      "label": "Ground Floor",
+      "tiles": [
+        "1111111",
+        "1000001",
+        "1000001",
+        "1000001",
+        "1111111"
+      ]
+    },
+    {
+      "id": "upper",
+      "label": "Upper Floor",
+      "tiles": [
+        "1111111",
+        "1000001",
+        "1000001",
+        "1000001",
+        "1111111"
+      ]
+    }
   ],
   "endpoints": [
-    { "id": "ground-lift", "floorId": "ground", "destinationId": "upper-lift", "bidirectional": true, "capacity": 1, "range": 0.9, "x": 4.5, "y": 2.5, "arrivalHeading": 0 },
-    { "id": "upper-lift", "floorId": "upper", "destinationId": "ground-lift", "bidirectional": true, "capacity": 1, "range": 0.9, "x": 4.5, "y": 2.5, "arrivalHeading": 3.141592653589793 }
+    {
+      "id": "ground-lift",
+      "floorId": "ground",
+      "destinationId": "upper-lift",
+      "bidirectional": true,
+      "capacity": 1,
+      "range": 0.9,
+      "x": 4.5,
+      "y": 2.5,
+      "arrivalHeading": 0
+    },
+    {
+      "id": "upper-lift",
+      "floorId": "upper",
+      "destinationId": "ground-lift",
+      "bidirectional": true,
+      "capacity": 1,
+      "range": 0.9,
+      "x": 4.5,
+      "y": 2.5,
+      "arrivalHeading": 3.141592653589793
+    }
   ],
-  "zone": { "id": "home", "floorId": "ground", "x": 1.5, "y": 2.5, "radius": 0.75 },
+  "zone": {
+    "id": "home",
+    "floorId": "ground",
+    "x": 1.5,
+    "y": 2.5,
+    "radius": 0.75
+  },
   "targets": [
-    { "id": "blue", "floorId": "upper", "x": 2.9, "y": 2.5, "units": 1, "definitionRef": "core/marker-target" },
-    { "id": "gold", "floorId": "upper", "x": 1.5, "y": 2.5, "units": 1, "definitionRef": "core/victim" }
+    {
+      "id": "blue",
+      "floorId": "upper",
+      "x": 2.9,
+      "y": 2.5,
+      "units": 1,
+      "definitionRef": "core/marker-target"
+    },
+    {
+      "id": "gold",
+      "floorId": "upper",
+      "x": 1.5,
+      "y": 2.5,
+      "units": 1,
+      "definitionRef": "core/victim"
+    }
   ],
-  "objectives": [{ "id": "deliver-both", "targets": ["blue", "gold"], "countState": "delivered", "requiredCount": 2, "zoneId": "home" }]
+  "objectives": [
+    {
+      "id": "deliver-both",
+      "targets": [
+        "blue",
+        "gold"
+      ],
+      "countState": "delivered",
+      "requiredCount": 2,
+      "zoneId": "home"
+    }
+  ],
+  "artLibraryRef": "warehouse"
 }
