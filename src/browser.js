@@ -64,12 +64,133 @@ let artworkLoad = null;
 let sharedMission;
 let selectedMission;
 let playView = 'mission-selection';
+let exhibition = null;
+let exhibitionScreen = null;
+let exhibitionActivity = 0;
+let exhibitionOwnsFullscreen = false;
+let exhibitionPadStart = false;
+let exhibitionPadBack = false;
+function pollExhibitionPad() {
+  if (!exhibition || exhibitionScreen === 'playing') return;
+  const pad = Array.from(navigator.getGamepads?.() || []).find(Boolean);
+  const start = Boolean(pad?.buttons[0]?.pressed);
+  const back = Boolean(pad?.buttons[1]?.pressed);
+  if (start && !exhibitionPadStart) startExhibitionRun();
+  else if (back && !exhibitionPadBack && exhibitionScreen === 'result') {
+    $('exhibition-start').textContent = 'Start mission';
+    exhibitionAttract();
+  }
+  exhibitionPadStart = start;
+  exhibitionPadBack = back;
+}
+function exhibitionOutcome(state, limit) {
+  if (state.phase === 'complete') return 'complete';
+  if (state.phase === 'failed' || state.elapsed >= limit) return 'failed';
+  return null;
+}
+function exhibitionTouch() { if (exhibition) exhibitionActivity = performance.now(); }
+
+function exhibitionAttract() {
+  if (!exhibition) return;
+  exhibitionScreen = 'attract';
+  exhibitionTouch();
+  clearControls();
+  $('play-screen').hidden = true;
+  $('mission-selection').hidden = true;
+  $('briefing').hidden = true;
+  $('exhibition-screen').hidden = false;
+  $('exhibition-screen-title').textContent = 'ChiBots Rescue Mission';
+  $('exhibition-message').textContent = 'Drive the robot. ' + missionTitle(exhibition.mission) + ' is ready to play. Press Start or gamepad A.';
+  $('exhibition-start').hidden = false;
+  $('exhibition-attract').hidden = true;
+  $('exhibition-start').focus();
+}
+function exhibitionResult(phase) {
+  if (!exhibition || exhibitionScreen !== 'playing') return;
+  exhibitionScreen = 'result';
+  clearControls();
+  const snapshot = simulation.snapshot();
+  $('play-screen').hidden = true;
+  $('exhibition-screen').hidden = false;
+  $('exhibition-screen-title').textContent = phase === 'complete' ? 'Mission complete' : 'Run ended';
+  $('exhibition-message').textContent = phase === 'complete'
+    ? 'Finished in ' + Math.floor(snapshot.elapsed) + ' seconds.'
+    : 'Time or mission limit reached. Try again.';
+  $('exhibition-start').hidden = false;
+  $('exhibition-start').textContent = 'Play again';
+  $('exhibition-attract').hidden = false;
+  exhibitionTouch();
+  $('exhibition-start').focus();
+}
+async function startExhibitionRun() {
+  if (!exhibition) return;
+  const current = exhibition;
+  $('exhibition-start').disabled = true;
+  try {
+    selectedMission = current.mission;
+    chooseMission(selectedMission);
+    if (artworkLoad) await artworkLoad;
+    if (exhibition !== current) return;
+    exhibitionScreen = 'playing';
+    exhibitionTouch();
+    $('exhibition-screen').hidden = true;
+    playView = 'play-screen';
+    $('active-mission').textContent = missionTitle(selectedMission);
+    showView('play-screen', 'operator-panel');
+    startMission();
+  } catch (error) {
+    $('exhibition-message').textContent = error.message;
+  } finally { $('exhibition-start').disabled = false; }
+}
+function leaveExhibition() {
+  if (!exhibition) return;
+  exhibition = null;
+  exhibitionScreen = null;
+  document.body.classList.remove('exhibition-active');
+  $('exhibition-screen').hidden = true;
+  if (exhibitionOwnsFullscreen && document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+  exhibitionOwnsFullscreen = false;
+  showMissionSelection();
+}
+$('enter-exhibition').onclick = () => {
+  const seconds = Number($('exhibition-limit').value);
+  const idle = Number($('exhibition-idle').value);
+  if (!Number.isInteger(seconds) || seconds < 10 || seconds > 3600 ||
+      !Number.isInteger(idle) || idle < 15 || idle > 600) {
+    $('exhibition-settings-status').textContent = 'Enter a time limit of 10–3600 and idle time of 15–600 seconds.';
+    return;
+  }
+  const mission = $('exhibition-mission').value;
+  if (![trainingId, ...builtInRescues.keys()].includes(mission)) {
+    $('exhibition-settings-status').textContent = 'Choose a built-in mission.';
+    return;
+  }
+  exhibition = { mission, seconds, idle };
+  document.body.classList.add('exhibition-active');
+  if ($('exhibition-fullscreen').checked && document.documentElement?.requestFullscreen) {
+    document.documentElement.requestFullscreen().then(() => { exhibitionOwnsFullscreen = true; }).catch(() => {
+      $('exhibition-settings-status').textContent = 'Fullscreen was unavailable.';
+    });
+  }
+  $('exhibition-start').textContent = 'Start mission';
+  exhibitionAttract();
+};
+$('exhibition-start').onclick = startExhibitionRun;
+$('exhibition-attract').onclick = () => {
+  $('exhibition-start').textContent = 'Start mission';
+  exhibitionAttract();
+};
+$('exhibition-exit').onclick = leaveExhibition;
+document.addEventListener('pointerdown', exhibitionTouch);
+window.addEventListener('keydown', exhibitionTouch);
+
 const viewNavigation = {
   'mission-selection': 'nav-play', briefing: 'nav-play', 'play-screen': 'nav-play',
   editor: 'create-mission', settings: 'nav-settings', about: 'nav-about'
 };
 
 function showView(view, focusId) {
+  if (exhibition && !['play-screen', 'mission-selection'].includes(view)) return;
   clearControls();
   for (const id of Object.keys(viewNavigation)) $(id).hidden = id !== view;
   for (const id of new Set(Object.values(viewNavigation))) {
@@ -224,6 +345,7 @@ $('nav-settings').onclick = () => showView('settings', 'settings-heading');
 $('nav-about').onclick = () => showView('about', 'about-heading');
 $('briefing-back').onclick = showMissionSelection;
 $('leave-mission').onclick = () => {
+  if (exhibition) { exhibitionAttract(); return; }
   if (!confirmEndRun('End this run and return to all missions?')) return;
   showMissionSelection();
 };
@@ -362,6 +484,7 @@ function confirmEndRun(message) {
 }
 
 function requestRestart() {
+  if (exhibition) { resetMission(); startMission(); exhibitionTouch(); return; }
   if (!confirmEndRun('Restart this mission? Current progress will be lost.')) return;
   resetMission();
   $('start').focus();
@@ -394,9 +517,15 @@ function readCommand() {
 }
 
 function frame(now) {
-  if (!document.hidden && !$('play-screen').hidden) {
+  if (exhibition) pollExhibitionPad();
+  if (exhibition && now - exhibitionActivity >= exhibition.idle * 1000 && exhibitionScreen !== 'attract') {
+    $('exhibition-start').textContent = 'Start mission';
+    exhibitionAttract();
+  }
+  if ((!exhibition || exhibitionScreen === 'playing') && !document.hidden && !$('play-screen').hidden) {
     accumulator += Math.min(.05, Math.max(0, (now - previousTime) / 1000));
     const command = readCommand();
+    if (exhibition && (command.linear || command.angular || recover || elevator)) exhibitionTouch();
     while (accumulator >= fixedDt) {
       const pulse = keyboardPulse?.direction;
       simulation.step({
@@ -408,8 +537,16 @@ function frame(now) {
       elevator = false;
       recover = false;
       accumulator -= fixedDt;
+      if (exhibition && exhibitionScreen === 'playing') {
+        const state = simulation.snapshot();
+        const outcome = exhibitionOutcome(state, exhibition.seconds);
+        if (outcome) {
+          exhibitionResult(outcome);
+          break;
+        }
+      }
     }
-    render({ ...(simulation.cameraScene?.() ?? scene), artworkImages: activeArtwork },
+    if (!exhibition || exhibitionScreen === 'playing') render({ ...(simulation.cameraScene?.() ?? scene), artworkImages: activeArtwork },
       simulation.snapshot(), simulation.observe());
   }
   previousTime = now;
