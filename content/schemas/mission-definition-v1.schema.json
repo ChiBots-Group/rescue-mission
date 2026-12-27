@@ -154,6 +154,65 @@
         }
       },
       "required": []
+    },
+    "artLibraryRef": {
+      "type": "string",
+      "enum": [
+        "generic-starter",
+        "classic-inspired",
+        "warehouse",
+        "garage"
+      ]
+    },
+    "artLibraryOverrides": {
+      "type": "object",
+      "properties": {
+        "wall": {
+          "type": "string",
+          "pattern": "^user-art/art-[1-9][0-9]*$"
+        },
+        "floor": {
+          "type": "string",
+          "pattern": "^user-art/art-[1-9][0-9]*$"
+        },
+        "target": {
+          "type": "string",
+          "pattern": "^user-art/art-[1-9][0-9]*$"
+        },
+        "elevator": {
+          "type": "string",
+          "pattern": "^user-art/art-[1-9][0-9]*$"
+        },
+        "obstacle": {
+          "type": "string",
+          "pattern": "^user-art/art-[1-9][0-9]*$"
+        },
+        "door": {
+          "type": "string",
+          "pattern": "^user-art/art-[1-9][0-9]*$"
+        },
+        "zone": {
+          "type": "string",
+          "pattern": "^user-art/art-[1-9][0-9]*$"
+        },
+        "robot": {
+          "type": "string",
+          "pattern": "^user-art/art-[1-9][0-9]*$"
+        },
+        "window": {
+          "type": "string",
+          "pattern": "^user-art/art-[1-9][0-9]*$"
+        },
+        "furniture": {
+          "type": "string",
+          "pattern": "^user-art/art-[1-9][0-9]*$"
+        },
+        "object": {
+          "type": "string",
+          "pattern": "^user-art/art-[1-9][0-9]*$"
+        }
+      },
+      "additionalProperties": false
     }
   },
   "required": [
@@ -399,7 +458,11 @@
         "type": {
           "enum": [
             "obstacle",
-            "door"
+            "door",
+            "closed-door",
+            "window",
+            "furniture",
+            "object"
           ]
         },
         "artworkRef": {
