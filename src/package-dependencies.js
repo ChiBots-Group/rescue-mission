@@ -32,7 +32,8 @@ function resolvePackageDependencies(requested, catalog) {
     const found = catalog.get(entry.id);
     if (!found) throw Error('Missing dependency: ' + entry.id + '. Use a build that bundles it.');
     const exact = entry.version !== undefined;
-    const matches = exact ? comparePackageVersions(found.version, entry.version) === 0 :
+    const matches = exact ? comparePackageVersions(found.version, entry.version) === 0 ||
+      (found.compatibleVersions ?? []).includes(entry.version) :
       comparePackageVersions(found.version, entry.minVersion) >= 0 &&
       comparePackageVersions(found.version, entry.maxVersionExclusive) < 0;
     if (!matches) {
