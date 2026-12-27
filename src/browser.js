@@ -43,6 +43,7 @@ let padA = false;
 let waitForNeutralPad = true;
 let testingDraft = false;
 let activeArtwork = new Map();
+let artworkLoad = null;
 let sharedMission;
 let selectedMission;
 let playView = 'mission-selection';
@@ -205,7 +206,10 @@ $('leave-mission').onclick = () => {
   if (!confirmEndRun('End this run and return to all missions?')) return;
   showMissionSelection();
 };
-$('briefing-start').onclick = () => {
+$('briefing-start').onclick = async () => {
+  const mission = selectedMission;
+  if (artworkLoad) await artworkLoad;
+  if (playView !== 'briefing' || selectedMission !== mission) return;
   playView = 'play-screen';
   $('active-mission').textContent = missionTitle(selectedMission);
   showView(playView, 'operator-panel');
@@ -230,6 +234,7 @@ function describeControls(explicitDelivery, hasElevators = explicitDelivery, has
 function chooseMission(id) {
   const builtIn = builtInRescues.get(id);
   activeArtwork = new Map();
+  artworkLoad = null;
   if (id === 'shared-mission' && sharedMission) {
     simulation = createTwoFloorMission(sharedMission.data, registry);
     activeArtwork = sharedMission.images;
@@ -237,6 +242,14 @@ function chooseMission(id) {
   } else if (builtIn) {
     simulation = createTwoFloorMission(builtIn, registry);
     scene = simulation.cameraScene();
+    if (typeof Image !== 'undefined' && (simulation.libraryArtwork().size || simulation.artwork().size)) {
+      const loading = simulation;
+      artworkLoad = decodeSessionArtwork(loading).then(({ images, failures }) => {
+        if (simulation !== loading) return;
+        activeArtwork = images;
+        if (failures.length) console.warn('Artwork fallback:', failures);
+      }).catch(error => console.warn('Artwork could not be loaded:', error));
+    }
   } else {
     scene = registry.mission(id);
     simulation = createSimulation(scene);
