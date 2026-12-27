@@ -283,3 +283,24 @@ test('both schema files ship in the portable app and describe exported manifest 
   assert.equal(manifest.formatVersion, schema.properties.formatVersion.const);
   assert.equal(manifest.entry, schema.properties.entry.const);
 });
+
+test('mission artwork is reusable, credit edits are undoable, and unused art stays in the draft', () => {
+  const draft = createMissionDraft(template);
+  draft.attachArtwork(null, { title: 'Shared image', creator: 'Original credit', license: 'CC0-1.0' },
+    sample, normalizeArtwork, validateMissionArtwork);
+  const [image] = draft.snapshot().artwork;
+  assert.ok(draft.snapshot().targets.every(target => target.appearanceRef !== image.id));
+  assert.equal(importMissionPackage(exportMissionPackage(draft.snapshot(), 'artworkDraft')).mission.artwork.length, 1);
+  draft.updateArtwork(normalizeArtwork({ ...image, creator: 'Updated credit' }, sample), validateMissionArtwork);
+  draft.undo();
+  assert.equal(draft.snapshot().artwork[0].creator, 'Original credit');
+  draft.redo();
+  for (const target of draft.snapshot().targets) {
+    draft.setEntity('target:' + target.id, {
+      x: Math.floor(target.x), y: Math.floor(target.y), appearance: image.id
+    });
+  }
+  const { mission } = importMissionPackage(exportMissionPackage(draft.snapshot()));
+  assert.equal(mission.artwork[0].creator, 'Updated credit');
+  assert.ok(mission.targets.every(target => target.appearanceRef === image.id));
+});

@@ -6,7 +6,20 @@ function setupMissionEditor({ template, robots, references, validate, validateSe
   const floorPicker = $('edit-floor');
   const grid = $('edit-grid');
   const viewport = $('edit-plan');
-  const toolPicker = $('edit-tool');
+  const toolPicker = { value: 'inspect' };
+  const toolHelp = {
+    inspect: 'Inspect · Choose a marked tile to select its entity. Use the Inspector to view or edit properties.',
+    pan: 'Pan · Zoom in, then drag the plan to look around without editing.',
+    wall: 'Wall · Drag across interior tiles to paint walls. Undo reverses the whole stroke.',
+    erase: 'Erase · Drag over interior walls to clear them. Boundary walls stay in place.',
+    remove: 'Remove · Select a target, obstacle, door, or elevator tile. Removing an elevator removes its paired endpoint.',
+    spawn: 'Start · Set a heading, then choose an open tile for the robot’s starting position.',
+    zone: 'Zone · Choose an open tile for the delivery or navigation goal.',
+    target: 'Target · Choose an open tile, then use Inspect to edit the target or apply your artwork.',
+    elevator: 'Elevator · Set the arrival heading and choose a tile. Switch floors, set the other heading, and choose the paired tile.',
+    obstacle: 'Obstacle · Choose an open tile to place a solid object that blocks the robot.',
+    door: 'Door · Choose an open tile to place a decorative doorway the robot can drive through.'
+  };
   const status = $('edit-status');
   let testing = false;
   let firstEndpoint = null;
@@ -29,11 +42,11 @@ function setupMissionEditor({ template, robots, references, validate, validateSe
   });
 
   const steps = {
-    layout: ['Draw your floor plan', 'Use Paint wall or Erase wall to shape the room. Keep a clear route between the start, target, and delivery zone. You can undo any edit.'],
-    entities: ['Place mission entities', 'Place the robot start and zone. Add targets if the mission calls for rescue. Use Entity properties to adjust positions or appearances.'],
-    elevator: ['Connect the floors', 'Choose Place linked elevator pair. Try column 5, row 3 on both floors. Set the heading to East on Ground Floor and West on Upper Floor, then tap the tile on each floor.'],
+    layout: ['Draw your floor plan', 'Choose Wall in the tool palette. Drag across two open tiles to make a wall stroke, then try Undo and Redo. Leave a route between Start, Target, and Zone.'],
+    entities: ['Place mission entities', 'Choose Start, set a heading, and select an open tile. Place the Zone and any rescue Targets. Switch to Inspect, then select a marked tile to see which properties you can change.'],
+    elevator: ['Connect the floors', 'Choose Elevator. Set the heading to East and select column 5, row 3 on Ground Floor. Keep the Elevator tool selected, switch floors, set West, and select column 5, row 3 again.'],
     objectives: ['Review objectives', 'Open Mission objectives to confirm the objective type and what counts as success. Use Validate to check your mission.'],
-    test: ['Test and save', 'Select Test play to try the mission. End the test to return to this draft, then select Download draft. Open draft lets you reopen the saved file.']
+    test: ['Test and save', 'Choose Test play, then End test to return to editing. Use Download draft to save your work and Open draft to reopen it. Export playable mission ZIP when you’re ready to share a playable copy.']
   };
 
   function renderGuide() {
@@ -50,7 +63,7 @@ function setupMissionEditor({ template, robots, references, validate, validateSe
     const step = guide.steps[guide.index];
     const tool = { layout: 'wall', entities: 'spawn', elevator: 'elevator' }[step];
     firstEndpoint = null;
-    if (tool) $('edit-tool').value = tool;
+    if (tool) toolPicker.value = tool;
     if (step === 'objectives') $('objective-panel').open = true;
   }
 
@@ -129,7 +142,7 @@ function setupMissionEditor({ template, robots, references, validate, validateSe
     const result = collectDraftDiagnostics(mission, validate, robotRef, references);
     if (guide?.steps.includes('elevator') && !mission.endpoints.length) {
       result.issues.unshift({ severity: 'error', code: 'GUIDE_ELEVATOR_REQUIRED',
-        message: 'Place a linked elevator pair before testing this two-floor mission.', field: 'edit-tool' });
+        message: 'Place a linked elevator pair before testing this two-floor mission.', field: 'tool-elevator' });
       result.simulation = null;
     }
     showDiagnostics(result);
@@ -206,23 +219,11 @@ function setupMissionEditor({ template, robots, references, validate, validateSe
     $('inspect-y').value = entity ? Math.floor(entity.y) + 1 : '';
     $('inspect-heading').value = String(entity?.heading ?? entity?.arrivalHeading ?? 0);
     $('inspect-radius').value = entity?.radius ?? entity?.range ?? '';
-    const art = (mission.artwork ?? []).find(entry => entry.id === entity?.appearanceRef) ??
-      builtInArtwork.assets.find(entry => entry.id === entity?.appearanceRef && entry.usage === 'target');
     fillPicker($('inspect-art'), [['core/person', 'Gold target'], ['core/marker', 'Blue target'],
       ...builtInArtwork.assets.filter(entry => entry.usage === 'target')
         .map(entry => [entry.id, builtInArtwork.libraries.find(library => library.id === entry.library).title + ' target']),
       ...(mission.artwork ?? []).map(entry => [entry.id, entry.title])],
     entity?.appearanceRef ?? (entity?.definitionRef === 'core/marker-target' ? 'core/marker' : 'core/person'));
-    $('custom-artwork').hidden = record?.type !== 'target';
-    const preview = $('artwork-preview');
-    preview.hidden = !art;
-    if (art) {
-      preview.src = 'data:' + art.mime + ';base64,' + art.data;
-      $('artwork-credit').textContent = art.title + ' · ' + art.creator + ' · ' + art.license;
-    } else {
-      preview.removeAttribute?.('src');
-      $('artwork-credit').textContent = '';
-    }
     const partner = mission.endpoints.find(endpoint => endpoint.id === entity?.destinationId);
     const destination = mission.floors.find(entry => entry.id === partner?.floorId);
     $('inspect-info').textContent = destination ? 'Connects to ' + destination.label + '.' :
@@ -336,10 +337,17 @@ function setupMissionEditor({ template, robots, references, validate, validateSe
     $('move-floor-up').disabled = floorIndex === 0;
     $('move-floor-down').disabled = floorIndex === mission.floors.length - 1;
     grid.dataset.tool = toolPicker.value;
+    $('tool-help').textContent = toolHelp[toolPicker.value];
+    $('edit-heading-field').hidden = !['spawn', 'elevator'].includes(toolPicker.value);
+    for (const name of Object.keys(toolHelp)) $('tool-' + name).setAttribute('aria-pressed', String(name === toolPicker.value));
+    fillPicker($('mission-artwork-picker'), [['', 'Add a new image'],
+      ...(mission.artwork ?? []).map(image => [image.id, image.title])]);
     $('edit-title').value = mission.title;
     $('resize-width').value = floor.tiles[0].length;
     $('resize-height').value = floor.tiles.length;
     syncInspector(mission, floor, options.entity);
+    const image = mission.artwork?.find(entry => entry.id === $('mission-artwork-picker').value);
+    if (artworkDetails.open && artworkDetailsChanged(image)) showImageDetails();
     syncTargetGroup(mission, options.group);
     syncObjective(mission, options.objective);
     syncMissionSettings(mission);
@@ -449,6 +457,10 @@ function setupMissionEditor({ template, robots, references, validate, validateSe
     if (testing) endTest();
     else show();
   };
+  $('open-editor-help').onclick = () => {
+    $('editor-quick-start').open = true;
+    $('editor-help-heading').focus();
+  };
   $('new-mission').onclick = () => {
     $('new-mission-options').hidden = false;
     $('new-one-floor').focus();
@@ -470,7 +482,7 @@ function setupMissionEditor({ template, robots, references, validate, validateSe
   $('guide-close').onclick = () => {
     guide = null;
     renderGuide();
-    $('edit-tool').focus();
+    $('tool-' + toolPicker.value).focus();
   };
   $('edit-close').onclick = () => $('nav-play').click();
   $('edit-title').addEventListener('change', event => {
@@ -478,7 +490,15 @@ function setupMissionEditor({ template, robots, references, validate, validateSe
     draw();
   });
   floorPicker.onchange = () => { interactions.cancel(); draw(); };
-  toolPicker.onchange = () => { interactions.cancel(); firstEndpoint = null; draw(); };
+  for (const name of Object.keys(toolHelp)) {
+    $('tool-' + name).onclick = () => {
+      if (toolPicker.value === name) return;
+      interactions.cancel();
+      firstEndpoint = null;
+      toolPicker.value = name;
+      draw();
+    };
+  }
   $('apply-floor-name').onclick = () => applyEdit(() => {
     if (!draft.renameFloor(floorPicker.value, $('edit-rename-floor').value)) return;
     syncFloors();
@@ -696,34 +716,106 @@ function setupMissionEditor({ template, robots, references, validate, validateSe
     licenseHelp.setAttribute('aria-expanded', String(!licenseGuide.hidden));
   };
 
+  const missionImages = $('mission-artwork-picker');
+  const artworkDetails = $('my-artwork');
+  const artworkStatus = $('my-artwork-status');
+  let displayedImage;
+  const artworkDetailsChanged = image => JSON.stringify(image) !== displayedImage;
+  function showImageDetails() {
+    const image = draft.snapshot().artwork?.find(entry => entry.id === missionImages.value);
+    displayedImage = JSON.stringify(image);
+    $('artwork-title').value = image?.title ?? '';
+    creatorInput.value = image?.creator ?? rememberArtworkCreator();
+    const license = image?.license ?? '';
+    const known = ['', 'CC0-1.0', 'CC-BY-4.0', 'CC-BY-SA-4.0'].includes(license);
+    licensePicker.value = known ? license : 'other';
+    $('artwork-license-details').value = known ? '' : license;
+    licensePicker.onchange();
+    const preview = $('artwork-preview');
+    preview.hidden = !image;
+    if (image) preview.src = 'data:' + image.mime + ';base64,' + image.data;
+    else preview.removeAttribute('src');
+    $('artwork-credit').textContent = image ? image.width + ' × ' + image.height : '';
+    $('save-artwork-credits').disabled = !image;
+    $('apply-mission-artwork').disabled = !image || !$('inspect-entity').value.startsWith('target:');
+  }
+  $('open-my-artwork').onclick = () => {
+    artworkDetails.open = true;
+    showImageDetails();
+    missionImages.focus();
+  };
+  artworkDetails.addEventListener('toggle', () => {
+    if (!artworkDetails.open) return;
+    const image = draft.snapshot().artwork?.find(entry => entry.id === missionImages.value);
+    if (artworkDetailsChanged(image)) showImageDetails();
+  });
+  missionImages.onchange = showImageDetails;
+
+  function artworkMetadata() {
+    return {
+      title: $('artwork-title').value.trim(), creator: creatorInput.value.trim(),
+      license: artworkLicenseValue(licensePicker.value, $('artwork-license-details').value)
+    };
+  }
+  function editArtwork(action) {
+    artworkStatus.textContent = '';
+    try {
+      action();
+    } catch (error) {
+      artworkStatus.textContent = error.message;
+    }
+  }
+  $('save-artwork-credits').onclick = () => editArtwork(() => {
+    const mission = draft.snapshot();
+    const image = mission.artwork?.find(entry => entry.id === missionImages.value);
+    if (!image) return;
+    const metadata = artworkMetadata();
+    draft.updateArtwork(normalizeArtwork({ ...image, ...metadata }, artworkFromBase64(image.data)), validateMissionArtwork);
+    rememberArtworkCreator(metadata.creator);
+    draw();
+    showImageDetails();
+    artworkStatus.textContent = 'Artwork credits saved.';
+  });
+  $('apply-mission-artwork').onclick = () => editArtwork(() => {
+    const key = $('inspect-entity').value;
+    const id = missionImages.value;
+    if (!key.startsWith('target:') || !id) return;
+    draft.applyLibraryArtwork('target', floorPicker.value, key, id, ref => {
+      if (!draft.snapshot().artwork?.some(entry => entry.id === ref)) throw Error('Select a mission image.');
+    });
+    draw({ entity: key });
+    artworkStatus.textContent = 'Image applied to the selected target.';
+  });
+
   const artworkPicker = $('artwork-file');
   artworkPicker.onchange = async () => {
     const file = artworkPicker.files[0];
     artworkPicker.value = '';
-    const selected = $('inspect-entity').value;
+    const selected = missionImages.value;
     const revision = draft.revision();
-    if (!file || !selected.startsWith('target:')) return;
+    if (!file) return;
     if (file.size > artworkByteLimit) {
-      status.textContent = 'Choose a PNG or WebP image under 2 MB.';
+      artworkStatus.textContent = 'Choose a PNG or WebP image under 2 MB.';
       return;
     }
     try {
-      const metadata = {
-        title: $('artwork-title').value.trim(), creator: creatorInput.value.trim(),
-        license: artworkLicenseValue(licensePicker.value, $('artwork-license-details').value)
-      };
+      const metadata = artworkMetadata();
       const bytes = new Uint8Array(await file.arrayBuffer());
       const image = normalizeArtwork({ ...metadata, id: 'user-art/art-1' }, bytes);
       await decodeBrowserArtwork(bytes, image);
-      if (revision !== draft.revision() || selected !== $('inspect-entity').value || editor.hidden) {
-        throw Error('The selected draft or target changed. Select the image again.');
+      if (revision !== draft.revision() || selected !== missionImages.value || editor.hidden) {
+        throw Error('The draft or selected image changed. Select the image again.');
       }
-      draft.attachArtwork(selected.slice('target:'.length), metadata, bytes, normalizeArtwork, validateMissionArtwork);
-      creatorInput.value = rememberArtworkCreator(metadata.creator);
-      draw({ entity: selected });
-      status.textContent = 'Custom artwork applied to the selected target.';
+      const knownIds = new Set((draft.snapshot().artwork ?? []).map(entry => entry.id));
+      draft.attachArtwork(null, metadata, bytes, normalizeArtwork, validateMissionArtwork);
+      const added = draft.snapshot().artwork.find(entry => !knownIds.has(entry.id));
+      rememberArtworkCreator(metadata.creator);
+      draw();
+      missionImages.value = added.id;
+      showImageDetails();
+      artworkStatus.textContent = 'Image added to My Artwork.';
     } catch (error) {
-      status.textContent = error.message;
+      artworkStatus.textContent = error.message;
     }
   };
 

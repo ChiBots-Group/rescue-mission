@@ -493,7 +493,7 @@ function createMissionDraft(template) {
 
   function attachArtwork(targetId, metadata, bytes, normalize, validate) {
     const target = world.targets.find(entry => entry.id === targetId);
-    if (!target) throw Error('Select a rescue target before adding artwork.');
+    if (targetId !== null && !target) throw Error('Select a rescue target before adding artwork.');
     const existing = new Set((world.artwork ?? []).map(entry => entry.id));
     let number = 1;
     while (existing.has('user-art/art-' + number)) number++;
@@ -501,7 +501,16 @@ function createMissionDraft(template) {
     return edit(next => {
       next.artwork ??= [];
       next.artwork.push(record);
-      next.targets.find(entry => entry.id === targetId).appearanceRef = record.id;
+      if (target) next.targets.find(entry => entry.id === targetId).appearanceRef = record.id;
+      validate(next);
+    });
+  }
+
+  function updateArtwork(record, validate) {
+    return edit(next => {
+      const index = next.artwork?.findIndex(entry => entry.id === record.id) ?? -1;
+      if (index < 0) throw Error('Select a mission image.');
+      next.artwork[index] = record;
       validate(next);
     });
   }
@@ -516,7 +525,7 @@ function createMissionDraft(template) {
 
   return Object.freeze({
     snapshot, dirty, paint, paintStroke, renameFloor, moveFloor, title, addFloor, assessResize, resizeFloor, place, placePair, remove,
-    setEntity, duplicateEntity, setMissionSettings, applyLibraryArtwork, attachArtwork, openDraft, revision: () => revision, addTargetGroup, setTargetGroup, removeTargetGroup, addObjective, setObjective, removeObjective, newDraft, exportDraft, replaceDraft,
+    setEntity, duplicateEntity, setMissionSettings, applyLibraryArtwork, attachArtwork, updateArtwork, openDraft, revision: () => revision, addTargetGroup, setTargetGroup, removeTargetGroup, addObjective, setObjective, removeObjective, newDraft, exportDraft, replaceDraft,
     undo: () => moveHistory(undo, redo),
     redo: () => moveHistory(redo, undo),
     canUndo: () => Boolean(undo.length),

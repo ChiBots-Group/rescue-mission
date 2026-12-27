@@ -148,6 +148,27 @@ body[data-display=classic] #operator-panel.no-map{grid-template-areas:"camera ca
 }
 @media(max-height:530px){.editor-toolbar{position:static}}
 
+
+.editor-workspace{grid-template-columns:124px minmax(0,1fr) minmax(230px,30%);gap:12px}
+.editor-palette{position:sticky;top:124px;align-self:start;padding:9px;background:#142328;border:1px solid #54686e;border-radius:8px}
+.editor-palette h3{font-size:.95rem}
+.palette-group{display:grid;gap:4px}
+.palette-group+.palette-group{border-top:1px solid #54686e;margin-top:8px;padding-top:8px}
+.palette-group button{display:flex;align-items:center;gap:7px;min-width:0;min-height:44px;padding:4px 6px;text-align:left;touch-action:manipulation;font-size:.85rem}
+.palette-group button span{display:grid;place-items:center;width:1.6rem;flex-shrink:0;min-height:1.45rem;border-radius:4px;background:#142328;font-weight:750}
+.palette-group button[aria-pressed=true]{color:#182126;background:#ffd38a;border-color:#ffd38a}
+.palette-group button[aria-pressed=true] span{color:#ffd38a}
+#tool-help{font-size:.88rem;margin:0 0 6px;color:#ddede6}
+#editor-quick-start ol{padding-inline-start:1.4rem}
+#editor-quick-start li+li{margin-top:5px}
+#edit-plan{background:#101c21;padding:5px}
+@media(max-width:900px){
+  .editor-workspace{grid-template-columns:minmax(0,1fr)}
+  .editor-palette{position:static}
+  .palette-group{grid-template-columns:repeat(auto-fit,minmax(53px,1fr))}
+  .palette-group button{flex-direction:column;justify-content:center;gap:2px;text-align:center;font-size:.73rem}
+}
+
 #package-status:empty{display:none}
 
 [hidden]{display:none!important}
@@ -199,7 +220,21 @@ body[data-display=classic] #operator-panel.no-map{grid-template-areas:"camera ca
 <p id="package-status" role="status" hidden></p>
 <section id="editor" hidden aria-labelledby="editor-heading">
   <h2 id="editor-heading">Mission Editor</h2>
-  <button id="new-mission" type="button">New Mission</button>
+  <div class="options editor-entry">
+    <button id="new-mission" type="button">New Mission</button>
+    <button id="open-my-artwork" type="button">My Artwork</button>
+    <button id="open-editor-help" type="button">Editor help</button>
+  </div>
+  <details id="editor-quick-start" open>
+    <summary id="editor-help-heading">Quick start</summary>
+    <ol>
+      <li>Choose <strong>New Mission</strong> for a starter and a guide, or use <strong>Open draft</strong> to continue saved work.</li>
+      <li>Pick a floor, then pick a tool. Try <strong>Wall</strong> and drag across open tiles. <strong>Undo</strong> reverses the stroke.</li>
+      <li>Use <strong>Inspect</strong> and select a marked tile. Edit its properties in the Inspector and choose <strong>Apply Properties</strong>.</li>
+      <li><strong>Validate</strong> lists issues you can jump to. <strong>Test play</strong> runs your draft. End the test to return to editing.</li>
+      <li><strong>Download draft</strong> saves editable work. <strong>Export playable mission ZIP</strong> creates a file other players can open from Play.</li>
+    </ol>
+  </details>
   <section id="new-mission-options" hidden aria-labelledby="new-mission-heading">
     <h3 id="new-mission-heading">Choose a mission starter</h3>
     <div class="options">
@@ -222,25 +257,7 @@ body[data-display=classic] #operator-panel.no-map{grid-template-areas:"camera ca
     <div class="options compact-options">
       <label>Mission title <input id="edit-title" maxlength="80"></label>
       <label>Floor <select id="edit-floor"></select></label>
-      <label>Tool <select id="edit-tool">
-          <option value="inspect">Inspect entity</option>
-          <option value="wall" selected>Paint wall</option>
-          <option value="erase">Erase wall</option>
-          <option value="pan">Pan floor plan</option>
-          <option value="spawn">Place robot start</option>
-          <option value="zone">Place delivery zone</option>
-          <option value="target">Add rescue target</option>
-          <option value="obstacle">Add solid obstacle</option>
-          <option value="door">Add decorative door</option>
-          <option value="elevator">Place linked elevator pair</option>
-          <option value="remove">Remove target, fixture, or elevator pair</option>
-        </select></label>
-      <label>Start or arrival heading <select id="edit-heading">
-          <option value="0">East</option>
-          <option value="1.5707963267948966">South</option>
-          <option value="3.141592653589793">West</option>
-          <option value="-1.5707963267948966">North</option>
-        </select></label>
+
     </div>
     <div class="options compact-options">
       <button id="edit-undo" type="button">Undo</button>
@@ -259,8 +276,33 @@ body[data-display=classic] #operator-panel.no-map{grid-template-areas:"camera ca
     </div>
   </div>
   <div class="editor-workspace">
+    <section class="editor-palette" aria-labelledby="palette-heading">
+      <h3 id="palette-heading">Tools</h3>
+      <div class="palette-group" role="group" aria-label="Edit">
+        <button id="tool-inspect" type="button" aria-pressed="true" aria-describedby="tool-help"><span aria-hidden="true">↖</span>Inspect</button>
+        <button id="tool-pan" type="button" aria-pressed="false" aria-describedby="tool-help"><span aria-hidden="true">✥</span>Pan</button>
+        <button id="tool-wall" type="button" aria-pressed="false" aria-describedby="tool-help"><span aria-hidden="true">▦</span>Wall</button>
+        <button id="tool-erase" type="button" aria-pressed="false" aria-describedby="tool-help"><span aria-hidden="true">▧</span>Erase</button>
+        <button id="tool-remove" type="button" aria-pressed="false" aria-describedby="tool-help"><span aria-hidden="true">×</span>Remove</button>
+      </div>
+      <div class="palette-group" role="group" aria-label="Place">
+        <button id="tool-spawn" type="button" aria-pressed="false" aria-describedby="tool-help"><span aria-hidden="true">S</span>Start</button>
+        <button id="tool-zone" type="button" aria-pressed="false" aria-describedby="tool-help"><span aria-hidden="true">D</span>Zone</button>
+        <button id="tool-target" type="button" aria-pressed="false" aria-describedby="tool-help"><span aria-hidden="true">T</span>Target</button>
+        <button id="tool-elevator" type="button" aria-pressed="false" aria-describedby="tool-help"><span aria-hidden="true">E</span>Elevator</button>
+        <button id="tool-obstacle" type="button" aria-pressed="false" aria-describedby="tool-help"><span aria-hidden="true">X</span>Obstacle</button>
+        <button id="tool-door" type="button" aria-pressed="false" aria-describedby="tool-help"><span aria-hidden="true">P</span>Door</button>
+      </div>
+    </section>
     <section class="editor-plan-pane" aria-labelledby="plan-heading">
       <h3 id="plan-heading">Floor plan</h3>
+      <p id="tool-help"></p>
+      <div class="options compact-options"><label id="edit-heading-field" hidden>Start or arrival heading <select id="edit-heading">
+          <option value="0">East</option>
+          <option value="1.5707963267948966">South</option>
+          <option value="3.141592653589793">West</option>
+          <option value="-1.5707963267948966">North</option>
+        </select></label></div>
       <div class="options compact-options">
         <label>Zoom <input id="edit-zoom" type="range" min="100" max="250" value="100" step="25"></label>
         <output id="edit-zoom-value" for="edit-zoom">100%</output>
@@ -269,7 +311,7 @@ body[data-display=classic] #operator-panel.no-map{grid-template-areas:"camera ca
       <div id="edit-plan" tabindex="0" aria-label="Floor plan viewport. Arrow keys pan here, or move between tiles when a tile has focus.">
         <div id="edit-grid" role="group" aria-label="Floor plan tiles"></div>
       </div>
-      <p class="plan-help">Tap a tile, or use arrow keys and Enter. Drag to paint a wall stroke. Choose Pan to drag a zoomed plan.</p>
+      <p class="plan-help">Keyboard: Tab to the plan, then use arrow keys to move and Enter or Space to apply the tool.</p>
       <p class="plan-help" id="plan-legend"></p>
       <a href="#entity-panel">Go to entity properties</a>
       <p id="edit-status" role="status" aria-live="polite"></p>
@@ -325,8 +367,16 @@ body[data-display=classic] #operator-panel.no-map{grid-template-areas:"camera ca
           <button id="duplicate-entity" type="button" hidden>Duplicate to Location</button>
         </div>
         <p id="inspect-info"></p>
-        <fieldset id="custom-artwork" hidden>
-          <legend>Import target artwork</legend>
+      </details>
+      <details id="my-artwork">
+        <summary>My Artwork</summary>
+        <p>Images belong to this mission. Enter credits and add a PNG or WebP, or choose an existing image to edit its credits. Select a target in the Inspector to apply an image.</p>
+        <div class="options">
+          <label>Mission images <select id="mission-artwork-picker"></select></label>
+          <button id="apply-mission-artwork" type="button">Apply to selected target</button>
+        </div>
+        <fieldset>
+          <legend>Image and credits</legend>
           <div class="options">
             <label>Title <input id="artwork-title" maxlength="100"></label>
             <label>Creator <input id="artwork-creator" maxlength="100"></label>
@@ -343,7 +393,7 @@ body[data-display=classic] #operator-panel.no-map{grid-template-areas:"camera ca
             <label id="artwork-license-details-field" hidden>License name or permission terms
               <input id="artwork-license-details" maxlength="100">
             </label>
-            <label>PNG or WebP <input id="artwork-file" type="file" accept="image/png,image/webp"></label>
+            <label>Add new PNG or WebP <input id="artwork-file" type="file" accept="image/png,image/webp"></label>
           </div>
           <section id="artwork-license-guide" hidden aria-labelledby="artwork-license-guide-title">
             <h4 id="artwork-license-guide-title">Artwork licenses</h4>
@@ -355,8 +405,10 @@ body[data-display=classic] #operator-panel.no-map{grid-template-areas:"camera ca
             </ul>
             <p>Choose the terms that apply to your image. See the <a href="https://github.com/ChiBots-Group/rescue-mission/blob/main/docs/policies/LICENSING_AND_ASSETS.md" target="_blank" rel="noopener noreferrer">ChiBots asset policy</a>.</p>
           </section>
-          <img id="artwork-preview" alt="Selected custom target artwork" hidden>
-          <p id="artwork-credit"></p><p>Use artwork you have permission to share and include its credit.</p>
+          <img id="artwork-preview" alt="Selected custom image" hidden>
+          <button id="save-artwork-credits" type="button" disabled>Save credits</button>
+          <p id="artwork-credit"></p>
+          <p id="my-artwork-status" role="status"></p><p>Use artwork you have permission to share and include its credit.</p>
         </fieldset>
       </details>
       <details id="asset-library-panel">

@@ -78,7 +78,7 @@ test('bundled editor paints, tests, and opens an incomplete draft for repair', a
   const nodes = new Map();
   function makeNode(id) {
     return {
-      id, value: id === 'edit-tool' ? 'wall' : '', hidden: id === 'editor', style: { setProperty() {} },
+      id, value: '', hidden: id === 'editor', style: { setProperty() {} },
       dataset: {}, options: [], children: [], listeners: {}, scrollLeft: 0, scrollTop: 0,
       addEventListener(event, fn) { this.listeners[event] = fn; },
       classList: { add() {}, remove() {} },
@@ -121,14 +121,12 @@ test('bundled editor paints, tests, and opens an incomplete draft for repair', a
   assert.equal(first.tabIndex, -1);
   assert.equal(grid.children[width + 2].tabIndex, 0);
   assert.equal(grid.children[width + 2].focused, true);
-  node('edit-tool').value = 'inspect';
-  node('edit-tool').onchange();
+  node('tool-inspect').onclick();
   grid.children[2 * width + 1].onclick();
   assert.equal(node('inspect-selection').textContent, 'Selected: Robot start');
   assert.equal(grid.children[2 * width + 1].dataset.inspected, 'true');
   assert.equal(node('edit-dirty').textContent, '');
-  node('edit-tool').value = 'wall';
-  node('edit-tool').onchange();
+  node('tool-wall').onclick();
   node('edit-floor').value = 'upper';
   node('edit-floor').onchange();
   const tile = () => node('edit-grid').children[9];
@@ -150,10 +148,10 @@ test('bundled editor paints, tests, and opens an incomplete draft for repair', a
   node('edit-add-floor').onclick();
   const annex = node('edit-floor').value;
   assert.equal(node('edit-floor').options.at(-1).text, 'Annex');
-  node('edit-tool').value = 'target';
+  node('tool-target').onclick();
   tile().onclick();
   assert.equal(tile().textContent, 'T');
-  node('edit-tool').value = 'elevator';
+  node('tool-elevator').onclick();
   node('edit-grid').children[8].onclick();
   assert.match(node('edit-status').textContent, /First endpoint/);
   node('edit-floor').value = 'ground';
