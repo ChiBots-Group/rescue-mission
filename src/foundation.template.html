@@ -35,13 +35,213 @@ body[data-display=dashboard] .bottom button{background:var(--panel-buttons);bord
 body[data-display=dashboard] .bottom button:active{outline:2px solid var(--panel-accent)}
 body[data-display=dashboard] #lift[data-ready=true]{background:#285948;border-color:#92e5bf}
 body[data-display=dashboard] #lift[data-travel=true]{background:#4b3d64;border-color:#b59ddf}
+
+#editor{background:#1a282c;border:1px solid #54686e;border-radius:8px;padding:clamp(10px,3vw,24px)}
+#editor h2{margin-top:0}
+#mission-guide,#new-mission-options{margin:10px 0;padding:10px 12px;border-radius:6px;background:#24383e;border:1px solid #54767d}
+#mission-guide h3,#new-mission-options h3{margin:0 0 6px}
+#mission-guide .options,#new-mission-options .options{margin-bottom:0}
+#editor .options input:not([type=file]){padding:6px;border-radius:5px;border:1px solid #698086;background:#25383c;color:inherit;font:inherit;max-width:100%}
+#edit-plan{overflow:auto;max-width:540px;max-height:65vh;border:1px solid #54686e;border-radius:6px}
+#edit-grid{display:grid;gap:3px;width:100%}
+#edit-grid[data-tool=wall],#edit-grid[data-tool=erase],#edit-grid[data-tool=pan]{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#edit-grid[data-tool=pan]{cursor:grab}
+#edit-grid[data-tool=pan] button{cursor:grab;pointer-events:none}
+#edit-grid .pending-wall{background:#768f9a}
+#edit-grid .pending-erase{background:#284d53}
+#edit-zoom{max-width:130px}
+#edit-grid button{min-width:0;padding:4px;aspect-ratio:1;border-radius:3px}
+#edit-grid .wall-tile{background:#54666c}
+#edit-grid .floor-tile{background:#263b40}
+#edit-grid button:disabled{opacity:.55}
+#edit-status{min-height:1.5em}
+#draft-issues{padding-inline-start:1.3em}
+#draft-issues li{margin:8px 0}
+#draft-issues button{text-align:left}
+#edit-grid button[data-issue=true]{outline:3px solid #ffcd70;outline-offset:-3px}
+#editor details{margin-top:12px;border:1px solid #54686e;border-radius:6px;padding:8px 10px}
+#editor summary{cursor:pointer;font-weight:650}
+#editor details label[hidden],#editor fieldset[hidden]{display:none}
+#editor fieldset{margin:8px 0;border:1px solid #54686e;border-radius:5px}
+#editor fieldset label{display:inline-flex;gap:6px;align-items:center;margin:4px 10px 4px 0}
+#editor input[type=number]{width:5em}
 </style></head><body data-display="mobile" data-skin="ems"><header>
   <div>
     <small><a class="site-link" href="https://chicagobots.org" target="_blank" rel="noopener noreferrer">CHIBOTS - CHICAGO AREA ROBOTICS GROUP</a></small>
     <h1><a class="site-link" href="https://chicagobots.org/2026/12/05/chibots-rescue-mission-intro/" target="_blank" rel="noopener noreferrer">ChiBots: RESCUE MISSION</a></h1>
   </div>
-  <small><a href="https://github.com/ChiBots-Group/rescue-mission" target="_blank" rel="noopener noreferrer">V0.2 STAGE 3</a></small>
-</header><div class="options">
+  <small><a href="https://github.com/ChiBots-Group/rescue-mission" target="_blank" rel="noopener noreferrer">V0.2 STAGE 4</a></small>
+</header>
+<p><button id="create-mission" type="button">Create Mission</button>
+<button id="exit-test" type="button" hidden>End test and return to editor</button></p>
+<section id="editor" hidden aria-labelledby="editor-heading">
+  <h2 id="editor-heading">Mission Editor</h2>
+  <button id="new-mission" type="button">New Mission</button>
+  <section id="new-mission-options" hidden aria-labelledby="new-mission-heading">
+    <h3 id="new-mission-heading">Choose a mission starter</h3>
+    <div class="options">
+      <button id="new-one-floor" type="button">One-floor rescue</button>
+      <button id="new-two-floor" type="button">Two-floor rescue</button>
+      <button id="new-navigation" type="button">Navigation challenge</button>
+      <button id="new-mission-cancel" type="button">Cancel</button>
+    </div>
+  </section>
+  <section id="mission-guide" hidden aria-labelledby="guide-step">
+    <h3 id="guide-step"></h3>
+    <p id="guide-instructions"></p>
+    <div class="options">
+      <button id="guide-back" type="button">Back</button>
+      <button id="guide-next" type="button">Next</button>
+      <button id="guide-close" type="button">Close guide</button>
+    </div>
+  </section>
+  <div class="options">
+    <label>Mission title <input id="edit-title" maxlength="80"></label>
+    <label>Floor <select id="edit-floor"></select></label>
+    <label>Tool <select id="edit-tool">
+      <option value="wall">Paint wall</option>
+      <option value="erase">Erase wall</option>
+      <option value="pan">Pan floor plan</option>
+      <option value="spawn">Place robot start</option>
+      <option value="zone">Place delivery zone</option>
+      <option value="target">Add rescue target</option>
+      <option value="obstacle">Add solid obstacle</option>
+      <option value="door">Add decorative door</option>
+      <option value="elevator">Place linked elevator pair</option>
+      <option value="remove">Remove target, fixture, or elevator pair</option>
+    </select></label>
+  </div>
+  <div class="options">
+    <label>New floor name <input id="edit-floor-name" maxlength="40"></label>
+    <label>Width <input id="edit-floor-width" type="number" min="5" max="16" value="7"></label>
+    <label>Height <input id="edit-floor-height" type="number" min="5" max="16" value="5"></label>
+    <button id="edit-add-floor" type="button">Add Floor</button>
+    <label>Start or arrival heading <select id="edit-heading">
+      <option value="0">East</option>
+      <option value="1.5707963267948966">South</option>
+      <option value="3.141592653589793">West</option>
+      <option value="-1.5707963267948966">North</option>
+    </select></label>
+  </div>
+  <p>Tap a tile or drag a wall stroke. To look around a zoomed plan, choose Pan and drag. S = start, E = elevator, T = target, D = delivery zone, X = solid obstacle, P = decorative doorway. For an elevator pair, choose a tile on each of two floors.</p>
+  <div class="options">
+    <label>Zoom <input id="edit-zoom" type="range" min="100" max="250" value="100" step="25"></label>
+    <output id="edit-zoom-value" for="edit-zoom">100%</output>
+    <button id="edit-fit" type="button">Fit plan</button>
+  </div>
+  <div id="edit-plan" tabindex="0" aria-label="Floor plan viewport. Use arrow keys to pan when zoomed.">
+    <div id="edit-grid" aria-label="Floor plan"></div>
+  </div>
+  <details>
+    <summary>Rename or reorder floors</summary>
+    <div class="options">
+      <label>Current floor name <input id="edit-rename-floor" maxlength="40"></label>
+      <button id="apply-floor-name" type="button">Rename Floor</button>
+      <button id="move-floor-up" type="button">Move Earlier</button>
+      <button id="move-floor-down" type="button">Move Later</button>
+    </div>
+  </details>
+  <details>
+    <summary>Resize current floor</summary>
+    <div class="options">
+      <label>New width <input id="resize-width" type="number" min="5" max="16"></label>
+      <label>New height <input id="resize-height" type="number" min="5" max="16"></label>
+      <button id="apply-resize" type="button">Resize Floor</button>
+    </div>
+  </details>
+  <details id="entity-panel">
+    <summary>Entity properties</summary>
+    <div class="options">
+      <label>Entity <select id="inspect-entity"></select></label>
+      <label>Destination floor <select id="inspect-floor"></select></label>
+      <label>Column <input id="inspect-x" type="number" min="2"></label>
+      <label>Row <input id="inspect-y" type="number" min="2"></label>
+      <label id="inspect-heading-field">Heading <select id="inspect-heading">
+        <option value="0">East</option><option value="1.5707963267948966">South</option>
+        <option value="3.141592653589793">West</option><option value="-1.5707963267948966">North</option>
+      </select></label>
+      <label id="inspect-radius-field">Interaction radius <input id="inspect-radius" type="number" min="0.25" max="1.5" step="any"></label>
+      <label id="inspect-art-field">Target appearance <select id="inspect-art">
+        <option value="core/person">Gold target</option><option value="core/marker">Blue target</option>
+      </select></label>
+      <button id="apply-entity" type="button">Apply Properties</button>
+      <button id="duplicate-entity" type="button" hidden>Duplicate to Location</button>
+    </div>
+    <p id="inspect-info"></p>
+  </details>
+  <details id="target-group-panel">
+    <summary>Target groups</summary>
+    <div class="options">
+      <label>Group <select id="edit-target-group"></select></label>
+      <label>Group name <input id="group-title" maxlength="80"></label>
+      <button id="add-target-group" type="button">Add Group</button>
+      <button id="remove-target-group" type="button">Remove Group</button>
+    </div>
+    <fieldset id="group-targets"><legend>Group members</legend></fieldset>
+    <button id="apply-target-group" type="button">Apply Group</button>
+  </details>
+  <details id="objective-panel">
+    <summary>Mission objectives</summary>
+    <div class="options">
+      <label>Objective <select id="edit-objective"></select></label>
+      <button id="add-objective" type="button">Add Objective</button>
+      <button id="remove-objective" type="button">Remove Objective</button>
+    </div>
+    <div class="options">
+      <label>Name <input id="objective-title" maxlength="80"></label>
+      <label>Objective type <select id="objective-type">
+        <option value="rescue">Rescue targets</option><option value="visit-zone">Reach the zone</option>
+        <option value="survive">Stay active for a duration</option>
+      </select></label>
+      <label id="objective-progress-field">Count when <select id="objective-state">
+        <option value="located">Discovered on recovery</option><option value="secured">Recovered</option><option value="delivered">Delivered</option>
+      </select></label>
+      <label id="objective-count-field">Required count <input id="objective-count" type="number" min="0"></label>
+      <label id="objective-group-field">Target group <select id="objective-group"></select></label>
+      <label id="objective-duration-field">Duration in seconds <input id="objective-duration" type="number" min="1" max="3600"></label>
+    </div>
+    <p id="objective-zone-note" hidden>Use the delivery-zone tile as the destination. Move it away from the robot start to make a navigation challenge.</p>
+    <fieldset id="objective-targets"><legend>Eligible targets</legend></fieldset>
+    <fieldset id="objective-prerequisites"><legend>Prerequisite objectives</legend></fieldset>
+    <button id="apply-objective" type="button">Apply Objective</button>
+  </details>
+  <details id="mission-settings">
+    <summary>Robots, timer, and failure rules</summary>
+    <fieldset id="allowed-robots"><legend>Allowed robots</legend></fieldset>
+    <div class="options">
+      <label>Default robot <select id="default-robot"></select></label>
+      <label>Test robot <select id="test-robot"></select></label>
+    </div>
+    <p id="robot-warning" role="status"></p>
+    <div class="options">
+      <label>Timer <select id="mission-timer">
+        <option value="hidden">Hidden</option><option value="count-up">Count up</option><option value="countdown">Countdown</option>
+      </select></label>
+      <label id="countdown-field">Countdown seconds <input id="countdown-seconds" type="number" min="5" max="3600" value="60"></label>
+      <label id="timeout-field"><input id="fail-on-timeout" type="checkbox"> Fail at zero</label>
+      <label>Missed recovery limit (0 = off) <input id="miss-limit" type="number" min="0" max="99" value="0"></label>
+    </div>
+    <button id="apply-mission-settings" type="button">Apply Mission Settings</button>
+    <p>The test robot comes from the saved allowed list. A missed recovery is an unsuccessful attempt to pick up a target.</p>
+  </details>
+  <p id="edit-dirty"></p>
+  <div class="options">
+    <button id="edit-undo" type="button">Undo</button>
+    <button id="edit-redo" type="button">Redo</button>
+    <button id="edit-validate" type="button">Validate</button>
+    <button id="edit-test" type="button">Test play</button>
+    <button id="edit-save" type="button">Download draft</button>
+    <label>Open draft <input id="edit-open" type="file" accept=".json,application/json"></label>
+    <button id="edit-close" type="button">Return to game</button>
+  </div>
+  <p id="edit-status" role="status" aria-live="polite"></p>
+  <section id="draft-diagnostics" aria-labelledby="draft-diagnostics-title" hidden>
+    <h3 id="draft-diagnostics-title">Draft validation</h3>
+    <ul id="draft-issues"></ul>
+  </section>
+</section>
+<div id="play-screen">
+<div class="options">
   <label>Mission <select id="mission"></select></label>
   <label>Display
     <select id="display-mode">
@@ -62,7 +262,7 @@ body[data-display=dashboard] #lift[data-travel=true]{background:#4b3d64;border-c
   <label>Accent <input type="color" id="dashboard-accent" value="#f1ac48"></label>
   <button id="reset-skin" type="button">Reset accent</button>
 </div>
-<main id="operator-panel"><div id="hud"><div class="hud-left"><span id="timer">TIME 00:00</span><span id="hint">Ready for deployment.</span></div><span id="cargo">VICTIM 0/1</span></div><div id="view"><canvas id="screen" width="800" height="450" aria-label="Robot camera view"></canvas><div id="lift-doors" hidden aria-hidden="true"><span></span><span></span></div><canvas id="map" width="160" height="160" aria-label="Building map"></canvas><div id="overlay"><div><h2 id="headline">Robot Search &amp; Rescue</h2><p id="intro">A baby is trapped inside a building. Drive the robot, find the rescue target, pick it up and return to the green deployment zone.</p><button id="start">Start mission</button></div></div></div><div id="status" role="status" aria-live="polite">Ready for deployment.</div><div class="bottom"><div class="controls"><span></span><button data-key="forward" aria-label="Drive forward">▲ Forward</button><span></span><button data-key="left">◀ Left</button><button data-key="back">▼ Reverse</button><button data-key="right">Right ▶</button></div><div class="action"><button id="grab">Recover / E</button><button id="lift" hidden>Elevator / F</button><button id="toggle">Toggle map / M</button><button id="reset">Restart / R</button></div></div><footer id="instructions"></footer></main>
+<main id="operator-panel"><div id="hud"><div class="hud-left"><span id="timer">TIME 00:00</span><span id="hint">Ready for deployment.</span><span id="active-robot" hidden></span></div><span id="cargo">VICTIM 0/1</span></div><div id="view"><canvas id="screen" width="800" height="450" aria-label="Robot camera view"></canvas><div id="lift-doors" hidden aria-hidden="true"><span></span><span></span></div><canvas id="map" width="160" height="160" aria-label="Building map"></canvas><div id="overlay"><div><h2 id="headline">Robot Search &amp; Rescue</h2><p id="intro">A baby is trapped inside a building. Drive the robot, find the rescue target, pick it up and return to the green deployment zone.</p><button id="start">Start mission</button></div></div></div><div id="status" role="status" aria-live="polite">Ready for deployment.</div><div class="bottom"><div class="controls"><span></span><button data-key="forward" aria-label="Drive forward">▲ Forward</button><span></span><button data-key="left">◀ Left</button><button data-key="back">▼ Reverse</button><button data-key="right">Right ▶</button></div><div class="action"><button id="grab">Recover / E</button><button id="lift" hidden>Elevator / F</button><button id="toggle">Toggle map / M</button><button id="reset">Restart / R</button></div></div><footer id="instructions"></footer></main></div>
 <script>
 /* BUNDLE */
 </script></body></html>

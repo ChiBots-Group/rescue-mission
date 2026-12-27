@@ -1,0 +1,26 @@
+{
+  "title": "Navigation Challenge",
+  "robotRef": "core/compact-rover",
+  "capacityUnits": 1,
+  "spawn": { "floorId": "course", "x": 1.5, "y": 1.5, "heading": 1.5707963267948966 },
+  "floors": [
+    {
+      "id": "course",
+      "label": "Navigation Course",
+      "tiles": ["111111111", "100000001", "100000001", "100000001", "100000001", "100000001", "111111111"]
+    }
+  ],
+  "fixtures": [
+    { "id": "barrier-1", "type": "obstacle", "floorId": "course", "x": 3.5, "y": 1.5 },
+    { "id": "barrier-2", "type": "obstacle", "floorId": "course", "x": 3.5, "y": 2.5 },
+    { "id": "barrier-3", "type": "obstacle", "floorId": "course", "x": 3.5, "y": 3.5 },
+    { "id": "barrier-4", "type": "obstacle", "floorId": "course", "x": 5.5, "y": 3.5 },
+    { "id": "barrier-5", "type": "obstacle", "floorId": "course", "x": 5.5, "y": 4.5 },
+    { "id": "barrier-6", "type": "obstacle", "floorId": "course", "x": 5.5, "y": 5.5 }
+  ],
+  "endpoints": [],
+  "elevatorTiming": { "doorSeconds": 0.3, "travelSeconds": 0.9 },
+  "zone": { "id": "finish", "floorId": "course", "x": 7.5, "y": 5.5, "radius": 0.65 },
+  "targets": [],
+  "objectives": [{ "id": "navigate", "title": "Reach the green zone", "type": "visit-zone", "zoneId": "finish" }]
+}

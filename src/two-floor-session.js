@@ -6,10 +6,39 @@ const definePortals = typeof module === 'object' ? require('./floor-transitions.
 const defineCustody = typeof module === 'object' ? require('./rescue-custody.js').createCustody : createCustody;
 const rescueObjectives = typeof module === 'object' ? require('./rescue-events.js') : { validateObjectives, resolveObjectives };
 
-function createTwoFloorMission(input, registry) {
+function resolveMissionRobots(mission, registry) {
+  const allowed = mission.allowedRobotRefs ?? [mission.robotRef];
+  if (!Array.isArray(allowed) || !allowed.length || new Set(allowed).size !== allowed.length ||
+      !allowed.includes(mission.robotRef)) throw Error('The default robot must be among the allowed robots.');
+  return allowed.map(id => registry.get(id, 'robot'));
+}
+
+function resolveMissionRules(mission) {
+  const mode = mission.rules?.timerMode ?? 'count-up';
+  const seconds = mission.rules?.timeLimitSeconds ?? 60;
+  const failOnTimeout = mission.rules?.failOnTimeout ?? false;
+  const missLimit = mission.rules?.missLimit ?? 0;
+  if (!['hidden', 'count-up', 'countdown'].includes(mode)) throw Error('Choose a supported timer mode.');
+  if (!Number.isInteger(seconds) || seconds < 5 || seconds > 3600) {
+    throw Error('Countdown length must be a whole number from 5 to 3600 seconds.');
+  }
+  if (typeof failOnTimeout !== 'boolean' || (failOnTimeout && mode !== 'countdown')) {
+    throw Error('Time-out failure requires a countdown timer.');
+  }
+  if (!Number.isInteger(missLimit) || missLimit < 0 || missLimit > 99) {
+    throw Error('Missed recovery limit must be a whole number from 0 to 99.');
+  }
+  return { mode, seconds, failOnTimeout, missLimit };
+}
+
+function createTwoFloorMission(input, registry, selectedRobotRef = input.robotRef) {
   const mission = structuredClone(input);
-  const { spawn, zone, endpoints, targets, objectives } = mission;
-  const robot = registry.get(mission.robotRef, 'robot');
+  const { spawn, zone, endpoints, targets } = mission;
+  const allowedRobots = resolveMissionRobots(mission, registry);
+  const robot = allowedRobots.find(entry => entry.id === selectedRobotRef);
+  if (!robot) throw Error('Choose a robot allowed by this mission.');
+  const gripperReach = robot.gripperReach ?? Infinity;
+  const rules = resolveMissionRules(mission);
   const floors = new Map();
   for (const floor of mission.floors) {
     const { id, tiles } = floor;
@@ -24,20 +53,46 @@ function createTwoFloorMission(input, registry) {
     return floor && [point.x, point.y].every(Number.isFinite) &&
       rescueClearAt(floor, point.x, point.y, radius);
   }
-  if (!traversable(spawn, robot.radius) || !Number.isFinite(spawn.heading) ||
+  const fixtures = mission.fixtures ?? [];
+  if (!Array.isArray(fixtures) || fixtures.length > 256) throw Error('A mission can contain up to 256 fixtures.');
+  const fixtureIds = new Set();
+  for (const fixture of fixtures) {
+    if (!fixture || typeof fixture.id !== 'string' || !fixture.id || fixtureIds.has(fixture.id) ||
+        !['obstacle', 'door'].includes(fixture.type) || !traversable(fixture)) {
+      throw Error('Invalid obstacle or decorative door: ' + (fixture?.id ?? 'unknown'));
+    }
+    fixtureIds.add(fixture.id);
+    const floor = floors.get(fixture.floorId);
+    if (fixture.type === 'obstacle') {
+      const row = Math.floor(fixture.y);
+      const column = Math.floor(fixture.x);
+      floor.obstacleTiles ??= new Set();
+      floor.obstacleTiles.add(column + ':' + row);
+      floor.tiles[row] = floor.tiles[row].slice(0, column) + '1' + floor.tiles[row].slice(column + 1);
+    }
+  }
+  if (!Number.isFinite(spawn.heading) ||
       !traversable(zone) || !Number.isFinite(zone.radius) || zone.radius <= 0) {
     throw Error('Invalid rescue spawn or delivery zone.');
   }
-  const portal = definePortals(floors, endpoints, robot.radius);
+  for (const allowed of allowedRobots) {
+    if (!traversable(spawn, allowed.radius)) throw Error('Robot spawn is blocked for ' + (allowed.title ?? allowed.id) + '.');
+  }
+  const portal = definePortals(floors, endpoints, Math.max(...allowedRobots.map(entry => entry.radius)));
   const definitions = new Map();
   for (const target of targets) {
     if (!target.id || definitions.has(target.id) || !traversable(target)) {
       throw Error('Invalid rescue target: ' + target.id);
     }
     const definition = registry.get(target.definitionRef, 'target');
-    definitions.set(target.id, { definition, asset: registry.get(definition.assetRef, 'asset') });
+    definitions.set(target.id, { definition, asset: registry.get(target.appearanceRef ?? definition.assetRef, 'asset') });
   }
-  rescueObjectives.validateObjectives(objectives, new Set(definitions.keys()), new Set([zone.id]));
+  if (!Array.isArray(mission.objectives) || !mission.objectives.length) throw Error('Add at least one mission objective.');
+  const objectives = rescueObjectives.validateObjectives(mission.objectives, new Set(definitions.keys()),
+    new Set([zone.id]), mission.targetGroups ?? []);
+  const trackTime = objectives.some(objective => objective.type === 'survive');
+  const trackVisit = objectives.some(objective => objective.type === 'visit-zone');
+  const defaultAsset = definitions.values().next().value?.asset ?? registry.get('core/person', 'asset');
 
   const { doorSeconds, travelSeconds } = mission.elevatorTiming ?? {};
   if (![doorSeconds, travelSeconds].every(seconds => Number.isFinite(seconds) && seconds > 0)) {
@@ -45,12 +100,14 @@ function createTwoFloorMission(input, registry) {
   }
   const doorTicks = Math.ceil(doorSeconds / rescueCore.fixedDt);
   const travelTicks = Math.ceil(travelSeconds / rescueCore.fixedDt);
-  let pose, custody, events, phase, notice, tick, progress, transit;
+  let pose, custody, events, phase, notice, tick, progress, transit, missedRecoveries, zoneVisited;
   const deliveries = () => events.filter(event => event.type === 'targetDelivered').length;
   function reset() {
     pose = { ...spawn };
     events = [];
     tick = 0;
+    zoneVisited = false;
+    missedRecoveries = 0;
     transit = null;
     phase = 'ready';
     notice = 'ready';
@@ -60,7 +117,9 @@ function createTwoFloorMission(input, registry) {
   function start() {
     reset();
     phase = 'running';
-    notice = 'search';
+    notice = targets.length ? 'search' : trackVisit ? 'navigate' : 'survive';
+    recordVisit();
+    finishIfComplete();
   }
   function carried() {
     return custody.snapshot().find(target => target.custody === 'secured');
@@ -69,6 +128,7 @@ function createTwoFloorMission(input, registry) {
     return pose.floorId === zone.floorId && Math.hypot(zone.x - pose.x, zone.y - pose.y) < zone.radius;
   }
   function targetInReach() {
+    if (gripperReach === 0) return null;
     const floor = floors.get(pose.floorId);
     return custody.snapshot().find(target => {
       if (target.floorId !== pose.floorId || !['unlocated', 'located'].includes(target.custody)) return false;
@@ -76,13 +136,22 @@ function createTwoFloorMission(input, registry) {
       const angle = Math.atan2(dy, dx), distance = Math.hypot(dx, dy);
       const delta = angle - pose.heading;
       const definition = definitions.get(target.id).definition;
-      return distance <= definition.reach && Math.abs(Math.atan2(Math.sin(delta), Math.cos(delta))) < definition.facing &&
+      return distance <= Math.min(definition.reach, gripperReach) && Math.abs(Math.atan2(Math.sin(delta), Math.cos(delta))) < definition.facing &&
         rescueCore.castRay(floor, pose.x, pose.y, angle).d > distance;
     });
   }
   function nearbyElevator() {
-    return endpoints.find(endpoint => endpoint.floorId === pose.floorId &&
-      Math.hypot(endpoint.x - pose.x, endpoint.y - pose.y) <= endpoint.range);
+    let nearest;
+    let bestDistance = Infinity;
+    for (const endpoint of endpoints) {
+      if (endpoint.floorId !== pose.floorId) continue;
+      const distance = Math.hypot(endpoint.x - pose.x, endpoint.y - pose.y);
+      if (distance <= endpoint.range && distance < bestDistance) {
+        nearest = endpoint;
+        bestDistance = distance;
+      }
+    }
+    return nearest;
   }
   function move(command, dt) {
     const axis = value => Number.isFinite(value) ? Math.max(-1, Math.min(1, value)) : 0;
@@ -95,10 +164,34 @@ function createTwoFloorMission(input, registry) {
     if (rescueClearAt(floor, x, pose.y, robot.radius)) pose.x = x;
     if (rescueClearAt(floor, pose.x, y, robot.radius)) pose.y = y;
   }
+  function recordVisit() {
+    if (!trackVisit || zoneVisited || !inZone()) return false;
+    events.push({ type: 'zoneVisited', zoneId: zone.id, tick });
+    zoneVisited = true;
+    return true;
+  }
+  function finishIfComplete() {
+    progress = rescueObjectives.resolveObjectives(objectives, events, tick * rescueCore.fixedDt);
+    if (Object.values(progress).every(objective => objective.complete)) {
+      phase = 'complete';
+      notice = 'all-delivered';
+    }
+  }
   function step(command = {}, dt = rescueCore.fixedDt) {
     if (dt !== rescueCore.fixedDt) throw RangeError('Simulation requires the fixed timestep.');
     if (phase !== 'running') return;
     tick++;
+    // The deadline wins over a command on the same tick, including delivery.
+    if (rules.failOnTimeout && tick >= rules.seconds / rescueCore.fixedDt) {
+      phase = 'failed';
+      notice = 'time-expired';
+      transit = null;
+      return;
+    }
+    if (trackTime) {
+      finishIfComplete();
+      if (phase === 'complete') { transit = null; return; }
+    }
     if (transit) {
       transit.elapsed++;
       if (transit.elapsed === doorTicks + travelTicks) {
@@ -109,6 +202,8 @@ function createTwoFloorMission(input, registry) {
       if (transit.elapsed >= doorTicks * 2 + travelTicks) {
         notice = transit.arrived ? 'lift-arrived' : 'lift-unavailable';
         transit = null;
+        const visited = recordVisit();
+        if (visited) finishIfComplete();
       }
       return;
     }
@@ -122,7 +217,9 @@ function createTwoFloorMission(input, registry) {
       return;
     }
     move(command, dt);
-    if (!command.recover) return;
+    const visited = recordVisit();
+    if (visited) finishIfComplete();
+    if (!command.recover || phase === 'complete' || !targets.length) return;
     const cargo = carried();
     if (cargo) {
       if (!inZone()) {
@@ -130,12 +227,21 @@ function createTwoFloorMission(input, registry) {
         return;
       }
       custody.deliver(cargo.id, zone.id, true);
-      progress = rescueObjectives.resolveObjectives(objectives, events);
-      phase = Object.values(progress).every(objective => objective.complete) ? 'complete' : 'running';
-      notice = phase === 'complete' ? 'all-delivered' : 'one-delivered';
+      notice = 'one-delivered';
+      finishIfComplete();
     } else {
       const target = targetInReach();
-      notice = target && custody.grasp(target.id, true).ok ? 'secured' : 'out-of-reach';
+      if (target && custody.grasp(target.id, true).ok) {
+        notice = 'secured';
+        finishIfComplete();
+      } else {
+        notice = gripperReach === 0 ? 'no-gripper' : 'out-of-reach';
+        missedRecoveries++;
+        if (rules.missLimit && missedRecoveries >= rules.missLimit) {
+          phase = 'failed';
+          notice = 'miss-limit';
+        }
+      }
     }
   }
   function observe() {
@@ -145,7 +251,11 @@ function createTwoFloorMission(input, registry) {
     const endpoint = !transit && nearbyElevator();
     const nextFloor = endpoint && endpoints.find(entry => entry.id === endpoint.destinationId);
     return {
-      phase, carrying, notice, floorLabel: floors.get(pose.floorId).label,
+      phase, carrying, notice,
+      robotTitle: robot.title ?? robot.id, timerMode: rules.mode,
+      remainingSeconds: Math.max(0, rules.seconds - tick * rescueCore.fixedDt),
+      missedRecoveries, missLimit: rules.missLimit, trackVisit, trackTime,
+      hasElevators: endpoints.length > 0, floorLabel: floors.get(pose.floorId).label,
       delivered: deliveries(), total: targets.length, liftAvailable: phase === 'running' && Boolean(endpoint),
       liftDestination: nextFloor ? floors.get(nextFloor.floorId).label : null,
       inTransit: Boolean(transit), doorClosure,
@@ -159,18 +269,19 @@ function createTwoFloorMission(input, registry) {
     const floor = floors.get(pose.floorId);
     const cargo = carried();
     return {
-      world: { tiles: floor.tiles, home: zone.floorId === floor.id ? { x: zone.x, y: zone.y } : null },
+      world: { tiles: floor.tiles, obstacleTiles: floor.obstacleTiles, home: zone.floorId === floor.id ? { x: zone.x, y: zone.y } : null },
       definition: { title: mission.title, deliveryRadius: zone.radius },
-      asset: cargo ? definitions.get(cargo.id).asset : definitions.values().next().value.asset,
-      elevator: endpoints.find(endpoint => endpoint.floorId === floor.id),
+      asset: cargo ? definitions.get(cargo.id).asset : defaultAsset,
+      doors: fixtures.filter(fixture => fixture.type === 'door' && fixture.floorId === floor.id),
+      elevators: endpoints.filter(endpoint => endpoint.floorId === floor.id),
       sprites: custody.snapshot().filter(target => target.floorId === floor.id &&
         ['unlocated', 'located'].includes(target.custody))
         .map(target => ({ x: target.x, y: target.y, asset: definitions.get(target.id).asset }))
     };
   }
-  if (!targets.length || mission.capacityUnits !== 1) throw Error('The preview requires targets and a one-slot robot.');
+  if (mission.capacityUnits !== 1) throw Error('The preview requires a one-slot robot.');
   reset();
   return Object.freeze({ start, reset, step, observe, snapshot, cameraScene });
 }
 
-if (typeof module === 'object') module.exports = { createTwoFloorMission };
+if (typeof module === 'object') module.exports = { createTwoFloorMission, resolveMissionRobots, resolveMissionRules };
