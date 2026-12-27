@@ -433,6 +433,38 @@ function createMissionDraft(template) {
     });
   }
 
+  function saveRobotProfile(profile, existingId = null) {
+    const validate = typeof module === 'object' ? require('./robot-library.js').validateRobotProfile : validateRobotProfile;
+    const profiles = world.customRobots ?? [];
+    const index = profiles.findIndex(item => item.id === existingId);
+    if (existingId && index < 0) throw Error('Only custom robots can be updated.');
+    if (index < 0 && profiles.length >= 12) throw Error('A mission can contain up to 12 custom robots.');
+    let n = 1;
+    while (profiles.some(item => item.id === 'user-robot/robot-' + n)) n++;
+    const id = existingId ?? 'user-robot/robot-' + n;
+    const record = validate({ ...profile, formatVersion: 1, kind: 'robot', id }, true);
+    edit(next => {
+      next.customRobots ??= [];
+      if (index < 0) {
+        next.customRobots.push(record);
+        const allowed = next.allowedRobotRefs ?? [next.robotRef];
+        if (allowed.length < 12) next.allowedRobotRefs = [...allowed, id];
+      } else next.customRobots[index] = record;
+    });
+    return id;
+  }
+
+  function removeRobotProfile(id) {
+    if (!(world.customRobots ?? []).some(item => item.id === id)) throw Error('Built-in robots cannot be removed.');
+    return edit(next => {
+      next.customRobots = next.customRobots.filter(item => item.id !== id);
+      const allowed = (next.allowedRobotRefs ?? [next.robotRef]).filter(ref => ref !== id);
+      if (!allowed.length) allowed.push('core/prototype-rover');
+      next.allowedRobotRefs = allowed;
+      if (next.robotRef === id) next.robotRef = allowed[0];
+    });
+  }
+
   function setMissionSettings(settings, validate) {
     return edit(next => {
       next.robotRef = settings.robotRef;
@@ -588,7 +620,7 @@ function createMissionDraft(template) {
 
   return Object.freeze({
     snapshot, dirty, paint, paintStroke, renameFloor, moveFloor, title, addFloor, assessResize, resizeFloor, place, placePair, remove,
-    setEntity, duplicateEntity, setMissionSettings, applyLibraryArtwork, setArtLibrary, setLibraryImage, resetLibraryImage, importArtLibrary, attachArtwork, updateArtwork, openDraft, revision: () => revision, addTargetGroup, setTargetGroup, removeTargetGroup, addObjective, setObjective, removeObjective, newDraft, exportDraft, replaceDraft,
+    setEntity, duplicateEntity, saveRobotProfile, removeRobotProfile, setMissionSettings, applyLibraryArtwork, setArtLibrary, setLibraryImage, resetLibraryImage, importArtLibrary, attachArtwork, updateArtwork, openDraft, revision: () => revision, addTargetGroup, setTargetGroup, removeTargetGroup, addObjective, setObjective, removeObjective, newDraft, exportDraft, replaceDraft,
     undo: () => moveHistory(undo, redo),
     redo: () => moveHistory(redo, undo),
     canUndo: () => Boolean(undo.length),
