@@ -1,7 +1,7 @@
 {
   "title": "Robot Search & Rescue — Provisional Classic",
   "robotRef": "core/prototype-rover",
-  "robotArtRef": "classic-inspired/robot",
+  "artLibraryRef": "classic-inspired",
   "capacityUnits": 1,
   "elevatorTiming": { "doorSeconds": 0.3, "travelSeconds": 0.9 },
   "spawn": { "floorId": "ground", "x": 1.5, "y": 3.5, "heading": 0 },
@@ -9,8 +9,6 @@
     {
       "id": "ground",
       "label": "Lower Floor",
-      "wallArtRef": "classic-inspired/wall",
-      "floorArtRef": "classic-inspired/floor",
       "tiles": [
         "111111111",
         "100010001",
@@ -24,8 +22,6 @@
     {
       "id": "upper",
       "label": "Upper Floor",
-      "wallArtRef": "classic-inspired/wall",
-      "floorArtRef": "classic-inspired/floor",
       "tiles": [
         "111111111",
         "100010001",
@@ -38,12 +34,18 @@
     }
   ],
   "endpoints": [
-    { "id": "lower-lift", "floorId": "ground", "destinationId": "upper-lift", "bidirectional": true, "capacity": 1, "range": 0.9, "x": 7.5, "y": 3.5, "arrivalHeading": 3.141592653589793, "artworkRef": "classic-inspired/elevator" },
-    { "id": "upper-lift", "floorId": "upper", "destinationId": "lower-lift", "bidirectional": true, "capacity": 1, "range": 0.9, "x": 7.5, "y": 3.5, "arrivalHeading": 3.141592653589793, "artworkRef": "classic-inspired/elevator" }
+    { "id": "lower-lift", "floorId": "ground", "destinationId": "upper-lift", "bidirectional": true, "capacity": 1, "range": 0.9, "x": 7.5, "y": 3.5, "arrivalHeading": 3.141592653589793 },
+    { "id": "upper-lift", "floorId": "upper", "destinationId": "lower-lift", "bidirectional": true, "capacity": 1, "range": 0.9, "x": 7.5, "y": 3.5, "arrivalHeading": 3.141592653589793 }
   ],
-  "zone": { "id": "safety", "floorId": "ground", "x": 1.5, "y": 3.5, "radius": 0.75, "artworkRef": "classic-inspired/zone" },
+  "zone": { "id": "safety", "floorId": "ground", "x": 1.5, "y": 3.5, "radius": 0.75 },
+  "fixtures": [
+    { "id": "window-1", "type": "window", "floorId": "ground", "x": 6.5, "y": 5.5 },
+    { "id": "door-1", "type": "closed-door", "floorId": "ground", "x": 6.5, "y": 1.5 },
+    { "id": "object-1", "type": "object", "floorId": "ground", "x": 2.5, "y": 1.5 },
+    { "id": "furniture-1", "type": "furniture", "floorId": "upper", "x": 2.5, "y": 5.5 }
+  ],
   "targets": [
-    { "id": "baby", "floorId": "upper", "x": 2.5, "y": 1.5, "units": 1, "definitionRef": "core/victim", "appearanceRef": "classic-inspired/target" }
+    { "id": "baby", "floorId": "upper", "x": 2.5, "y": 1.5, "units": 1, "definitionRef": "core/victim" }
   ],
   "objectives": [
     { "id": "deliver-baby", "title": "Bring the baby to safety", "type": "rescue", "targets": ["baby"], "countState": "delivered", "requiredCount": 1, "zoneId": "safety" }
