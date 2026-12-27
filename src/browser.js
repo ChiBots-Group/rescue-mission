@@ -10,11 +10,27 @@ const cameraView = $('view');
 const drivingConsole = $('operator-panel');
 const skinAccents = Object.freeze({ ems: '#f1ac48', workshop: '#91dce8', night: '#bda4ff' });
 const customAccents = new Map();
+for (const skin of Object.keys(skinAccents)) {
+  const color = readPreference('chibots.accent.v1.' + skin);
+  if (/^#[0-9a-f]{6}$/i.test(color ?? '')) customAccents.set(skin, color);
+}
 
+const displayStorageKey = 'chibots.display.v1';
+const skinStorageKey = 'chibots.skin.v1';
+function readPreference(key) {
+  try { return globalThis.localStorage?.getItem(key) ?? null; } catch { return null; }
+}
+function savePreference(key, value) {
+  try { globalThis.localStorage?.setItem(key, value); } catch { /* Storage may be unavailable. */ }
+}
+function defaultDisplay() {
+  return window.matchMedia?.('(pointer: coarse)').matches ? 'touch' : 'classic';
+}
 function applyDisplay() {
   clearControls();
   const mode = modePicker.value;
   document.body.dataset.display = mode;
+  savePreference(displayStorageKey, mode);
   if (mode === 'classic') cameraView.insertBefore(hud, $('overlay'));
   else $('telemetry').append(hud);
 }
@@ -23,6 +39,7 @@ function applySkin() {
   clearControls();
   const skin = skinPicker.value;
   document.body.dataset.skin = skin;
+  savePreference(skinStorageKey, skin);
   accentPicker.value = customAccents.get(skin) ?? skinAccents[skin];
   document.body.style.setProperty('--panel-accent', accentPicker.value);
 }
@@ -77,18 +94,22 @@ function clearControls() {
   previousTime = performance.now();
 }
 
-modePicker.value = 'touch';
-skinPicker.value = 'ems';
+const savedDisplay = readPreference(displayStorageKey);
+modePicker.value = ['classic', 'touch', 'console'].includes(savedDisplay) ? savedDisplay : defaultDisplay();
+const savedSkin = readPreference(skinStorageKey);
+skinPicker.value = Object.hasOwn(skinAccents, savedSkin) ? savedSkin : 'ems';
 applyDisplay();
 applySkin();
 modePicker.addEventListener('change', applyDisplay);
 skinPicker.addEventListener('change', applySkin);
 accentPicker.addEventListener('input', () => {
   customAccents.set(skinPicker.value, accentPicker.value);
+  savePreference('chibots.accent.v1.' + skinPicker.value, accentPicker.value);
   applySkin();
 });
 $('reset-skin').onclick = () => {
   customAccents.delete(skinPicker.value);
+savePreference('chibots.accent.v1.' + skinPicker.value, '');
   applySkin();
 };
 window.matchMedia?.('(orientation: portrait)').addEventListener('change', clearControls);
