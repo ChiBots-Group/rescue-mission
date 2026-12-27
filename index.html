@@ -2,16 +2,13 @@
 *{box-sizing:border-box}body{margin:0;background:#101719;color:#e8eeeb;font:15px system-ui,sans-serif;max-width:1100px;padding:16px;margin:auto}header{display:flex;justify-content:space-between;align-items:center;gap:12px}h1{font-size:clamp(20px,4vw,32px);margin:0}small,.muted{color:#a9bdb9}button{font:inherit;font-weight:650;color:#e8eeeb;background:#263b40;border:1px solid #4a6267;border-radius:8px;padding:12px;touch-action:none;cursor:pointer}button:active{background:#548075}button:focus-visible{outline:3px solid #ffcd70}#view{position:relative;margin:6px 0 8px;background:#080e11;border:1px solid #40585c;border-radius:10px;overflow:hidden}canvas{display:block;width:100%;height:auto;aspect-ratio: 16/9}#hud{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:start;font:700 clamp(10px,2vw,15px) monospace}#hud span{background:#10191de8;padding:7px;border-radius:4px}#hint{display:block;width:max-content;max-width:100%;font-size:clamp(10px,1.7vw,14px);line-height:1.25}
 .hud-left{display:grid;gap:4px;justify-items:start;min-width:0}
 #cargo{justify-self:end;text-align:right;overflow-wrap:anywhere}
-#lift[data-ready="true"]{background:#285948;border-color:#92e5bf}
-#lift[data-travel="true"]{background:#4b3d64;border-color:#b59ddf}
 #hint[data-ready="true"]{background:#285948;color:#f0fff6}
-@media(max-width:450px){#hud{grid-template-columns:minmax(0,1fr);gap:4px}#cargo{justify-self:start;text-align:left}}
 #lift-doors{position:absolute;inset:0;overflow:hidden;pointer-events:none}
 #lift-doors span{position:absolute;top:0;bottom:0;width:50%;background:repeating-linear-gradient(90deg,#332b46 0%,#5e5272 18%,#4c405e 32%);border:2px solid #9b81c8}
 #lift-doors span:first-child{left:0}
 #lift-doors span:last-child{right:0}
 .controls,.action,.bottom button,#start{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-#status{min-height:44px;background:#1c2c30;padding:12px;border-left:4px solid #80d2ae;border-radius:4px;margin:10px 0}.controls{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;max-width:400px;flex:1}.controls button{min-height:48px}.action{display:flex;flex-direction:column;gap:7px;flex:1;max-width:280px}.bottom{display:flex;gap:12px;justify-content:space-between;align-items:center}#grab{background:#73521c;border-color:#d3a34e}footer{margin-top:16px;font-size:13px;color:#a9bdb9;line-height:1.6}#map{position:absolute;right:10px;top:10px;width:clamp(90px,19%,160px);aspect-ratio:1;background:#111b1eed;border:1px solid #637976;border-radius:5px}#map[hidden]{display:none}#overlay{position:absolute;inset:0;background:#091113d9;display:grid;place-items:center;padding:12px;text-align:center}#overlay[hidden]{display:none}#overlay>div{max-width:450px}#overlay h2{font-size:clamp(18px,4vw,32px);margin:0 0 8px}#overlay p{font-size:clamp(11px,2vw,16px);line-height:1.4}#start{background:#245c4d;border-color:#72bda0} @media(max-width:450px){body{padding:9px}.bottom{gap:6px}button{padding:9px}.controls{gap:4px}.action{gap:4px}}
+#status{min-height:44px;background:#1c2c30;padding:12px;border-left:4px solid #80d2ae;border-radius:4px;margin:10px 0}.controls{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;max-width:400px;flex:1}.controls button{min-height:48px}.action{display:flex;flex-direction:column;gap:7px;flex:1;max-width:280px}.bottom{display:flex;gap:12px;justify-content:space-between;align-items:center}#grab{background:#73521c;border-color:#d3a34e}#map{background:#111b1e;border:1px solid #637976;border-radius:5px}#overlay{position:absolute;inset:0;background:#091113d9;display:grid;place-items:center;padding:12px;text-align:center}#overlay[hidden]{display:none}#overlay>div{max-width:450px}#overlay h2{font-size:clamp(18px,4vw,32px);margin:0 0 8px}#overlay p{font-size:clamp(11px,2vw,16px);line-height:1.4}#start{background:#245c4d;border-color:#72bda0} @media(max-width:450px){body{padding:9px}.bottom{gap:6px}button{padding:9px}.controls{gap:4px}.action{gap:4px}}
 header a{color:inherit}header a.site-link{text-decoration:none}header a.site-link:hover{text-decoration:underline}header a:focus-visible{outline:3px solid #ffcd70;outline-offset:4px}
 
 .options{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin:12px 0}
@@ -19,22 +16,76 @@ header a{color:inherit}header a.site-link{text-decoration:none}header a.site-lin
 .options label{display:flex;align-items:center;gap:6px}
 .options select{max-width:100%;font:inherit;color:#e8eeeb;background:#25383c;border:1px solid #698086;border-radius:5px;padding:4px}
 .options input[type=color]{min-width:40px;min-height:29px;padding:2px}
-body[data-display=onscreen] #hud{position:absolute;inset:10px 10px auto;grid-template-columns:minmax(0,1fr) minmax(0,1fr);pointer-events:none;z-index:1}
-body[data-display=onscreen] #cargo{justify-self:end;text-align:right}
-body[data-display=onscreen] #map{top:55px}
-body[data-display=onscreen] #overlay{z-index:2}
-body[data-display=dashboard]{--panel:#252923;--panel-edge:#64553d;--panel-accent:#f1ac48;--panel-buttons:#303630}
-body[data-display=dashboard][data-skin=workshop]{--panel:#27343a;--panel-edge:#5e7682;--panel-accent:#91dce8;--panel-buttons:#35474f}
-body[data-display=dashboard][data-skin=night]{--panel:#20243b;--panel-edge:#625d95;--panel-accent:#bda4ff;--panel-buttons:#302d50}
-body[data-display=dashboard] #operator-panel{background:var(--panel);border:1px solid var(--panel-edge);border-top:3px solid var(--panel-accent);border-radius:9px;padding:clamp(8px,2vw,18px)}
-body[data-display=dashboard] #view{border:3px solid var(--panel-edge)}
-body[data-display=dashboard] #hud span{border:1px solid var(--panel-edge)}
-body[data-display=dashboard] #timer{border-inline-start:4px solid var(--panel-accent)}
-body[data-display=dashboard] #status{border-inline-start-color:var(--panel-accent)}
-body[data-display=dashboard] .bottom button{background:var(--panel-buttons);border-color:var(--panel-edge)}
-body[data-display=dashboard] .bottom button:active{outline:2px solid var(--panel-accent)}
-body[data-display=dashboard] #lift[data-ready=true]{background:#285948;border-color:#92e5bf}
-body[data-display=dashboard] #lift[data-travel=true]{background:#4b3d64;border-color:#b59ddf}
+body{--console:#142328;--panel:#253d45;--panel-edge:#58737a;--panel-accent:#f1ac48}
+body[data-skin=workshop]{--console:#18272b;--panel:#304850;--panel-edge:#66828b}
+body[data-skin=night]{--console:#1b2034;--panel:#303a58;--panel-edge:#717fa2}
+#operator-panel{display:grid;grid-template:"telemetry telemetry" "camera camera" "map controls" / minmax(0,1fr) minmax(0,2fr);align-items:start;gap:10px;background:var(--console);border:1px solid var(--panel-edge);border-top:3px solid var(--panel-accent);border-radius:10px;padding:clamp(8px,1.2vw,14px)}
+#operator-panel.no-map{grid-template-areas:"telemetry telemetry" "camera camera" "controls controls"}
+#telemetry{grid-area:telemetry;min-width:0}
+#operator-panel #view{grid-area:camera;margin:0;width:100%;justify-self:center}
+#map-panel{grid-area:map;min-width:0;margin:0;padding:6px;background:var(--panel);border:1px solid var(--panel-edge);border-radius:8px;text-align:center}
+#map-panel figcaption{font-weight:650;font-size:.85rem;margin-bottom:4px}
+#map-panel #map{position:static;width:min(100%,144px);height:auto;margin:auto;aspect-ratio:1}
+#control-deck{grid-area:controls;min-width:0}
+#operator-panel:focus-visible{outline:2px solid #ffcd70;outline-offset:2px}
+.mission-feedback{background:var(--panel);border-left:3px solid var(--panel-accent);border-radius:5px;margin:0 0 8px;padding:6px 9px;font-size:.85rem;line-height:1.35}
+.mission-feedback div{display:grid;grid-template-columns:36px minmax(0,1fr);gap:8px}
+.mission-feedback div+div{margin-top:4px}
+.mission-feedback dt{font-weight:700}
+.mission-feedback dd{margin:0;overflow-wrap:anywhere}
+#control-deck #hint,#control-deck #status{width:auto;min-height:0;margin:0;padding:0;background:none;border:0;color:inherit;font:inherit}
+#objective{max-height:4.5em;overflow:auto}
+#map-assist{display:none}
+body[data-display=classic] #map-assist{display:inline;font-weight:400}
+#operator-panel .bottom button{background-color:var(--panel);border-color:var(--panel-edge);overflow-wrap:anywhere}
+#operator-panel .bottom button:active{outline:2px solid var(--panel-accent)}
+#operator-panel #grab{background-color:#73521c;border-color:#d3a34e}
+#operator-panel #lift[data-ready=true]{background-color:#285948;border-color:#92e5bf}
+#operator-panel #lift[data-travel=true]{background-color:#453762;border-color:#ad94e3}
+#operator-panel #timer{border-inline-start:3px solid var(--panel-accent)}
+#operator-panel #hud{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center}
+#operator-panel #hud span{padding:5px}
+body[data-display=classic] #telemetry{display:none}
+body[data-display=classic] #hud{position:absolute;inset:8px 8px auto;pointer-events:none;z-index:1}
+body[data-display=classic] #overlay{z-index:2}
+body[data-display=classic] #operator-panel{grid-template-areas:"camera camera" "map controls"}
+body[data-display=classic] #operator-panel.no-map{grid-template-areas:"camera camera" "controls controls"}
+.play-bar{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.play-bar h2{order:-1;margin:0 auto 0 0;font-size:clamp(1rem,2.5vw,1.35rem);overflow-wrap:anywhere}
+.play-bar button{min-height:44px;padding:6px 10px}
+#test-artwork-status{flex-basis:100%;margin:0}
+@media(min-width:1000px) and (min-height:650px) and (pointer:fine){
+  #operator-panel{--camera-budget:max(210px,calc(100dvh - 435px));grid-template:"telemetry telemetry" "camera map" "controls controls" / minmax(0,1fr) 156px}
+  #operator-panel #view{width:min(100%,calc(var(--camera-budget) * 16 / 9))}
+  #operator-panel .bottom{justify-content:center}
+  #operator-panel .action{max-width:440px;display:grid;grid-template-columns:1fr 1fr}
+  body[data-display=classic] #operator-panel{grid-template-areas:"camera map" "controls controls"}
+  body[data-display=console] #operator-panel{--camera-budget:max(240px,calc(100dvh - 255px));grid-template:"camera telemetry" auto "camera map" auto "camera controls" 1fr / minmax(0,1fr) minmax(300px,34%)}
+  body[data-display=console] #operator-panel #view{align-self:center}
+  body[data-display=console] #operator-panel.no-map{grid-template-areas:"camera telemetry" "camera controls" "camera controls"}
+  body[data-display=console] #operator-panel .bottom{flex-wrap:wrap}
+}
+@media(max-width:700px) and (orientation:portrait){
+  #operator-panel{grid-template:"telemetry telemetry" "camera camera" "map map" "controls controls" / 1fr 1fr}
+  body[data-display=classic] #operator-panel{grid-template-areas:"camera camera" "map map" "controls controls"}
+  body[data-display=touch] #operator-panel:not(.no-map){grid-template-areas:"telemetry map" "camera camera" "controls controls"}
+  #operator-panel.no-map{grid-template-areas:"telemetry telemetry" "camera camera" "controls controls"}
+  body[data-display=classic] #operator-panel.no-map{grid-template-areas:"camera camera" "controls controls"}
+  #map-panel{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px;justify-self:end}
+  #map-key{grid-column:1/-1}
+  #map-panel #map{width:72px}
+  #control-deck .controls button,#control-deck .action button{min-height:44px;padding-inline:4px}
+  #control-deck .controls{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-height:550px) and (orientation:landscape) and (pointer:coarse){
+  #operator-panel{grid-template:"telemetry telemetry" "camera controls" "map controls" / minmax(0,1fr) minmax(225px,38%)}
+  #operator-panel.no-map{grid-template-areas:"telemetry telemetry" "camera controls" "camera controls"}
+  body[data-display=classic] #operator-panel{grid-template-areas:"camera controls" "map controls"}
+  body[data-display=classic] #operator-panel.no-map{grid-template-areas:"camera controls" "camera controls"}
+  #control-deck .bottom{flex-wrap:wrap}
+  #control-deck .action{display:grid;grid-template-columns:1fr 1fr;max-width:none}
+  #map-panel #map{width:70px}
+}
 
 #editor{background:#1a282c;border:1px solid #54686e;border-radius:8px;padding:clamp(10px,3vw,24px)}
 #editor h2{margin-top:0}
@@ -42,7 +93,7 @@ body[data-display=dashboard] #lift[data-travel=true]{background:#4b3d64;border-c
 #mission-guide h3,#new-mission-options h3{margin:0 0 6px}
 #mission-guide .options,#new-mission-options .options{margin-bottom:0}
 #editor .options input:not([type=file]){padding:6px;border-radius:5px;border:1px solid #698086;background:#25383c;color:inherit;font:inherit;max-width:100%}
-#edit-plan{overflow:auto;max-width:540px;max-height:65vh;border:1px solid #54686e;border-radius:6px}
+#edit-plan{overflow:auto;max-height:65vh;border:1px solid #54686e;border-radius:6px}
 #edit-grid{display:grid;gap:3px;width:100%}
 #edit-grid[data-tool=wall],#edit-grid[data-tool=erase],#edit-grid[data-tool=pan]{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #edit-grid[data-tool=pan]{cursor:grab}
@@ -71,20 +122,119 @@ body[data-display=dashboard] #lift[data-travel=true]{background:#4b3d64;border-c
 #artwork-license-guide h4{margin:0}
 #artwork-license-guide a{color:#a1e5d1}
 #artwork-license-details-field[hidden]{display:none}
+
+.editor-toolbar{position:sticky;top:0;z-index:3;background:#1a282c;border-bottom:1px solid #638086;padding:4px 0}
+#editor .compact-options{gap:6px 10px;margin:6px 0}
+#editor .compact-options button{min-height:44px;touch-action:manipulation;padding:6px 10px}
+#edit-test{background:#285948;border-color:#80d2ae}
+.editor-workspace{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(265px,1fr);gap:16px;margin-top:14px}
+.editor-workspace h3{margin:0 0 8px}
+.editor-plan-pane,.editor-inspector{min-width:0}
+.editor-inspector{padding:12px;background:#142328;border:1px solid #54686e;border-radius:8px}
+#editor #inspect-selection{overflow-wrap:anywhere;font-weight:650}
+.editor-files input[type=file]{max-width:100%}
+#edit-dirty{margin:8px 0;color:#ffd38a}
+.map-key{display:block;margin-top:4px;font-size:.72rem}
+#edit-dirty:empty{display:none}
+.plan-help{font-size:.85rem;margin:8px 0;color:#becfca}
+#edit-grid button[data-marker]{color:var(--marker-color)}
+#edit-grid button[data-inspected=true]{box-shadow:inset 0 0 0 2px #ffcd70}
+#edit-grid button{scroll-margin-top:160px;font-size:clamp(9px,1.6vw,14px)}
+#editor details{scroll-margin-top:160px}
+@media(max-width:760px){
+  .editor-workspace{grid-template-columns:minmax(0,1fr)}
+  .editor-toolbar label:first-child{flex-basis:100%}
+  #editor .compact-options select{width:auto;max-width:min(235px,65vw)}
+}
+@media(max-height:530px){.editor-toolbar{position:static}}
+
+
+.editor-workspace{grid-template-columns:124px minmax(0,1fr) minmax(230px,30%);gap:12px}
+.editor-palette{position:sticky;top:124px;align-self:start;padding:9px;background:#142328;border:1px solid #54686e;border-radius:8px}
+.editor-palette h3{font-size:.95rem}
+.palette-group{display:grid;gap:4px}
+.palette-group+.palette-group{border-top:1px solid #54686e;margin-top:8px;padding-top:8px}
+.palette-group button{display:flex;align-items:center;gap:7px;min-width:0;min-height:44px;padding:4px 6px;text-align:left;touch-action:manipulation;font-size:.85rem}
+.palette-group button span{display:grid;place-items:center;width:1.6rem;flex-shrink:0;min-height:1.45rem;border-radius:4px;background:#142328;font-weight:750}
+.palette-group button[aria-pressed=true]{color:#182126;background:#ffd38a;border-color:#ffd38a}
+.palette-group button[aria-pressed=true] span{color:#ffd38a}
+#tool-help{font-size:.88rem;margin:0 0 6px;color:#ddede6}
+#editor-quick-start ol{padding-inline-start:1.4rem}
+#editor-quick-start li+li{margin-top:5px}
+#edit-plan{background:#101c21;padding:5px}
+@media(max-width:900px){
+  .editor-workspace{grid-template-columns:minmax(0,1fr)}
+  .editor-palette{position:static}
+  .palette-group{grid-template-columns:repeat(auto-fit,minmax(53px,1fr))}
+  .palette-group button{flex-direction:column;justify-content:center;gap:2px;text-align:center;font-size:.73rem}
+}
+
 #package-status:empty{display:none}
-</style></head><body data-display="mobile" data-skin="ems"><header>
+
+[hidden]{display:none!important}
+.app-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;border-bottom:1px solid #40585c;padding:16px 0 12px;margin-bottom:18px}
+.app-nav button,.mission-card,.primary-action{touch-action:manipulation;min-height:44px}
+.app-nav [aria-current=page]{background:#21463f;border-color:#80d2ae}
+#mission-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:12px;margin:12px 0 20px}
+.mission-card{display:grid;align-content:start;gap:8px;text-align:left;padding:16px;background:#1b2c30}
+.mission-card strong{font-size:1.2rem;overflow-wrap:anywhere}
+.mission-card small{font-weight:400}
+.mission-card:first-child{border-color:#c6a36b}
+.start-here{color:#ffd38a;font-weight:650}
+#briefing,#settings,#about{max-width:680px}
+#briefing li{margin:.45em 0}
+#briefing-title{overflow-wrap:anywhere}
+.primary-action{background:#285948;border-color:#80d2ae}
+#app a{color:#a6e0d2}
+#open-mission-package{max-width:100%}
+.play-bar{margin-bottom:10px}
+</style></head><body data-display="touch" data-skin="ems"><header>
   <div>
     <small><a class="site-link" href="https://chicagobots.org" target="_blank" rel="noopener noreferrer">CHIBOTS - CHICAGO AREA ROBOTICS GROUP</a></small>
     <h1><a class="site-link" href="https://chicagobots.org/2026/12/05/chibots-rescue-mission-intro/" target="_blank" rel="noopener noreferrer">ChiBots: RESCUE MISSION</a></h1>
   </div>
-  <small><a href="https://github.com/ChiBots-Group/rescue-mission" target="_blank" rel="noopener noreferrer">V0.2 STAGE 5</a></small>
+  <small><a href="https://github.com/ChiBots-Group/rescue-mission" target="_blank" rel="noopener noreferrer">V0.2 STAGE 6D</a></small>
 </header>
-<p class="muted">v0.2 development preview · <a style="color:inherit" href="./legacy/v0.1/">Play the original v0.1 prototype</a></p>
-<p><button id="create-mission" type="button">Create Mission</button>
-<button id="exit-test" type="button" hidden>End test and return to editor</button></p>
+<nav class="app-nav" aria-label="Main navigation">
+  <button id="nav-play" type="button" aria-current="page">Play</button>
+  <button id="create-mission" type="button">Create</button>
+  <button id="nav-settings" type="button">Settings</button>
+  <button id="nav-about" type="button">About</button>
+</nav>
+<main id="app">
+<section id="mission-selection" aria-labelledby="play-heading">
+  <h2 id="play-heading" tabindex="-1">Choose a mission</h2>
+  <div id="mission-cards"></div>
+  <label>Open mission ZIP <input id="open-mission-package" type="file" accept=".zip,application/zip" aria-describedby="package-help"></label>
+  <p id="package-help" class="muted">To reopen an editable draft, choose Create and use Open draft.</p>
+</section>
+<section id="briefing" hidden aria-labelledby="briefing-title">
+  <button id="briefing-back" type="button">All missions</button>
+  <h2 id="briefing-title" tabindex="-1"></h2>
+  <p id="briefing-goal"></p>
+  <h3>How to play</h3>
+  <ol id="briefing-steps"></ol>
+  <details id="package-attribution" hidden><summary>Mission artwork credits</summary><ul id="package-credits"></ul></details>
+  <p><button id="briefing-start" class="primary-action" type="button">Start mission</button></p>
+</section>
+<p id="package-status" role="status" hidden></p>
 <section id="editor" hidden aria-labelledby="editor-heading">
   <h2 id="editor-heading">Mission Editor</h2>
-  <button id="new-mission" type="button">New Mission</button>
+  <div class="options editor-entry">
+    <button id="new-mission" type="button">New Mission</button>
+    <button id="open-my-artwork" type="button">My Artwork</button>
+    <button id="open-editor-help" type="button">Editor help</button>
+  </div>
+  <details id="editor-quick-start" open>
+    <summary id="editor-help-heading">Quick start</summary>
+    <ol>
+      <li>Choose <strong>New Mission</strong> for a starter and a guide, or use <strong>Open draft</strong> to continue saved work.</li>
+      <li>Pick a floor, then pick a tool. Try <strong>Wall</strong> and drag across open tiles. <strong>Undo</strong> reverses the stroke.</li>
+      <li>Use <strong>Inspect</strong> and select a marked tile. Edit its properties in the Inspector and choose <strong>Apply Properties</strong>.</li>
+      <li><strong>Validate</strong> lists issues you can jump to. <strong>Test play</strong> runs your draft. End the test to return to editing.</li>
+      <li><strong>Download draft</strong> saves editable work. <strong>Export playable mission ZIP</strong> creates a file other players can open from Play.</li>
+    </ol>
+  </details>
   <section id="new-mission-options" hidden aria-labelledby="new-mission-heading">
     <h3 id="new-mission-heading">Choose a mission starter</h3>
     <div class="options">
@@ -103,228 +253,257 @@ body[data-display=dashboard] #lift[data-travel=true]{background:#4b3d64;border-c
       <button id="guide-close" type="button">Close guide</button>
     </div>
   </section>
-  <div class="options">
-    <label>Mission title <input id="edit-title" maxlength="80"></label>
-    <label>Floor <select id="edit-floor"></select></label>
-    <label>Tool <select id="edit-tool">
-      <option value="wall">Paint wall</option>
-      <option value="erase">Erase wall</option>
-      <option value="pan">Pan floor plan</option>
-      <option value="spawn">Place robot start</option>
-      <option value="zone">Place delivery zone</option>
-      <option value="target">Add rescue target</option>
-      <option value="obstacle">Add solid obstacle</option>
-      <option value="door">Add decorative door</option>
-      <option value="elevator">Place linked elevator pair</option>
-      <option value="remove">Remove target, fixture, or elevator pair</option>
-    </select></label>
-  </div>
-  <div class="options">
-    <label>New floor name <input id="edit-floor-name" maxlength="40"></label>
-    <label>Width <input id="edit-floor-width" type="number" min="5" max="16" value="7"></label>
-    <label>Height <input id="edit-floor-height" type="number" min="5" max="16" value="5"></label>
-    <button id="edit-add-floor" type="button">Add Floor</button>
-    <label>Start or arrival heading <select id="edit-heading">
-      <option value="0">East</option>
-      <option value="1.5707963267948966">South</option>
-      <option value="3.141592653589793">West</option>
-      <option value="-1.5707963267948966">North</option>
-    </select></label>
-  </div>
-  <p>Tap a tile or drag a wall stroke. To look around a zoomed plan, choose Pan and drag. S = start, E = elevator, T = target, D = delivery zone, X = solid obstacle, P = decorative doorway. For an elevator pair, choose a tile on each of two floors.</p>
-  <div class="options">
-    <label>Zoom <input id="edit-zoom" type="range" min="100" max="250" value="100" step="25"></label>
-    <output id="edit-zoom-value" for="edit-zoom">100%</output>
-    <button id="edit-fit" type="button">Fit plan</button>
-  </div>
-  <div id="edit-plan" tabindex="0" aria-label="Floor plan viewport. Use arrow keys to pan when zoomed.">
-    <div id="edit-grid" aria-label="Floor plan"></div>
-  </div>
-  <details>
-    <summary>Rename or reorder floors</summary>
-    <div class="options">
-      <label>Current floor name <input id="edit-rename-floor" maxlength="40"></label>
-      <button id="apply-floor-name" type="button">Rename Floor</button>
-      <button id="move-floor-up" type="button">Move Earlier</button>
-      <button id="move-floor-down" type="button">Move Later</button>
+  <div class="editor-toolbar" role="group" aria-label="Plan tools">
+    <div class="options compact-options">
+      <label>Mission title <input id="edit-title" maxlength="80"></label>
+      <label>Floor <select id="edit-floor"></select></label>
+
     </div>
-  </details>
-  <details>
-    <summary>Resize current floor</summary>
-    <div class="options">
-      <label>New width <input id="resize-width" type="number" min="5" max="16"></label>
-      <label>New height <input id="resize-height" type="number" min="5" max="16"></label>
-      <button id="apply-resize" type="button">Resize Floor</button>
+    <div class="options compact-options">
+      <button id="edit-undo" type="button">Undo</button>
+      <button id="edit-redo" type="button">Redo</button>
+      <button id="edit-validate" type="button">Validate</button>
+      <button id="edit-test" type="button">Test play</button>
     </div>
-  </details>
-  <details id="entity-panel">
-    <summary>Entity properties</summary>
-    <div class="options">
-      <label>Entity <select id="inspect-entity"></select></label>
-      <label>Destination floor <select id="inspect-floor"></select></label>
-      <label>Column <input id="inspect-x" type="number" min="2"></label>
-      <label>Row <input id="inspect-y" type="number" min="2"></label>
-      <label id="inspect-heading-field">Heading <select id="inspect-heading">
-        <option value="0">East</option><option value="1.5707963267948966">South</option>
-        <option value="3.141592653589793">West</option><option value="-1.5707963267948966">North</option>
-      </select></label>
-      <label id="inspect-radius-field">Interaction radius <input id="inspect-radius" type="number" min="0.25" max="1.5" step="any"></label>
-      <label id="inspect-art-field">Target appearance <select id="inspect-art">
-        <option value="core/person">Gold target</option><option value="core/marker">Blue target</option>
-      </select></label>
-      <button id="apply-entity" type="button">Apply Properties</button>
-      <button id="duplicate-entity" type="button" hidden>Duplicate to Location</button>
+  </div>
+  <div class="editor-files">
+    <p id="edit-dirty"></p>
+    <div class="options compact-options">
+      <button id="edit-save" type="button">Download draft</button>
+      <button id="edit-export-pack" type="button">Export playable mission ZIP</button>
+      <label>Open draft <input id="edit-open" type="file" accept=".json,.zip,application/json,application/zip"></label>
+      <button id="edit-close" type="button">Return to game</button>
     </div>
-    <p id="inspect-info"></p>
-    <fieldset id="custom-artwork" hidden>
-      <legend>Import target artwork</legend>
-      <div class="options">
-        <label>Title <input id="artwork-title" maxlength="100"></label>
-        <label>Creator <input id="artwork-creator" maxlength="100"></label>
-        <label>Artwork license
-          <select id="artwork-license" required>
-            <option value="">Choose a license</option>
-            <option value="CC0-1.0">CC0 1.0</option>
-            <option value="CC-BY-4.0">CC BY 4.0</option>
-            <option value="CC-BY-SA-4.0">CC BY-SA 4.0</option>
-            <option value="other">Other license or permission</option>
-          </select>
-        </label>
-        <button id="artwork-license-help" type="button" aria-controls="artwork-license-guide" aria-expanded="false">Explain licenses</button>
-        <label id="artwork-license-details-field" hidden>License name or permission terms
-          <input id="artwork-license-details" maxlength="100">
-        </label>
-        <label>PNG or WebP <input id="artwork-file" type="file" accept="image/png,image/webp"></label>
+  </div>
+  <div class="editor-workspace">
+    <section class="editor-palette" aria-labelledby="palette-heading">
+      <h3 id="palette-heading">Tools</h3>
+      <div class="palette-group" role="group" aria-label="Edit">
+        <button id="tool-inspect" type="button" aria-pressed="true" aria-describedby="tool-help"><span aria-hidden="true">↖</span>Inspect</button>
+        <button id="tool-pan" type="button" aria-pressed="false" aria-describedby="tool-help"><span aria-hidden="true">✥</span>Pan</button>
+        <button id="tool-wall" type="button" aria-pressed="false" aria-describedby="tool-help"><span aria-hidden="true">▦</span>Wall</button>
+        <button id="tool-erase" type="button" aria-pressed="false" aria-describedby="tool-help"><span aria-hidden="true">▧</span>Erase</button>
+        <button id="tool-remove" type="button" aria-pressed="false" aria-describedby="tool-help"><span aria-hidden="true">×</span>Remove</button>
       </div>
-      <section id="artwork-license-guide" hidden aria-labelledby="artwork-license-guide-title">
-        <h4 id="artwork-license-guide-title">Artwork licenses</h4>
-        <ul>
-          <li><a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener noreferrer">CC0 1.0</a> allows reuse and adaptation without a license requirement to give credit.</li>
-          <li><a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a> allows reuse and adaptation, including commercial use, with attribution.</li>
-          <li><a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a> adds a share-alike requirement for adaptations. ChiBots reviews compatibility before bundling.</li>
-          <li><strong>Other license or permission</strong> records the license name or permission terms that actually apply to the artwork.</li>
-        </ul>
-        <p>Choose the terms that apply to your image. See the <a href="https://github.com/ChiBots-Group/rescue-mission/blob/main/docs/policies/LICENSING_AND_ASSETS.md" target="_blank" rel="noopener noreferrer">ChiBots asset policy</a>.</p>
+      <div class="palette-group" role="group" aria-label="Place">
+        <button id="tool-spawn" type="button" aria-pressed="false" aria-describedby="tool-help"><span aria-hidden="true">S</span>Start</button>
+        <button id="tool-zone" type="button" aria-pressed="false" aria-describedby="tool-help"><span aria-hidden="true">D</span>Zone</button>
+        <button id="tool-target" type="button" aria-pressed="false" aria-describedby="tool-help"><span aria-hidden="true">T</span>Target</button>
+        <button id="tool-elevator" type="button" aria-pressed="false" aria-describedby="tool-help"><span aria-hidden="true">E</span>Elevator</button>
+        <button id="tool-obstacle" type="button" aria-pressed="false" aria-describedby="tool-help"><span aria-hidden="true">X</span>Obstacle</button>
+        <button id="tool-door" type="button" aria-pressed="false" aria-describedby="tool-help"><span aria-hidden="true">P</span>Door</button>
+      </div>
+    </section>
+    <section class="editor-plan-pane" aria-labelledby="plan-heading">
+      <h3 id="plan-heading">Floor plan</h3>
+      <p id="tool-help"></p>
+      <div class="options compact-options"><label id="edit-heading-field" hidden>Start or arrival heading <select id="edit-heading">
+          <option value="0">East</option>
+          <option value="1.5707963267948966">South</option>
+          <option value="3.141592653589793">West</option>
+          <option value="-1.5707963267948966">North</option>
+        </select></label></div>
+      <div class="options compact-options">
+        <label>Zoom <input id="edit-zoom" type="range" min="100" max="250" value="100" step="25"></label>
+        <output id="edit-zoom-value" for="edit-zoom">100%</output>
+        <button id="edit-fit" type="button">Fit plan</button>
+      </div>
+      <div id="edit-plan" tabindex="0" aria-label="Floor plan viewport. Arrow keys pan here, or move between tiles when a tile has focus.">
+        <div id="edit-grid" role="group" aria-label="Floor plan tiles"></div>
+      </div>
+      <p class="plan-help">Keyboard: Tab to the plan, then use arrow keys to move and Enter or Space to apply the tool.</p>
+      <p class="plan-help" id="plan-legend"></p>
+      <a href="#entity-panel">Go to entity properties</a>
+      <p id="edit-status" role="status" aria-live="polite"></p>
+      <section id="draft-diagnostics" aria-labelledby="draft-diagnostics-title" hidden>
+        <h3 id="draft-diagnostics-title">Draft validation</h3>
+        <ul id="draft-issues"></ul>
       </section>
-      <img id="artwork-preview" alt="Selected custom target artwork" hidden>
-      <p id="artwork-credit"></p><p>Use artwork you have permission to share and include its credit.</p>
-    </fieldset>
-  </details>
-  <details id="asset-library-panel">
-    <summary>Built-in artwork library</summary>
-    <div class="options">
-      <label>Library <select id="asset-library"></select></label>
-      <label>Use for <select id="asset-usage">
-        <option value="wall">Walls on current floor</option>
-        <option value="floor">Current floor surface</option>
-        <option value="target">Selected rescue target</option>
-        <option value="elevator">Selected elevator endpoint</option>
-        <option value="obstacle">Selected obstacle</option>
-        <option value="door">Selected decorative doorway</option>
-        <option value="zone">Selected mission zone</option>
-        <option value="robot">Mission robot overlay</option>
-      </select></label>
-      <label>Artwork <select id="asset-pick"></select></label>
-      <button id="apply-library-art" type="button">Apply Artwork</button>
-      <button id="reset-library-art" type="button">Restore Default Artwork</button>
-    </div>
-    <img id="library-art-preview" alt="Preview of the selected built-in artwork">
-    <p id="library-art-credit"></p>
-    <p>For entity artwork, first choose the entity under Entity properties.</p>
-  </details>
-  <details id="target-group-panel">
-    <summary>Target groups</summary>
-    <div class="options">
-      <label>Group <select id="edit-target-group"></select></label>
-      <label>Group name <input id="group-title" maxlength="80"></label>
-      <button id="add-target-group" type="button">Add Group</button>
-      <button id="remove-target-group" type="button">Remove Group</button>
-    </div>
-    <fieldset id="group-targets"><legend>Group members</legend></fieldset>
-    <button id="apply-target-group" type="button">Apply Group</button>
-  </details>
-  <details id="objective-panel">
-    <summary>Mission objectives</summary>
-    <div class="options">
-      <label>Objective <select id="edit-objective"></select></label>
-      <button id="add-objective" type="button">Add Objective</button>
-      <button id="remove-objective" type="button">Remove Objective</button>
-    </div>
-    <div class="options">
-      <label>Name <input id="objective-title" maxlength="80"></label>
-      <label>Objective type <select id="objective-type">
-        <option value="rescue">Rescue targets</option><option value="visit-zone">Reach the zone</option>
-        <option value="survive">Stay active for a duration</option>
-      </select></label>
-      <label id="objective-progress-field">Count when <select id="objective-state">
-        <option value="located">Discovered on recovery</option><option value="secured">Recovered</option><option value="delivered">Delivered</option>
-      </select></label>
-      <label id="objective-count-field">Required count <input id="objective-count" type="number" min="0"></label>
-      <label id="objective-group-field">Target group <select id="objective-group"></select></label>
-      <label id="objective-duration-field">Duration in seconds <input id="objective-duration" type="number" min="1" max="3600"></label>
-    </div>
-    <p id="objective-zone-note" hidden>Use the delivery-zone tile as the destination. Move it away from the robot start to make a navigation challenge.</p>
-    <fieldset id="objective-targets"><legend>Eligible targets</legend></fieldset>
-    <fieldset id="objective-prerequisites"><legend>Prerequisite objectives</legend></fieldset>
-    <button id="apply-objective" type="button">Apply Objective</button>
-  </details>
-  <details id="mission-settings">
-    <summary>Robots, timer, and failure rules</summary>
-    <fieldset id="allowed-robots"><legend>Allowed robots</legend></fieldset>
-    <div class="options">
-      <label>Default robot <select id="default-robot"></select></label>
-      <label>Test robot <select id="test-robot"></select></label>
-    </div>
-    <p id="robot-warning" role="status"></p>
-    <div class="options">
-      <label>Timer <select id="mission-timer">
-        <option value="hidden">Hidden</option><option value="count-up">Count up</option><option value="countdown">Countdown</option>
-      </select></label>
-      <label id="countdown-field">Countdown seconds <input id="countdown-seconds" type="number" min="5" max="3600" value="60"></label>
-      <label id="timeout-field"><input id="fail-on-timeout" type="checkbox"> Fail at zero</label>
-      <label>Missed recovery limit (0 = off) <input id="miss-limit" type="number" min="0" max="99" value="0"></label>
-    </div>
-    <button id="apply-mission-settings" type="button">Apply Mission Settings</button>
-    <p>The test robot comes from the saved allowed list. A missed recovery is an unsuccessful attempt to pick up a target.</p>
-  </details>
-  <p id="edit-dirty"></p>
-  <div class="options">
-    <button id="edit-undo" type="button">Undo</button>
-    <button id="edit-redo" type="button">Redo</button>
-    <button id="edit-validate" type="button">Validate</button>
-    <button id="edit-test" type="button">Test play</button>
-    <button id="edit-save" type="button">Download draft</button>
-    <button id="edit-export-pack" type="button">Export playable mission ZIP</button>
-    <label>Open draft <input id="edit-open" type="file" accept=".json,.zip,application/json,application/zip"></label>
-    <button id="edit-close" type="button">Return to game</button>
+      <details id="manage-floors"><summary>Manage floors</summary>
+        <div class="options">
+          <label>New floor name <input id="edit-floor-name" maxlength="40"></label>
+          <label>Width <input id="edit-floor-width" type="number" min="5" max="16" value="7"></label>
+          <label>Height <input id="edit-floor-height" type="number" min="5" max="16" value="5"></label>
+          <button id="edit-add-floor" type="button">Add Floor</button>
+        </div>
+        <details>
+          <summary>Rename or reorder floors</summary>
+          <div class="options">
+            <label>Current floor name <input id="edit-rename-floor" maxlength="40"></label>
+            <button id="apply-floor-name" type="button">Rename Floor</button>
+            <button id="move-floor-up" type="button">Move Earlier</button>
+            <button id="move-floor-down" type="button">Move Later</button>
+          </div>
+        </details>
+        <details>
+          <summary>Resize current floor</summary>
+          <div class="options">
+            <label>New width <input id="resize-width" type="number" min="5" max="16"></label>
+            <label>New height <input id="resize-height" type="number" min="5" max="16"></label>
+            <button id="apply-resize" type="button">Resize Floor</button>
+          </div>
+        </details>
+      </details>
+    </section>
+    <aside class="editor-inspector" aria-labelledby="inspector-heading">
+      <h3 id="inspector-heading">Inspector</h3>
+      <details id="entity-panel" open>
+        <summary>Entity properties</summary>
+        <p id="inspect-selection"></p>
+        <div class="options">
+          <label>Entity <select id="inspect-entity"></select></label>
+          <label>Destination floor <select id="inspect-floor"></select></label>
+          <label>Column <input id="inspect-x" type="number" min="2"></label>
+          <label>Row <input id="inspect-y" type="number" min="2"></label>
+          <label id="inspect-heading-field">Heading <select id="inspect-heading">
+              <option value="0">East</option><option value="1.5707963267948966">South</option>
+              <option value="3.141592653589793">West</option><option value="-1.5707963267948966">North</option>
+            </select></label>
+          <label id="inspect-radius-field">Interaction radius <input id="inspect-radius" type="number" min="0.25" max="1.5" step="any"></label>
+          <label id="inspect-art-field">Target appearance <select id="inspect-art">
+              <option value="core/person">Gold target</option><option value="core/marker">Blue target</option>
+            </select></label>
+          <button id="apply-entity" type="button">Apply Properties</button>
+          <button id="duplicate-entity" type="button" hidden>Duplicate to Location</button>
+        </div>
+        <p id="inspect-info"></p>
+      </details>
+      <details id="my-artwork">
+        <summary>My Artwork</summary>
+        <p>Images belong to this mission. Enter credits and add a PNG or WebP, or choose an existing image to edit its credits. Select a target in the Inspector to apply an image.</p>
+        <div class="options">
+          <label>Mission images <select id="mission-artwork-picker"></select></label>
+          <button id="apply-mission-artwork" type="button">Apply to selected target</button>
+        </div>
+        <fieldset>
+          <legend>Image and credits</legend>
+          <div class="options">
+            <label>Title <input id="artwork-title" maxlength="100"></label>
+            <label>Creator <input id="artwork-creator" maxlength="100"></label>
+            <label>Artwork license
+              <select id="artwork-license" required>
+                <option value="">Choose a license</option>
+                <option value="CC0-1.0">CC0 1.0</option>
+                <option value="CC-BY-4.0">CC BY 4.0</option>
+                <option value="CC-BY-SA-4.0">CC BY-SA 4.0</option>
+                <option value="other">Other license or permission</option>
+              </select>
+            </label>
+            <button id="artwork-license-help" type="button" aria-controls="artwork-license-guide" aria-expanded="false">Explain licenses</button>
+            <label id="artwork-license-details-field" hidden>License name or permission terms
+              <input id="artwork-license-details" maxlength="100">
+            </label>
+            <label>Add new PNG or WebP <input id="artwork-file" type="file" accept="image/png,image/webp"></label>
+          </div>
+          <section id="artwork-license-guide" hidden aria-labelledby="artwork-license-guide-title">
+            <h4 id="artwork-license-guide-title">Artwork licenses</h4>
+            <ul>
+              <li><a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener noreferrer">CC0 1.0</a> allows reuse and adaptation without a license requirement to give credit.</li>
+              <li><a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a> allows reuse and adaptation, including commercial use, with attribution.</li>
+              <li><a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a> adds a share-alike requirement for adaptations. ChiBots reviews compatibility before bundling.</li>
+              <li><strong>Other license or permission</strong> records the license name or permission terms that actually apply to the artwork.</li>
+            </ul>
+            <p>Choose the terms that apply to your image. See the <a href="https://github.com/ChiBots-Group/rescue-mission/blob/main/docs/policies/LICENSING_AND_ASSETS.md" target="_blank" rel="noopener noreferrer">ChiBots asset policy</a>.</p>
+          </section>
+          <img id="artwork-preview" alt="Selected custom image" hidden>
+          <button id="save-artwork-credits" type="button" disabled>Save credits</button>
+          <p id="artwork-credit"></p>
+          <p id="my-artwork-status" role="status"></p><p>Use artwork you have permission to share and include its credit.</p>
+        </fieldset>
+      </details>
+      <details id="asset-library-panel">
+        <summary>Built-in artwork library</summary>
+        <div class="options">
+          <label>Library <select id="asset-library"></select></label>
+          <label>Use for <select id="asset-usage">
+              <option value="wall">Walls on current floor</option>
+              <option value="floor">Current floor surface</option>
+              <option value="target">Selected rescue target</option>
+              <option value="elevator">Selected elevator endpoint</option>
+              <option value="obstacle">Selected obstacle</option>
+              <option value="door">Selected decorative doorway</option>
+              <option value="zone">Selected mission zone</option>
+              <option value="robot">Mission robot overlay</option>
+            </select></label>
+          <label>Artwork <select id="asset-pick"></select></label>
+          <button id="apply-library-art" type="button">Apply Artwork</button>
+          <button id="reset-library-art" type="button">Restore Default Artwork</button>
+        </div>
+        <img id="library-art-preview" alt="Preview of the selected built-in artwork">
+        <p id="library-art-credit"></p>
+        <p>For entity artwork, first choose the entity under Entity properties.</p>
+      </details>
+      <details id="target-group-panel">
+        <summary>Target groups</summary>
+        <div class="options">
+          <label>Group <select id="edit-target-group"></select></label>
+          <label>Group name <input id="group-title" maxlength="80"></label>
+          <button id="add-target-group" type="button">Add Group</button>
+          <button id="remove-target-group" type="button">Remove Group</button>
+        </div>
+        <fieldset id="group-targets"><legend>Group members</legend></fieldset>
+        <button id="apply-target-group" type="button">Apply Group</button>
+      </details>
+      <details id="objective-panel">
+        <summary>Mission objectives</summary>
+        <div class="options">
+          <label>Objective <select id="edit-objective"></select></label>
+          <button id="add-objective" type="button">Add Objective</button>
+          <button id="remove-objective" type="button">Remove Objective</button>
+        </div>
+        <div class="options">
+          <label>Name <input id="objective-title" maxlength="80"></label>
+          <label>Objective type <select id="objective-type">
+              <option value="rescue">Rescue targets</option><option value="visit-zone">Reach the zone</option>
+              <option value="survive">Stay active for a duration</option>
+            </select></label>
+          <label id="objective-progress-field">Count when <select id="objective-state">
+              <option value="located">Discovered on recovery</option><option value="secured">Recovered</option><option value="delivered">Delivered</option>
+            </select></label>
+          <label id="objective-count-field">Required count <input id="objective-count" type="number" min="0"></label>
+          <label id="objective-group-field">Target group <select id="objective-group"></select></label>
+          <label id="objective-duration-field">Duration in seconds <input id="objective-duration" type="number" min="1" max="3600"></label>
+        </div>
+        <p id="objective-zone-note" hidden>Use the delivery-zone tile as the destination. Move it away from the robot start to make a navigation challenge.</p>
+        <fieldset id="objective-targets"><legend>Eligible targets</legend></fieldset>
+        <fieldset id="objective-prerequisites"><legend>Prerequisite objectives</legend></fieldset>
+        <button id="apply-objective" type="button">Apply Objective</button>
+      </details>
+      <details id="mission-settings">
+        <summary>Robots, timer, and failure rules</summary>
+        <fieldset id="allowed-robots"><legend>Allowed robots</legend></fieldset>
+        <div class="options">
+          <label>Default robot <select id="default-robot"></select></label>
+          <label>Test robot <select id="test-robot"></select></label>
+        </div>
+        <p id="robot-warning" role="status"></p>
+        <div class="options">
+          <label>Timer <select id="mission-timer">
+              <option value="hidden">Hidden</option><option value="count-up">Count up</option><option value="countdown">Countdown</option>
+            </select></label>
+          <label id="countdown-field">Countdown seconds <input id="countdown-seconds" type="number" min="5" max="3600" value="60"></label>
+          <label id="timeout-field"><input id="fail-on-timeout" type="checkbox"> Fail at zero</label>
+          <label>Missed recovery limit (0 = off) <input id="miss-limit" type="number" min="0" max="99" value="0"></label>
+        </div>
+        <button id="apply-mission-settings" type="button">Apply Mission Settings</button>
+        <p>The test robot comes from the saved allowed list. A missed recovery is an unsuccessful attempt to pick up a target.</p>
+      </details>
+    </aside>
   </div>
-  <p id="edit-status" role="status" aria-live="polite"></p>
-  <section id="draft-diagnostics" aria-labelledby="draft-diagnostics-title" hidden>
-    <h3 id="draft-diagnostics-title">Draft validation</h3>
-    <ul id="draft-issues"></ul>
-  </section>
 </section>
-<div id="play-screen">
+<section id="settings" hidden aria-labelledby="settings-heading">
+<h2 id="settings-heading" tabindex="-1">Settings</h2>
 <div class="options">
-  <label>Mission <select id="mission"></select></label>
-  <label>Open mission ZIP <input id="open-mission-package" type="file" accept=".zip,application/zip"></label>
-  <p id="package-status" role="status"></p>
-  <details id="package-format">
-    <summary>Mission ZIP format</summary>
-    <p>Packages include the mission definition, image credits, and required library versions. Dependencies are resolved from the bundled build.</p>
-    <button id="download-package-schema" type="button">Download manifest schema</button>
-    <button id="download-mission-schema" type="button">Download mission schema</button>
-  </details>
-  <details id="package-attribution" hidden><summary>Mission artwork credits</summary><ul id="package-credits"></ul></details>
-  <label>Display
+  <label><input type="checkbox" id="show-map" checked> Show minimap</label>
+  <label>Layout
     <select id="display-mode">
-      <option value="onscreen">1. Original on-screen</option>
-      <option value="mobile" selected>2. Mobile-friendly</option>
-      <option value="dashboard">3. Dashboard</option>
+      <option value="classic">Classic</option>
+      <option value="touch" selected>Touch Controller</option>
+      <option value="console">Operator Console</option>
     </select>
   </label>
 </div>
-<div id="dashboard-options" class="options" hidden>
+<div id="dashboard-options" class="options">
   <label>Skin
     <select id="dashboard-skin">
       <option value="ems" selected>EMS Robot</option>
@@ -335,7 +514,49 @@ body[data-display=dashboard] #lift[data-travel=true]{background:#4b3d64;border-c
   <label>Accent <input type="color" id="dashboard-accent" value="#f1ac48"></label>
   <button id="reset-skin" type="button">Reset accent</button>
 </div>
-<main id="operator-panel"><div id="hud"><div class="hud-left"><span id="timer">TIME 00:00</span><span id="hint">Ready for deployment.</span><span id="active-robot" hidden></span></div><span id="cargo">VICTIM 0/1</span></div><div id="view"><canvas id="screen" width="800" height="450" aria-label="Robot camera view"></canvas><div id="lift-doors" hidden aria-hidden="true"><span></span><span></span></div><canvas id="map" width="160" height="160" aria-label="Building map"></canvas><div id="overlay"><div><h2 id="headline">Robot Search &amp; Rescue</h2><p id="intro">A baby is trapped inside a building. Drive the robot, find the rescue target, pick it up and return to the green deployment zone.</p><button id="start">Start mission</button></div></div></div><div id="status" role="status" aria-live="polite">Ready for deployment.</div><div class="bottom"><div class="controls"><span></span><button data-key="forward" aria-label="Drive forward">▲ Forward</button><span></span><button data-key="left">◀ Left</button><button data-key="back">▼ Reverse</button><button data-key="right">Right ▶</button></div><div class="action"><button id="grab">Recover / E</button><button id="lift" hidden>Elevator / F</button><button id="toggle">Toggle map / M</button><button id="reset">Restart / R</button></div></div><footer id="instructions"></footer></main></div>
+<details><summary>Mission controls</summary><p id="instructions">Start a mission to see its controls.</p></details>
+</section>
+<section id="about" hidden aria-labelledby="about-heading">
+<h2 id="about-heading" tabindex="-1">About ChiBots: Rescue Mission</h2>
+<p>This v0.2 development preview is inspired by the physical robot rescue game built by the Chicago Area Robotics Group. The two-floor mission and Classic-inspired artwork use provisional interpretations of the original.</p>
+<ul>
+  <li><a href="https://chicagobots.org">Chicago Area Robotics Group</a></li>
+  <li><a href="https://chicagobots.org/2026/12/05/chibots-rescue-mission-intro/">Rescue Mission project introduction</a></li>
+  <li><a href="https://github.com/ChiBots-Group/rescue-mission">Source and contribution information on GitHub</a></li>
+  <li><a href="./legacy/v0.1/">Play the original v0.1 prototype</a></li>
+</ul>
+  <details id="package-format">
+    <summary>Mission ZIP format</summary>
+    <p>Packages include the mission definition, image credits, and required library versions. Dependencies are resolved from the bundled build.</p>
+    <button id="download-package-schema" type="button">Download manifest schema</button>
+    <button id="download-mission-schema" type="button">Download mission schema</button>
+  </details>
+</section>
+<div id="play-screen" hidden>
+<div class="play-bar">
+  <button id="leave-mission" type="button">All missions</button>
+  <button id="exit-test" type="button" hidden>End test and return to editor</button>
+  <h2 id="active-mission" tabindex="-1"></h2>
+  <p id="test-artwork-status" role="status" hidden></p>
+</div>
+<div id="operator-panel" role="region" aria-label="Driving console" tabindex="-1">
+  <div id="telemetry"><div id="hud">
+    <div class="hud-left"><span id="timer">TIME 00:00</span><span id="active-robot" hidden></span></div>
+    <span id="cargo">VICTIM 0/1</span>
+  </div></div>
+  <div id="view"><canvas id="screen" width="800" height="450" aria-label="Robot camera view"></canvas><div id="lift-doors" hidden aria-hidden="true"><span></span><span></span></div><div id="overlay"><div><h2 id="headline">Robot Search &amp; Rescue</h2><p id="intro">A baby is trapped inside a building. Drive the robot, find the rescue target, pick it up and return to the green deployment zone.</p><button id="start">Start mission</button></div></div></div>
+  <figure id="map-panel"><figcaption>Minimap <span id="map-assist">(assist)</span></figcaption><canvas id="map" width="160" height="160" aria-label="Building map" aria-describedby="map-key"></canvas><span id="map-key" class="map-key"></span></figure>
+  <div id="control-deck">
+    <dl class="mission-feedback">
+      <div><dt>Goal</dt><dd id="objective" tabindex="0"></dd></div>
+      <div><dt>Action</dt><dd id="hint"></dd></div>
+      <div><dt>Event</dt><dd id="status" role="status" aria-atomic="true"></dd></div>
+    </dl>
+    <div class="bottom"><div class="controls"><span></span><button data-key="forward" aria-label="Drive forward">▲ Forward</button><span></span><button data-key="left">◀ Left</button><button data-key="back">▼ Reverse</button><button data-key="right">Right ▶</button></div><div class="action"><button id="grab">Recover / E</button><button id="lift" hidden>Elevator / F</button><button id="toggle" aria-pressed="true">Minimap / M</button><button id="reset">Restart / R</button></div></div>
+  </div>
+</div>
+</div>
+</main>
 <script>
 const builtInRecords = [{"formatVersion":1,"kind":"asset","id":"core/person","source":"procedural","colors":["#e7a82b","#f5d8a4","#fff0ac"]},{"formatVersion":1,"kind":"asset","id":"core/marker","source":"procedural","colors":["#559fe7","#cceeff","#f4faff"]},{"formatVersion":1,"kind":"target","id":"core/victim","assetRef":"core/person","reach":1.15,"facing":0.55},{"formatVersion":1,"kind":"target","id":"core/marker-target","assetRef":"core/marker","reach":0.8,"facing":0.55},{"formatVersion":1,"kind":"robot","id":"core/prototype-rover","radius":0.19,"speed":1.8,"turnSpeed":2.25,"title":"Prototype Rover","gripperReach":1.15},{"formatVersion":1,"kind":"robot","id":"core/compact-rover","title":"Compact Rover","radius":0.15,"speed":1.55,"turnSpeed":2.75,"gripperReach":0.75},{"formatVersion":1,"kind":"robot","id":"core/scout-rover","title":"Scout Rover","radius":0.13,"speed":2.1,"turnSpeed":2.5,"gripperReach":0},{"formatVersion":1,"kind":"world","id":"prototype/world","tiles":["1111111111111","1000001000001","1000001000001","1000000000001","1110111110111","1000001000001","1000001000001","1000000000001","1011111111101","1000000000001","1000000000001","1111111111111"],"home":{"x":2.5,"y":10.2},"spawn":{"x":2.5,"y":10.2,"heading":-1.5707963267948966},"target":{"x":10.5,"y":1.7,"definitionRef":"core/victim"}},{"formatVersion":1,"kind":"mission","id":"prototype/rescue","title":"Prototype 0.1 compatibility mission","worldRef":"prototype/world","robotRef":"core/prototype-rover","deliveryRadius":0.85},{"formatVersion":1,"kind":"world","id":"training/world","tiles":["1111111","1000001","1000001","1000001","1111111"],"home":{"x":1.5,"y":2.5},"spawn":{"x":1.5,"y":2.5,"heading":0},"target":{"x":4.5,"y":2.5,"definitionRef":"core/marker-target"}},{"formatVersion":1,"kind":"mission","id":"training/recovery","title":"Training Room","worldRef":"training/world","robotRef":"core/prototype-rover","deliveryRadius":0.7},{"formatVersion":1,"kind":"manifest","id":"core/foundation","packageVersion":"0.2.0","entryMissionRefs":["prototype/rescue","training/recovery"]},{"formatVersion":1,"kind":"draft","id":"training/example-draft","missionRef":"training/recovery"}];
 const twoFloorData = {"title":"Two-Floor Rescue","robotRef":"core/prototype-rover","capacityUnits":1,"elevatorTiming":{"doorSeconds":0.3,"travelSeconds":0.9},"spawn":{"floorId":"ground","x":1.5,"y":2.5,"heading":0},"floors":[{"id":"ground","label":"Ground Floor","tiles":["1111111","1000001","1000001","1000001","1111111"]},{"id":"upper","label":"Upper Floor","tiles":["1111111","1000001","1000001","1000001","1111111"]}],"endpoints":[{"id":"ground-lift","floorId":"ground","destinationId":"upper-lift","bidirectional":true,"capacity":1,"range":0.9,"x":4.5,"y":2.5,"arrivalHeading":0},{"id":"upper-lift","floorId":"upper","destinationId":"ground-lift","bidirectional":true,"capacity":1,"range":0.9,"x":4.5,"y":2.5,"arrivalHeading":3.141592653589793}],"zone":{"id":"home","floorId":"ground","x":1.5,"y":2.5,"radius":0.75},"targets":[{"id":"blue","floorId":"upper","x":2.9,"y":2.5,"units":1,"definitionRef":"core/marker-target"},{"id":"gold","floorId":"upper","x":1.5,"y":2.5,"units":1,"definitionRef":"core/victim"}],"objectives":[{"id":"deliver-both","targets":["blue","gold"],"countState":"delivered","requiredCount":2,"zoneId":"home"}]};
@@ -1298,6 +1519,15 @@ function createTwoFloorMission(input, registry, selectedRobotRef = input.robotRe
     const nextFloor = endpoint && endpoints.find(entry => entry.id === endpoint.destinationId);
     return {
       phase, carrying, notice,
+      hasGripper: gripperReach > 0,
+      objectiveProgress: objectives.map(objective => ({
+        title: objective.title,
+        type: objective.type ?? 'rescue',
+        countState: objective.countState,
+        required: objective.type === 'survive' ? objective.seconds :
+          objective.type === 'visit-zone' ? 1 : objective.requiredCount,
+        ...progress[objective.id]
+      })),
       robotTitle: robot.title ?? robot.id, timerMode: rules.mode,
       remainingSeconds: Math.max(0, rules.seconds - tick * rescueCore.fixedDt),
       missedRecoveries, missLimit: rules.missLimit, trackVisit, trackTime,
@@ -1831,7 +2061,7 @@ function createMissionDraft(template) {
 
   function attachArtwork(targetId, metadata, bytes, normalize, validate) {
     const target = world.targets.find(entry => entry.id === targetId);
-    if (!target) throw Error('Select a rescue target before adding artwork.');
+    if (targetId !== null && !target) throw Error('Select a rescue target before adding artwork.');
     const existing = new Set((world.artwork ?? []).map(entry => entry.id));
     let number = 1;
     while (existing.has('user-art/art-' + number)) number++;
@@ -1839,7 +2069,16 @@ function createMissionDraft(template) {
     return edit(next => {
       next.artwork ??= [];
       next.artwork.push(record);
-      next.targets.find(entry => entry.id === targetId).appearanceRef = record.id;
+      if (target) next.targets.find(entry => entry.id === targetId).appearanceRef = record.id;
+      validate(next);
+    });
+  }
+
+  function updateArtwork(record, validate) {
+    return edit(next => {
+      const index = next.artwork?.findIndex(entry => entry.id === record.id) ?? -1;
+      if (index < 0) throw Error('Select a mission image.');
+      next.artwork[index] = record;
       validate(next);
     });
   }
@@ -1854,7 +2093,7 @@ function createMissionDraft(template) {
 
   return Object.freeze({
     snapshot, dirty, paint, paintStroke, renameFloor, moveFloor, title, addFloor, assessResize, resizeFloor, place, placePair, remove,
-    setEntity, duplicateEntity, setMissionSettings, applyLibraryArtwork, attachArtwork, openDraft, revision: () => revision, addTargetGroup, setTargetGroup, removeTargetGroup, addObjective, setObjective, removeObjective, newDraft, exportDraft, replaceDraft,
+    setEntity, duplicateEntity, setMissionSettings, applyLibraryArtwork, attachArtwork, updateArtwork, openDraft, revision: () => revision, addTargetGroup, setTargetGroup, removeTargetGroup, addObjective, setObjective, removeObjective, newDraft, exportDraft, replaceDraft,
     undo: () => moveHistory(undo, redo),
     redo: () => moveHistory(redo, undo),
     canUndo: () => Boolean(undo.length),
@@ -2146,6 +2385,20 @@ if (typeof module === 'object') module.exports = { collectDraftDiagnostics };
 
 'use strict';
 
+const planSymbols = Object.freeze({
+  spawn: { symbol: 'S', label: 'Robot start', color: '#f6d36b' },
+  zone: { symbol: 'D', label: 'Delivery or goal zone', color: '#83e2ae' },
+  elevator: { symbol: 'E', label: 'Elevator', color: '#c9afff' },
+  target: { symbol: 'T', label: 'Target', color: '#b8deff' },
+  obstacle: { symbol: 'X', label: 'Solid obstacle', color: '#ffc28e' },
+  door: { symbol: 'P', label: 'Decorative doorway', color: '#e8eeeb' }
+});
+
+const planLegend = types => types.map(type => {
+  const { symbol, label } = planSymbols[type];
+  return symbol + ' · ' + label;
+}).join('   /   ');
+
 function wallLine(start, end) {
   const points = [];
   let { x, y } = start;
@@ -2350,17 +2603,32 @@ function sampleLibraryPixel(image, x, y) {
 
 'use strict';
 
-function setupMissionEditor({ template, robots, references, validate, validateSettings, testPlay, exitTest }) {
+function setupMissionEditor({ template, robots, references, validate, validateSettings, testPlay, exitTest, showView }) {
   const editor = $('editor');
   const draft = createMissionDraft(template);
   const floorPicker = $('edit-floor');
   const grid = $('edit-grid');
   const viewport = $('edit-plan');
-  const toolPicker = $('edit-tool');
+  const toolPicker = { value: 'inspect' };
+  const toolHelp = {
+    inspect: 'Inspect · Choose a marked tile to select its entity. Use the Inspector to view or edit properties.',
+    pan: 'Pan · Zoom in, then drag the plan to look around without editing.',
+    wall: 'Wall · Drag across interior tiles to paint walls. Undo reverses the whole stroke.',
+    erase: 'Erase · Drag over interior walls to clear them. Boundary walls stay in place.',
+    remove: 'Remove · Select a target, obstacle, door, or elevator tile. Removing an elevator removes its paired endpoint.',
+    spawn: 'Start · Set a heading, then choose an open tile for the robot’s starting position.',
+    zone: 'Zone · Choose an open tile for the delivery or navigation goal.',
+    target: 'Target · Choose an open tile, then use Inspect to edit the target or apply your artwork.',
+    elevator: 'Elevator · Set the arrival heading and choose a tile. Switch floors, set the other heading, and choose the paired tile.',
+    obstacle: 'Obstacle · Choose an open tile to place a solid object that blocks the robot.',
+    door: 'Door · Choose an open tile to place a decorative doorway the robot can drive through.'
+  };
   const status = $('edit-status');
   let testing = false;
   let firstEndpoint = null;
   let guide = null;
+  let planCursor;
+  $('plan-legend').textContent = planLegend(Object.keys(planSymbols));
 
   function activeFloor(mission = draft.snapshot()) {
     return mission.floors.find(floor => floor.id === floorPicker.value) ?? mission.floors[0];
@@ -2377,11 +2645,11 @@ function setupMissionEditor({ template, robots, references, validate, validateSe
   });
 
   const steps = {
-    layout: ['Draw your floor plan', 'Use Paint wall or Erase wall to shape the room. Keep a clear route between the start, target, and delivery zone. You can undo any edit.'],
-    entities: ['Place mission entities', 'Place the robot start and zone. Add targets if the mission calls for rescue. Use Entity properties to adjust positions or appearances.'],
-    elevator: ['Connect the floors', 'Choose Place linked elevator pair. Try column 5, row 3 on both floors. Set the heading to East on Ground Floor and West on Upper Floor, then tap the tile on each floor.'],
+    layout: ['Draw your floor plan', 'Choose Wall in the tool palette. Drag across two open tiles to make a wall stroke, then try Undo and Redo. Leave a route between Start, Target, and Zone.'],
+    entities: ['Place mission entities', 'Choose Start, set a heading, and select an open tile. Place the Zone and any rescue Targets. Switch to Inspect, then select a marked tile to see which properties you can change.'],
+    elevator: ['Connect the floors', 'Choose Elevator. Set the heading to East and select column 5, row 3 on Ground Floor. Keep the Elevator tool selected, switch floors, set West, and select column 5, row 3 again.'],
     objectives: ['Review objectives', 'Open Mission objectives to confirm the objective type and what counts as success. Use Validate to check your mission.'],
-    test: ['Test and save', 'Select Test play to try the mission. End the test to return to this draft, then select Download draft. Open draft lets you reopen the saved file.']
+    test: ['Test and save', 'Choose Test play, then End test to return to editing. Use Download draft to save your work and Open draft to reopen it. Export playable mission ZIP when you’re ready to share a playable copy.']
   };
 
   function renderGuide() {
@@ -2398,7 +2666,7 @@ function setupMissionEditor({ template, robots, references, validate, validateSe
     const step = guide.steps[guide.index];
     const tool = { layout: 'wall', entities: 'spawn', elevator: 'elevator' }[step];
     firstEndpoint = null;
-    if (tool) $('edit-tool').value = tool;
+    if (tool) toolPicker.value = tool;
     if (step === 'objectives') $('objective-panel').open = true;
   }
 
@@ -2442,7 +2710,12 @@ function setupMissionEditor({ template, robots, references, validate, validateSe
     const index = cell !== undefined ? issue.y * floor.tiles[0].length + issue.x : undefined;
     draw({ focus: index, issueCell: index, entity: issue.entityKey, objective: issue.objectiveId, keepDiagnostics: true });
     if (issue.panel) $(issue.panel).open = true;
-    if (issue.field) $(issue.field).focus();
+    if (issue.field) {
+      const field = $(issue.field);
+      for (let details = field.closest('details'); details?.tagName === 'DETAILS';
+        details = details.parentElement?.closest('details')) details.open = true;
+      field.focus();
+    }
     else if (issue.entityKey) {
       $('entity-panel').open = true;
       if (index === undefined || grid.children[index]?.disabled) $('inspect-x').focus();
@@ -2472,7 +2745,7 @@ function setupMissionEditor({ template, robots, references, validate, validateSe
     const result = collectDraftDiagnostics(mission, validate, robotRef, references);
     if (guide?.steps.includes('elevator') && !mission.endpoints.length) {
       result.issues.unshift({ severity: 'error', code: 'GUIDE_ELEVATOR_REQUIRED',
-        message: 'Place a linked elevator pair before testing this two-floor mission.', field: 'edit-tool' });
+        message: 'Place a linked elevator pair before testing this two-floor mission.', field: 'tool-elevator' });
       result.simulation = null;
     }
     showDiagnostics(result);
@@ -2526,7 +2799,7 @@ function setupMissionEditor({ template, robots, references, validate, validateSe
   }
 
   function describeEntity({ key, type, entity }) {
-    const label = { spawn: 'Robot start', zone: 'Delivery zone', target: 'Target', elevator: 'Elevator', obstacle: 'Obstacle', door: 'Decorative door' }[type];
+    const label = planSymbols[type].label;
     return [key, entity.id && type !== 'zone' ? label + ' ' + entity.id : label];
   }
 
@@ -2543,28 +2816,17 @@ function setupMissionEditor({ template, robots, references, validate, validateSe
     $('inspect-heading-field').hidden = !['spawn', 'elevator'].includes(record?.type);
     $('inspect-radius-field').hidden = !['zone', 'elevator'].includes(record?.type);
     $('inspect-art-field').hidden = record?.type !== 'target';
+    $('inspect-selection').textContent = record ? 'Selected: ' + describeEntity(record)[1] : 'No entity selected';
     const entity = record?.entity;
     $('inspect-x').value = entity ? Math.floor(entity.x) + 1 : '';
     $('inspect-y').value = entity ? Math.floor(entity.y) + 1 : '';
     $('inspect-heading').value = String(entity?.heading ?? entity?.arrivalHeading ?? 0);
     $('inspect-radius').value = entity?.radius ?? entity?.range ?? '';
-    const art = (mission.artwork ?? []).find(entry => entry.id === entity?.appearanceRef) ??
-      builtInArtwork.assets.find(entry => entry.id === entity?.appearanceRef && entry.usage === 'target');
     fillPicker($('inspect-art'), [['core/person', 'Gold target'], ['core/marker', 'Blue target'],
       ...builtInArtwork.assets.filter(entry => entry.usage === 'target')
         .map(entry => [entry.id, builtInArtwork.libraries.find(library => library.id === entry.library).title + ' target']),
       ...(mission.artwork ?? []).map(entry => [entry.id, entry.title])],
     entity?.appearanceRef ?? (entity?.definitionRef === 'core/marker-target' ? 'core/marker' : 'core/person'));
-    $('custom-artwork').hidden = record?.type !== 'target';
-    const preview = $('artwork-preview');
-    preview.hidden = !art;
-    if (art) {
-      preview.src = 'data:' + art.mime + ';base64,' + art.data;
-      $('artwork-credit').textContent = art.title + ' · ' + art.creator + ' · ' + art.license;
-    } else {
-      preview.removeAttribute?.('src');
-      $('artwork-credit').textContent = '';
-    }
     const partner = mission.endpoints.find(endpoint => endpoint.id === entity?.destinationId);
     const destination = mission.floors.find(entry => entry.id === partner?.floorId);
     $('inspect-info').textContent = destination ? 'Connects to ' + destination.label + '.' :
@@ -2678,10 +2940,17 @@ function setupMissionEditor({ template, robots, references, validate, validateSe
     $('move-floor-up').disabled = floorIndex === 0;
     $('move-floor-down').disabled = floorIndex === mission.floors.length - 1;
     grid.dataset.tool = toolPicker.value;
+    $('tool-help').textContent = toolHelp[toolPicker.value];
+    $('edit-heading-field').hidden = !['spawn', 'elevator'].includes(toolPicker.value);
+    for (const name of Object.keys(toolHelp)) $('tool-' + name).setAttribute('aria-pressed', String(name === toolPicker.value));
+    fillPicker($('mission-artwork-picker'), [['', 'Add a new image'],
+      ...(mission.artwork ?? []).map(image => [image.id, image.title])]);
     $('edit-title').value = mission.title;
     $('resize-width').value = floor.tiles[0].length;
     $('resize-height').value = floor.tiles.length;
     syncInspector(mission, floor, options.entity);
+    const image = mission.artwork?.find(entry => entry.id === $('mission-artwork-picker').value);
+    if (artworkDetails.open && artworkDetailsChanged(image)) showImageDetails();
     syncTargetGroup(mission, options.group);
     syncObjective(mission, options.objective);
     syncMissionSettings(mission);
@@ -2691,17 +2960,16 @@ function setupMissionEditor({ template, robots, references, validate, validateSe
     renderGuide();
     grid.replaceChildren();
     grid.style.gridTemplateColumns = 'repeat(' + floor.tiles[0].length + ', minmax(0, 1fr))';
-    const markers = [
-      { ...mission.spawn, label: 'Start', symbol: 'S' },
-      { ...mission.zone, label: 'Delivery zone', symbol: 'D' },
-      ...mission.endpoints.map(endpoint => ({ ...endpoint, label: 'Elevator', symbol: 'E' })),
-      ...mission.targets.map(target => ({ ...target, label: 'Target ' + target.id, symbol: 'T' })),
-      ...(mission.fixtures ?? []).map(fixture => ({
-        ...fixture,
-        label: fixture.type === 'obstacle' ? 'Solid obstacle' : 'Decorative door',
-        symbol: fixture.type === 'obstacle' ? 'X' : 'P'
-      }))
-    ];
+    const markers = entitiesOf(mission).map(record => ({
+      ...record.entity, ...planSymbols[record.type], key: record.key, label: describeEntity(record)[1]
+    }));
+    const width = floor.tiles[0].length;
+    const cursor = options.focus === undefined ? planCursor : { floorId: floor.id, index: options.focus };
+    const col = cursor?.index % width;
+    const row = Math.floor(cursor?.index / width);
+    const anchor = cursor?.floorId === floor.id && col > 0 && col < width - 1 &&
+      row > 0 && row < floor.tiles.length - 1 ? cursor.index : width + 1;
+    planCursor = { floorId: floor.id, index: anchor };
     const tiles = [];
     floor.tiles.forEach((row, y) => [...row].forEach((value, x) => {
       const button = document.createElement('button');
@@ -2717,12 +2985,31 @@ function setupMissionEditor({ template, robots, references, validate, validateSe
       button.className = value === '1' ? 'wall-tile' : 'floor-tile';
       if (options.issueCell === y * row.length + x) button.dataset.issue = 'true';
       button.disabled = boundary;
+      button.tabIndex = y * width + x === anchor ? 0 : -1;
+      const marker = cellMarkers[0];
+      if (marker?.color) {
+        button.dataset.marker = 'true';
+        button.style.setProperty('--marker-color', marker.color);
+      }
+      if (cellMarkers.some(entry => entry.key && entry.key === $('inspect-entity').value)) {
+        button.dataset.inspected = 'true';
+      }
       button.textContent = cellMarkers.map(marker => marker.symbol).join('/') || (value === '1' ? '■' : '·');
       button.setAttribute('aria-label', [...cellMarkers.map(marker => marker.label), value === '1' ? 'Wall' : 'Open floor',
         'column ' + (x + 1), 'row ' + (y + 1)].filter(Boolean).join(', '));
       button.onclick = event => {
         if (event?.detail > 0 && ['wall', 'erase', 'pan'].includes(toolPicker.value)) return;
         try {
+          if (toolPicker.value === 'inspect') {
+            if (!marker?.key) {
+              status.textContent = 'There is no entity on this tile.';
+              return;
+            }
+            $('entity-panel').open = true;
+            draw({ focus: y * width + x, entity: marker.key });
+            status.textContent = $('inspect-selection').textContent;
+            return;
+          }
           const message = editTile(floor.id, x, y);
           if (!message) return;
           draw({ focus: y * row.length + x });
@@ -2734,13 +3021,31 @@ function setupMissionEditor({ template, robots, references, validate, validateSe
       tiles.push(button);
       grid.append(button);
     }));
-    tiles[options.focus]?.focus();
+    if (options.focus !== undefined) tiles[anchor]?.focus();
   }
 
+  grid.addEventListener('keydown', event => {
+    const tile = event.target;
+    const offsets = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+        !grid.contains(tile) || tile.dataset.cellX === undefined || !Object.hasOwn(offsets, event.key)) return;
+    event.preventDefault();
+    const floor = activeFloor();
+    const width = floor.tiles[0].length;
+    const [dx, dy] = offsets[event.key];
+    const x = Number(tile.dataset.cellX) + dx;
+    const y = Number(tile.dataset.cellY) + dy;
+    if (x <= 0 || x >= width - 1 || y <= 0 || y >= floor.tiles.length - 1) return;
+    const index = y * width + x;
+    grid.children[planCursor.index].tabIndex = -1;
+    planCursor = { floorId: floor.id, index };
+    const next = grid.children[index];
+    next.tabIndex = 0;
+    next.focus();
+  });
+
   function show() {
-    editor.hidden = false;
-    $('play-screen').hidden = true;
-    $('create-mission').hidden = true;
+    showView('editor');
     if (!floorPicker.options.length) syncFloors();
     if (!libraryPicker.options.length) {
       fillPicker(libraryPicker, builtInArtwork.libraries.map(library => [library.id, library.title]), 'generic-starter');
@@ -2751,18 +3056,14 @@ function setupMissionEditor({ template, robots, references, validate, validateSe
     $('edit-title').focus();
   }
 
-  function close() {
-    editor.hidden = true;
-    $('play-screen').hidden = false;
-    $('create-mission').hidden = false;
-    if (testing) {
-      exitTest();
-      testing = false;
-    }
-    $('create-mission').focus();
-  }
-
-  $('create-mission').onclick = show;
+  $('create-mission').onclick = () => {
+    if (testing) endTest();
+    else show();
+  };
+  $('open-editor-help').onclick = () => {
+    $('editor-quick-start').open = true;
+    $('editor-help-heading').focus();
+  };
   $('new-mission').onclick = () => {
     $('new-mission-options').hidden = false;
     $('new-one-floor').focus();
@@ -2784,15 +3085,23 @@ function setupMissionEditor({ template, robots, references, validate, validateSe
   $('guide-close').onclick = () => {
     guide = null;
     renderGuide();
-    $('edit-tool').focus();
+    $('tool-' + toolPicker.value).focus();
   };
-  $('edit-close').onclick = close;
+  $('edit-close').onclick = () => $('nav-play').click();
   $('edit-title').addEventListener('change', event => {
     draft.title(event.target.value);
     draw();
   });
   floorPicker.onchange = () => { interactions.cancel(); draw(); };
-  toolPicker.onchange = () => { interactions.cancel(); firstEndpoint = null; draw(); };
+  for (const name of Object.keys(toolHelp)) {
+    $('tool-' + name).onclick = () => {
+      if (toolPicker.value === name) return;
+      interactions.cancel();
+      firstEndpoint = null;
+      toolPicker.value = name;
+      draw();
+    };
+  }
   $('apply-floor-name').onclick = () => applyEdit(() => {
     if (!draft.renameFloor(floorPicker.value, $('edit-rename-floor').value)) return;
     syncFloors();
@@ -2850,8 +3159,8 @@ function setupMissionEditor({ template, robots, references, validate, validateSe
     status.textContent = 'Floor resized.';
   });
   $('inspect-entity').onchange = () => {
-    const mission = draft.snapshot();
-    syncInspector(mission, mission.floors.find(floor => floor.id === floorPicker.value));
+    draw({ entity: $('inspect-entity').value });
+    $('inspect-entity').focus();
   };
   function inspectionLocation() {
     return { floorId: $('inspect-floor').value,
@@ -2975,8 +3284,6 @@ function setupMissionEditor({ template, robots, references, validate, validateSe
   function startTest(simulation, images, failures) {
     testPlay(simulation, images, failures);
     testing = true;
-    editor.hidden = true;
-    $('play-screen').hidden = false;
   }
   $('edit-test').onclick = async () => {
     const revision = draft.revision();
@@ -2990,13 +3297,14 @@ function setupMissionEditor({ template, robots, references, validate, validateSe
       status.textContent = error.message;
     }
   };
-  $('exit-test').onclick = () => {
+  function endTest() {
     if (!testing) return;
     exitTest();
     testing = false;
     show();
     status.textContent = 'Test ended. Your draft and undo history are intact.';
-  };
+  }
+  $('exit-test').onclick = endTest;
 
   const creatorInput = $('artwork-creator');
   const licensePicker = $('artwork-license');
@@ -3011,34 +3319,106 @@ function setupMissionEditor({ template, robots, references, validate, validateSe
     licenseHelp.setAttribute('aria-expanded', String(!licenseGuide.hidden));
   };
 
+  const missionImages = $('mission-artwork-picker');
+  const artworkDetails = $('my-artwork');
+  const artworkStatus = $('my-artwork-status');
+  let displayedImage;
+  const artworkDetailsChanged = image => JSON.stringify(image) !== displayedImage;
+  function showImageDetails() {
+    const image = draft.snapshot().artwork?.find(entry => entry.id === missionImages.value);
+    displayedImage = JSON.stringify(image);
+    $('artwork-title').value = image?.title ?? '';
+    creatorInput.value = image?.creator ?? rememberArtworkCreator();
+    const license = image?.license ?? '';
+    const known = ['', 'CC0-1.0', 'CC-BY-4.0', 'CC-BY-SA-4.0'].includes(license);
+    licensePicker.value = known ? license : 'other';
+    $('artwork-license-details').value = known ? '' : license;
+    licensePicker.onchange();
+    const preview = $('artwork-preview');
+    preview.hidden = !image;
+    if (image) preview.src = 'data:' + image.mime + ';base64,' + image.data;
+    else preview.removeAttribute('src');
+    $('artwork-credit').textContent = image ? image.width + ' × ' + image.height : '';
+    $('save-artwork-credits').disabled = !image;
+    $('apply-mission-artwork').disabled = !image || !$('inspect-entity').value.startsWith('target:');
+  }
+  $('open-my-artwork').onclick = () => {
+    artworkDetails.open = true;
+    showImageDetails();
+    missionImages.focus();
+  };
+  artworkDetails.addEventListener('toggle', () => {
+    if (!artworkDetails.open) return;
+    const image = draft.snapshot().artwork?.find(entry => entry.id === missionImages.value);
+    if (artworkDetailsChanged(image)) showImageDetails();
+  });
+  missionImages.onchange = showImageDetails;
+
+  function artworkMetadata() {
+    return {
+      title: $('artwork-title').value.trim(), creator: creatorInput.value.trim(),
+      license: artworkLicenseValue(licensePicker.value, $('artwork-license-details').value)
+    };
+  }
+  function editArtwork(action) {
+    artworkStatus.textContent = '';
+    try {
+      action();
+    } catch (error) {
+      artworkStatus.textContent = error.message;
+    }
+  }
+  $('save-artwork-credits').onclick = () => editArtwork(() => {
+    const mission = draft.snapshot();
+    const image = mission.artwork?.find(entry => entry.id === missionImages.value);
+    if (!image) return;
+    const metadata = artworkMetadata();
+    draft.updateArtwork(normalizeArtwork({ ...image, ...metadata }, artworkFromBase64(image.data)), validateMissionArtwork);
+    rememberArtworkCreator(metadata.creator);
+    draw();
+    showImageDetails();
+    artworkStatus.textContent = 'Artwork credits saved.';
+  });
+  $('apply-mission-artwork').onclick = () => editArtwork(() => {
+    const key = $('inspect-entity').value;
+    const id = missionImages.value;
+    if (!key.startsWith('target:') || !id) return;
+    draft.applyLibraryArtwork('target', floorPicker.value, key, id, ref => {
+      if (!draft.snapshot().artwork?.some(entry => entry.id === ref)) throw Error('Select a mission image.');
+    });
+    draw({ entity: key });
+    artworkStatus.textContent = 'Image applied to the selected target.';
+  });
+
   const artworkPicker = $('artwork-file');
   artworkPicker.onchange = async () => {
     const file = artworkPicker.files[0];
     artworkPicker.value = '';
-    const selected = $('inspect-entity').value;
+    const selected = missionImages.value;
     const revision = draft.revision();
-    if (!file || !selected.startsWith('target:')) return;
+    if (!file) return;
     if (file.size > artworkByteLimit) {
-      status.textContent = 'Choose a PNG or WebP image under 2 MB.';
+      artworkStatus.textContent = 'Choose a PNG or WebP image under 2 MB.';
       return;
     }
     try {
-      const metadata = {
-        title: $('artwork-title').value.trim(), creator: creatorInput.value.trim(),
-        license: artworkLicenseValue(licensePicker.value, $('artwork-license-details').value)
-      };
+      const metadata = artworkMetadata();
       const bytes = new Uint8Array(await file.arrayBuffer());
       const image = normalizeArtwork({ ...metadata, id: 'user-art/art-1' }, bytes);
       await decodeBrowserArtwork(bytes, image);
-      if (revision !== draft.revision() || selected !== $('inspect-entity').value || editor.hidden) {
-        throw Error('The selected draft or target changed. Select the image again.');
+      if (revision !== draft.revision() || selected !== missionImages.value || editor.hidden) {
+        throw Error('The draft or selected image changed. Select the image again.');
       }
-      draft.attachArtwork(selected.slice('target:'.length), metadata, bytes, normalizeArtwork, validateMissionArtwork);
-      creatorInput.value = rememberArtworkCreator(metadata.creator);
-      draw({ entity: selected });
-      status.textContent = 'Custom artwork applied to the selected target.';
+      const knownIds = new Set((draft.snapshot().artwork ?? []).map(entry => entry.id));
+      draft.attachArtwork(null, metadata, bytes, normalizeArtwork, validateMissionArtwork);
+      const added = draft.snapshot().artwork.find(entry => !knownIds.has(entry.id));
+      rememberArtworkCreator(metadata.creator);
+      draw();
+      missionImages.value = added.id;
+      showImageDetails();
+      artworkStatus.textContent = 'Image added to My Artwork.';
     } catch (error) {
-      status.textContent = error.message;
+      artworkStatus.textContent = error.message;
     }
   };
 
@@ -3109,12 +3489,91 @@ const notices = {
   'lift-travel': 'Elevator in transit. Cargo stays with the robot.',
   'lift-arrived': 'Elevator arrived. Cargo stays with the robot.',
   'lift-unavailable': 'Drive onto the purple elevator pad before using the elevator.',
-  'one-delivered': 'Target delivered. Take the elevator back for the remaining target.',
+  'one-delivered': 'Target delivered. Check the goal for remaining progress.',
   'no-gripper': 'This robot has no gripper and cannot pick up a target.',
   'time-expired': 'Time ran out.',
   'miss-limit': 'The missed recovery limit was reached.',
   'all-delivered': 'Mission complete! Objective achieved.'
 };
+function setFeedbackText(id, text) {
+  const element = $(id);
+  if (element.textContent !== text) element.textContent = text;
+}
+
+function describeObjective({ title, type, countState, count, required, complete }) {
+  if (type === 'visit-zone') return (title || 'Reach the green goal zone') + (complete ? ' (complete)' : '');
+  const description = type === 'survive' ? 'Stay active' :
+    ({ located: 'Find targets', secured: 'Secure targets', delivered: 'Deliver targets' })[countState];
+  const unit = type === 'survive' ? ' s' : '';
+  return (title || description) + ' (' + Math.min(count, required) + '/' + required + unit +
+    (complete ? ', complete)' : ')');
+}
+
+function missionAction(observation) {
+  const { phase, inTransit, liftAvailable, liftDestination, recoveryAvailable, carrying,
+    hasGripper, total, trackVisit, trackTime, hasElevators } = observation;
+  if (phase === 'ready') return 'Select Start mission.';
+  if (phase !== 'running') return phase === 'complete' ? 'Play again or choose another mission.' : 'Try again or choose another mission.';
+  if (inTransit) return 'Wait for the elevator doors to open.';
+  if (recoveryAvailable) return carrying ? 'Deliver cargo here (E).' : 'Recover the target (E).';
+  if (liftAvailable) return 'Ride to ' + liftDestination + ' (F).';
+  if (carrying) return hasElevators
+    ? 'Return to the green delivery zone. Use the elevator if needed.'
+    : 'Return to the green deployment zone.';
+  if (total === 0 && trackVisit) return 'Drive into the green goal zone.';
+  if (total === 0 && trackTime) return 'Keep the mission running.';
+  if (hasGripper === false && total > 0) return 'Recovery is unavailable. This robot has no gripper.';
+  return hasElevators ? 'Approach a target or drive onto the purple elevator pad.' : 'Drive toward the target and face it.';
+}
+
+function renderMissionFeedback(observation) {
+  const { notice, objectiveProgress, phase } = observation;
+  setFeedbackText('objective', objectiveProgress?.map(describeObjective).join(' · ') ??
+    (phase === 'complete' ? 'Deliver the target to the green zone (complete)' : 'Deliver the target to the green zone'));
+  setFeedbackText('hint', missionAction(observation));
+  const event = notice === 'return' && objectiveProgress
+    ? 'Delivery unavailable. Move the robot into the green delivery zone before unloading.'
+    : notices[notice];
+  setFeedbackText('status', event);
+}
+
+function drawMinimap(world, elevators, pose) {
+  const { tiles, home, obstacleTiles } = world;
+  const scale = Math.min(150 / tiles[0].length, 138 / tiles.length);
+  const originX = 5;
+  const originY = 11;
+  m.fillStyle = '#111b1e';
+  m.fillRect(0, 0, 160, 160);
+  tiles.forEach((row, y) => [...row].forEach((tile, x) => {
+    m.fillStyle = obstacleTiles?.has(x + ':' + y) ? '#a6693a' : tile === '1' ? '#748380' : '#26373a';
+    m.fillRect(originX + x * scale, originY + y * scale, scale - .6, scale - .6);
+  }));
+  function marker(type, point, size) {
+    const { color, symbol } = planSymbols[type];
+    const x = originX + point.x * scale;
+    const y = originY + point.y * scale;
+    m.fillStyle = color;
+    m.fillRect(x - size * scale / 2, y - size * scale / 2, size * scale, size * scale);
+    m.fillStyle = '#111b1e';
+    m.textAlign = 'center';
+    m.textBaseline = 'middle';
+    m.font = 'bold ' + Math.max(7, Math.min(12, size * scale - 1)) + 'px sans-serif';
+    m.fillText(symbol, x, y);
+  }
+  if (home) marker('zone', home, 1.3);
+  for (const elevator of elevators) marker('elevator', elevator, .85);
+  m.save();
+  m.translate(originX + pose.x * scale, originY + pose.y * scale);
+  m.rotate(pose.heading);
+  m.fillStyle = planSymbols.spawn.color;
+  m.beginPath();
+  m.moveTo(7, 0);
+  m.lineTo(-5, -4);
+  m.lineTo(-5, 4);
+  m.closePath();
+  m.fill();
+  m.restore();
+}
 function render(scene, p, observation){const { world, definition, asset } = scene;
 const elevators = scene.elevators ?? [];
 const images = scene.artworkImages ?? new Map();
@@ -3219,8 +3678,7 @@ ctx.fillStyle='#b69b42';ctx.beginPath();ctx.moveTo(W*.29,H);ctx.lineTo(W*.37,H*.
 if(p.carrying&&!scene.artworkImages?.has(asset.artworkId)){ctx.fillStyle=bodyColor;ctx.fillRect(W*.44,H*.82,W*.12,H*.12);ctx.fillStyle=faceColor;ctx.beginPath();ctx.arc(W*.5,H*.82,18,0,Math.PI*2);ctx.fill()}const carriedPicture = p.carrying && scene.artworkImages?.get(asset.artworkId);
 if (carriedPicture) ctx.drawImage(carriedPicture, W * .44, H * .82, W * .12, H * .12);
 ctx.strokeStyle=observation.recoveryAvailable?'#86ffbe':'#d2e0de88';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(W/2-10,horizon);ctx.lineTo(W/2+10,horizon);ctx.moveTo(W/2,horizon-10);ctx.lineTo(W/2,horizon+10);ctx.stroke();
-if(!mc.hidden){m.fillStyle='#111b1e';m.fillRect(0,0,160,160);const s=Math.min(150/LEVEL[0].length,138/LEVEL.length),ox=5,oy=11;LEVEL.forEach((row,y)=>[...row].forEach((v,x)=>{m.fillStyle=world.obstacleTiles?.has(x+':'+y)?'#a6693a':v==='1'?'#748380':'#26373a';m.fillRect(ox+x*s,oy+y*s,s-.6,s-.6)}));if(HOME){m.fillStyle='#62d197';m.fillRect(ox+(HOME.x-.65)*s,oy+(HOME.y-.65)*s,1.3*s,1.3*s);}
-for(const elevator of elevators){m.fillStyle='#aa8af9';m.fillRect(ox+(elevator.x-.4)*s,oy+(elevator.y-.4)*s,.8*s,.8*s);}m.save();m.translate(ox+p.x*s,oy+p.y*s);m.rotate(p.heading);m.fillStyle='#f6d36b';m.beginPath();m.moveTo(7,0);m.lineTo(-5,-4);m.lineTo(-5,4);m.closePath();m.fill();m.restore()}
+if (!mc.hidden) drawMinimap(world, elevators, p);
 function clockText(seconds) {
   return String(Math.floor(seconds / 60)).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0');
 }
@@ -3233,22 +3691,12 @@ const robotInfo = $('active-robot');
 robotInfo.hidden = !observation.robotTitle;
 robotInfo.textContent = observation.robotTitle ?
   observation.robotTitle + (observation.missLimit ? ' · Misses ' + observation.missedRecoveries + '/' + observation.missLimit : '') : '';
-$('cargo').textContent=observation.floorLabel ? observation.floorLabel + (observation.total ? ' · Cargo ' + Number(p.carrying) + '/1 · Delivered ' + observation.delivered + '/' + observation.total : '') : 'VICTIM '+(p.carrying?'1':'0')+'/1';$('status').textContent=notices[p.notice];$('hint').textContent=p.carrying?'Return to the green deployment zone.':observation.recoveryAvailable?'Target in reach — press Recover / E':'Search for the rescue target.';if(observation.floorLabel){
-  const hint = observation.inTransit ? 'Elevator in transit' :
-    observation.liftAvailable ? 'On elevator pad · Press F to ride' :
-    observation.recoveryAvailable ? (p.carrying ? 'Press E to deliver cargo.' : 'Press E to recover the target.') :
-    p.carrying ? 'Carry the target to the green zone.' : !observation.total && observation.trackVisit ? 'Drive into the green mission zone.' :
-    !observation.total && observation.trackTime ? 'Stay active until the objective time is reached.' :
-    observation.hasElevators ? 'Drive through the purple frame onto the elevator pad.' : 'Find the rescue target.';
-  $('hint').textContent = hint;
-}
+$('cargo').textContent=observation.floorLabel ? observation.floorLabel + (observation.total ? ' · Cargo ' + Number(p.carrying) + '/1 · Delivered ' + observation.delivered + '/' + observation.total : '') : 'VICTIM '+(p.carrying?'1':'0')+'/1';
+renderMissionFeedback(observation);
 const lift = $('lift');
 const liftReady = Boolean(observation.liftAvailable);
 const liftTravel = Boolean(observation.inTransit);
 $('hint').setAttribute('data-ready', String(liftReady));
-if (liftReady && p.notice !== 'lift-arrived') {
-  $('status').textContent = 'Elevator ready. Press F or tap Ride to ' + observation.liftDestination + '.';
-}
 lift.textContent = liftTravel ? 'Elevator in transit' :
   liftReady ? 'Ride to ' + observation.liftDestination + ' / F' : 'Elevator / F';
 lift.setAttribute('data-ready', String(liftReady));
@@ -3270,6 +3718,7 @@ if (['complete', 'failed'].includes(p.phase) && $('overlay').hidden) {
       clockText(Math.floor(p.elapsed)) + '. Try again and improve your time.';
   $('start').textContent = failed ? 'Try again' : 'Play again';
   $('overlay').hidden = false;
+  $('start').focus();
 }
 }
 
@@ -3277,31 +3726,81 @@ if (['complete', 'failed'].includes(p.phase) && $('overlay').hidden) {
 
 const registry = createRegistry(builtInRecords);
 const manifest = registry.get('core/foundation', 'manifest');
-const picker = $('mission');
 const modePicker = $('display-mode');
 const skinPicker = $('dashboard-skin');
 const accentPicker = $('dashboard-accent');
 const hud = $('hud');
 const cameraView = $('view');
+const drivingConsole = $('operator-panel');
 const skinAccents = Object.freeze({ ems: '#f1ac48', workshop: '#91dce8', night: '#bda4ff' });
 const customAccents = new Map();
 
 function applyDisplay() {
+  clearControls();
   const mode = modePicker.value;
   document.body.dataset.display = mode;
-  $('dashboard-options').hidden = mode !== 'dashboard';
-  if (mode === 'onscreen') cameraView.insertBefore(hud, $('map'));
-  else cameraView.before(hud);
+  if (mode === 'classic') cameraView.insertBefore(hud, $('overlay'));
+  else $('telemetry').append(hud);
 }
 
 function applySkin() {
+  clearControls();
   const skin = skinPicker.value;
   document.body.dataset.skin = skin;
   accentPicker.value = customAccents.get(skin) ?? skinAccents[skin];
   document.body.style.setProperty('--panel-accent', accentPicker.value);
 }
 
-modePicker.value = 'mobile';
+const keys = new Set();
+const touch = new Map();
+const movementKeys = {
+  w: 'forward', arrowup: 'forward', s: 'back', arrowdown: 'back',
+  a: 'left', arrowleft: 'left', d: 'right', arrowright: 'right'
+};
+let scene;
+let simulation;
+let keyboardPulse;
+let recover = false;
+let elevator = false;
+let padB = false;
+let padA = false;
+let waitForNeutralPad = true;
+let testingDraft = false;
+let activeArtwork = new Map();
+let sharedMission;
+let selectedMission;
+let playView = 'mission-selection';
+const viewNavigation = {
+  'mission-selection': 'nav-play', briefing: 'nav-play', 'play-screen': 'nav-play',
+  editor: 'create-mission', settings: 'nav-settings', about: 'nav-about'
+};
+
+function showView(view, focusId) {
+  clearControls();
+  for (const id of Object.keys(viewNavigation)) $(id).hidden = id !== view;
+  for (const id of new Set(Object.values(viewNavigation))) {
+    if (id === viewNavigation[view]) $(id).setAttribute('aria-current', 'page');
+    else $(id).removeAttribute('aria-current');
+  }
+  $('package-status').hidden = view !== 'mission-selection' && view !== 'briefing';
+  if (focusId) $(focusId).focus();
+}
+
+let previousTime = performance.now();
+let accumulator = 0;
+
+function clearControls() {
+  keys.clear();
+  touch.clear();
+  keyboardPulse = undefined;
+  waitForNeutralPad = true;
+  recover = false;
+  elevator = false;
+  accumulator = 0;
+  previousTime = performance.now();
+}
+
+modePicker.value = 'touch';
 skinPicker.value = 'ems';
 applyDisplay();
 applySkin();
@@ -3315,33 +3814,7 @@ $('reset-skin').onclick = () => {
   customAccents.delete(skinPicker.value);
   applySkin();
 };
-const keys = new Set();
-const touch = new Map();
-const movementKeys = {
-  w: 'forward', arrowup: 'forward', s: 'back', arrowdown: 'back',
-  a: 'left', arrowleft: 'left', d: 'right', arrowright: 'right'
-};
-let scene;
-let simulation;
-let recover = false;
-let elevator = false;
-let padB = false;
-let padA = false;
-let testingDraft = false;
-let activeArtwork = new Map();
-let sharedMission;
-let sharedOption;
-let previousTime = performance.now();
-let accumulator = 0;
-
-function clearControls() {
-  keys.clear();
-  touch.clear();
-  recover = false;
-  elevator = false;
-  accumulator = 0;
-  previousTime = performance.now();
-}
+window.matchMedia?.('(orientation: portrait)').addEventListener('change', clearControls);
 
 function resetMission() {
   clearControls();
@@ -3361,19 +3834,108 @@ function resetMission() {
   $('overlay').hidden = false;
 }
 
-for (const id of manifest.entryMissionRefs) {
-  picker.add(new Option(registry.get(id, 'mission').title, id));
-}
-
+const trainingId = 'training/recovery';
 const builtInRescues = new Map([
   ['two-floor-preview', twoFloorData],
   ['navigation-challenge', navigationData]
 ]);
-for (const [id, mission] of builtInRescues) picker.add(new Option(mission.title, id));
-picker.value = 'two-floor-preview';
+const missionIds = [trainingId, ...builtInRescues.keys(),
+  ...manifest.entryMissionRefs.filter(id => id !== trainingId)];
+const missionGoals = new Map([
+  [trainingId, 'Practice driving, reading the minimap, and bringing one target home.'],
+  ['two-floor-preview', 'Ride the elevator and deliver upstairs targets one at a time.'],
+  ['navigation-challenge', 'Navigate around barriers to reach the green goal zone.'],
+  ['prototype/rescue', 'Find one rescue target in the original single-floor map and bring it home.']
+]);
+
+function missionTitle(id) {
+  if (id === 'shared-mission') return sharedMission.data.title;
+  return (builtInRescues.get(id) ?? registry.get(id, 'mission')).title;
+}
+
+function renderCards() {
+  const cards = $('mission-cards');
+  cards.replaceChildren();
+  for (const id of sharedMission ? [...missionIds, 'shared-mission'] : missionIds) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'mission-card';
+    const title = document.createElement('strong');
+    title.textContent = missionTitle(id);
+    const goal = document.createElement('small');
+    goal.textContent = missionGoals.get(id) ?? 'Imported mission ZIP';
+    if (id === trainingId) {
+      const recommendation = document.createElement('span');
+      recommendation.className = 'start-here';
+      recommendation.textContent = 'Start here';
+      button.append(recommendation);
+    }
+    button.append(title, goal);
+    button.onclick = () => openBriefing(id);
+    cards.append(button);
+  }
+}
+
+function openBriefing(id) {
+  $('package-status').textContent = '';
+  selectedMission = id;
+  chooseMission(id);
+  const objective = simulation.observe();
+  $('briefing-title').textContent = missionTitle(id);
+  $('briefing-goal').textContent = missionGoals.get(id) ?? $('intro').textContent;
+  const steps = [
+    'Drive with W/S or ↑/↓ and turn with A/D or ←/→. On touch screens, hold the direction buttons. With a gamepad, use the left stick or D-pad.',
+    'Use the minimap to find your robot and plan a route. Press M or tap Toggle map to show it.'
+  ];
+  if (objective.hasElevators) steps.push('Center the robot on the purple pad. When the elevator is ready, press F, tap Ride, or press B on the gamepad.');
+  if ((objective.total ?? 1) > 0) {
+    steps.push('Approach and face the target. When it is in reach, press E, tap Recover, or press A on the gamepad.');
+    steps.push(simulation.cameraScene
+      ? 'Return to the green zone. Press E, tap Deliver, or press A on the gamepad to unload.'
+      : 'Drive back into the green zone to deliver the target automatically.');
+  } else if (objective.trackVisit) {
+    steps.push('Enter the green zone to complete the navigation objective.');
+  }
+  if (id === trainingId) {
+    steps[0] += ' The target starts straight ahead.';
+    steps[3] += ' Turn around after recovery and drive back to where you started.';
+  }
+  $('briefing-steps').replaceChildren(...steps.map(text => {
+    const li = document.createElement('li');
+    li.textContent = text;
+    return li;
+  }));
+  playView = 'briefing';
+  showView(playView, 'briefing-title');
+}
+
+function showMissionSelection() {
+  playView = 'mission-selection';
+  $('package-status').textContent = '';
+  showView(playView, 'play-heading');
+}
+
+renderCards();
+$('nav-play').onclick = () => showView(playView, {
+  'mission-selection': 'play-heading', briefing: 'briefing-title', 'play-screen': 'operator-panel'
+}[playView]);
+$('nav-settings').onclick = () => showView('settings', 'settings-heading');
+$('nav-about').onclick = () => showView('about', 'about-heading');
+$('briefing-back').onclick = showMissionSelection;
+$('leave-mission').onclick = () => {
+  if (!confirmEndRun('End this run and return to all missions?')) return;
+  showMissionSelection();
+};
+$('briefing-start').onclick = () => {
+  playView = 'play-screen';
+  $('active-mission').textContent = missionTitle(selectedMission);
+  showView(playView, 'operator-panel');
+  startMission();
+};
 
 function describeControls(explicitDelivery, hasElevators = explicitDelivery, hasTargets = true) {
   $('lift').hidden = !hasElevators;
+  $('map-key').textContent = planLegend(hasElevators ? ['zone', 'elevator'] : ['zone']);
   $('grab').hidden = !hasTargets;
   $('grab').textContent = explicitDelivery ? 'Recover / Deliver / E' : 'Recover / E';
   const recover = explicitDelivery ? 'recover or deliver' : 'recover';
@@ -3386,10 +3948,10 @@ function describeControls(explicitDelivery, hasElevators = explicitDelivery, has
     (hasTargets ? (explicitDelivery ? ' Green = delivery zone.' : ' Return to the green zone to deliver.') : ' Green = mission zone.');
 }
 
-function chooseMission() {
-  const builtIn = builtInRescues.get(picker.value);
+function chooseMission(id) {
+  const builtIn = builtInRescues.get(id);
   activeArtwork = new Map();
-  if (picker.value === 'shared-mission' && sharedMission) {
+  if (id === 'shared-mission' && sharedMission) {
     simulation = createTwoFloorMission(sharedMission.data, registry);
     activeArtwork = sharedMission.images;
     scene = simulation.cameraScene();
@@ -3397,26 +3959,38 @@ function chooseMission() {
     simulation = createTwoFloorMission(builtIn, registry);
     scene = simulation.cameraScene();
   } else {
-    scene = registry.mission(picker.value);
+    scene = registry.mission(id);
     simulation = createSimulation(scene);
   }
   const observation = simulation.observe();
-  $('package-attribution').hidden = picker.value !== 'shared-mission' || !activeArtwork.size;
+  $('package-attribution').hidden = id !== 'shared-mission' || !activeArtwork.size;
   describeControls(Boolean(simulation.cameraScene), observation.hasElevators ?? false, observation.total !== 0);
   resetMission();
 }
-picker.addEventListener('change', chooseMission);
-chooseMission();
+
 
 function requestRecovery() {
   if (simulation.observe().phase === 'running') recover = true;
 }
-function toggleMap() {
-  mc.hidden = !mc.hidden;
+function applyMapVisibility() {
+  const visible = $('show-map').checked;
+  $('map-panel').hidden = !visible;
+  mc.hidden = !visible;
+  drivingConsole.classList.toggle('no-map', !visible);
+  $('toggle').setAttribute('aria-pressed', String(visible));
 }
 
+function toggleMap() {
+  $('show-map').checked = !$('show-map').checked;
+  applyMapVisibility();
+}
+
+$('show-map').onchange = applyMapVisibility;
+
 window.addEventListener('keydown', event => {
-  if (!$('editor').hidden || ['SELECT', 'INPUT', 'TEXTAREA'].includes(event.target?.tagName)) return;
+  if ($('play-screen').hidden || event.defaultPrevented || event.altKey || event.ctrlKey ||
+      event.metaKey || event.shiftKey || !drivingConsole.contains(event.target) ||
+      ['SELECT', 'INPUT', 'TEXTAREA'].includes(event.target.tagName) || event.target.isContentEditable) return;
   const key = event.key.toLowerCase();
   if (Object.hasOwn(movementKeys, key)) {
     event.preventDefault();
@@ -3426,10 +4000,13 @@ window.addEventListener('keydown', event => {
   if (key === 'e') requestRecovery();
   if (key === 'f') requestElevator();
   if (key === 'm') toggleMap();
-  if (key === 'r') resetMission();
+  if (key === 'r') requestRestart();
 });
 window.addEventListener('keyup', event => keys.delete(event.key.toLowerCase()));
 window.addEventListener('blur', clearControls);
+drivingConsole.addEventListener('focusout', event => {
+  if (!drivingConsole.contains(event.relatedTarget)) clearControls();
+});
 document.addEventListener('visibilitychange', clearControls);
 
 for (const button of document.querySelectorAll('.bottom button, #start')) {
@@ -3437,27 +4014,47 @@ for (const button of document.querySelectorAll('.bottom button, #start')) {
   button.addEventListener('contextmenu', event => event.preventDefault());
 }
 for (const button of document.querySelectorAll('[data-key]')) {
+  button.addEventListener('click', event => {
+    if (event.detail === 0 && simulation.observe().phase === 'running') {
+      keyboardPulse = { direction: button.dataset.key, steps: 6 };
+    }
+  });
   button.addEventListener('pointerdown', event => {
     event.preventDefault();
     button.setPointerCapture(event.pointerId);
+    drivingConsole.focus({ preventScroll: true });
     touch.set(event.pointerId, button.dataset.key);
   });
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
     button.addEventListener(type, event => touch.delete(event.pointerId));
   }
 }
-$('start').onclick = () => {
+function startMission() {
   clearControls();
   simulation.start();
   $('overlay').hidden = true;
-};
+  drivingConsole.focus({ preventScroll: true });
+}
+$('start').onclick = startMission;
 function requestElevator() {
   if (simulation.observe().hasElevators && simulation.observe().phase === 'running') elevator = true;
 }
 $('lift').onclick = requestElevator;
 $('grab').onclick = requestRecovery;
 $('toggle').onclick = toggleMap;
-$('reset').onclick = resetMission;
+function confirmEndRun(message) {
+  if (simulation.observe().phase !== 'running') return true;
+  clearControls();
+  return window.confirm(message);
+}
+
+function requestRestart() {
+  if (!confirmEndRun('Restart this mission? Current progress will be lost.')) return;
+  resetMission();
+  $('start').focus();
+}
+
+$('reset').onclick = requestRestart;
 
 function readCommand() {
   const active = new Set([...keys].map(key => movementKeys[key]).concat([...touch.values()]));
@@ -3466,13 +4063,19 @@ function readCommand() {
   const pad = Array.from(navigator.getGamepads?.() || []).find(Boolean);
   const pressed = index => Boolean(pad?.buttons[index]?.pressed);
   const axis = index => Math.abs(pad?.axes[index] ?? 0) > .18 ? pad.axes[index] : 0;
-  linear += Number(pressed(12)) - Number(pressed(13)) - axis(1);
-  angular += Number(pressed(15)) - Number(pressed(14)) + axis(0);
+  const drive = Number(pressed(12)) - Number(pressed(13)) - axis(1);
+  const turn = Number(pressed(15)) - Number(pressed(14)) + axis(0);
   const nextPadA = pressed(0);
-  if (nextPadA && !padA) requestRecovery();
-  padA = nextPadA;
   const nextPadB = pressed(1);
-  if (nextPadB && !padB) requestElevator();
+  if (waitForNeutralPad) {
+    waitForNeutralPad = Boolean(drive || turn || nextPadA || nextPadB);
+  } else {
+    linear += drive;
+    angular += turn;
+    if (nextPadA && !padA) requestRecovery();
+    if (nextPadB && !padB) requestElevator();
+  }
+  padA = nextPadA;
   padB = nextPadB;
   return { linear, angular };
 }
@@ -3482,7 +4085,13 @@ function frame(now) {
     accumulator += Math.min(.05, Math.max(0, (now - previousTime) / 1000));
     const command = readCommand();
     while (accumulator >= fixedDt) {
-      simulation.step({ ...command, recover, elevator });
+      const pulse = keyboardPulse?.direction;
+      simulation.step({
+        linear: command.linear + Number(pulse === 'forward') - Number(pulse === 'back'),
+        angular: command.angular + Number(pulse === 'right') - Number(pulse === 'left'),
+        recover, elevator
+      });
+      if (keyboardPulse && --keyboardPulse.steps === 0) keyboardPulse = undefined;
       elevator = false;
       recover = false;
       accumulator -= fixedDt;
@@ -3508,15 +4117,19 @@ setupMissionEditor({
     resolveMissionRobots(mission, registry);
     resolveMissionRules(mission);
   },
+  showView,
   testPlay: (draftSimulation, images, failures) => {
     testingDraft = true;
     clearControls();
     simulation = draftSimulation;
     activeArtwork = images;
-    $('package-status').textContent = failures.length ? 'Using fallback artwork for: ' + failures.join(', ') : '';
+    $('test-artwork-status').hidden = failures.length === 0;
+    $('test-artwork-status').textContent = failures.length ? 'Using fallback artwork for: ' + failures.join(', ') : '';
     scene = simulation.cameraScene();
-    picker.disabled = true;
-    $('create-mission').hidden = true;
+    $('leave-mission').hidden = true;
+    $('active-mission').textContent = 'Test play · ' + scene.definition.title;
+    playView = 'play-screen';
+    showView(playView, 'operator-panel');
     $('exit-test').hidden = false;
     const { hasElevators, total } = simulation.observe();
     describeControls(true, hasElevators, total > 0);
@@ -3526,9 +4139,10 @@ setupMissionEditor({
   exitTest: () => {
     if (!testingDraft) return;
     testingDraft = false;
-    picker.disabled = false;
+    $('leave-mission').hidden = false;
     $('exit-test').hidden = true;
-    chooseMission();
+    $('test-artwork-status').hidden = true;
+    playView = 'mission-selection';
   }
 });
 
@@ -3554,9 +4168,7 @@ missionPackagePicker.onchange = async () => {
     const check = createTwoFloorMission(mission, registry);
     const { images, failures } = await decodeSessionArtwork(check);
     const bundled = dependencies.map(({ id, version }) => id + ' ' + version).join(', ');
-    if (!window.confirm('Play "' + mission.title + '"? This package includes ' + check.artwork().size +
-        ' custom image(s). Bundled dependencies: ' + bundled + '.')) return;
-    if (!$('editor').hidden) throw Error('Return to the game before opening a mission ZIP.');
+    if ($('mission-selection').hidden) return;
     const credits = $('package-credits');
     credits.replaceChildren();
     for (const record of [...check.artwork().values(), ...check.libraryArtwork().values()]) {
@@ -3565,13 +4177,9 @@ missionPackagePicker.onchange = async () => {
       credits.append(li);
     }
     sharedMission = { data: mission, images };
-    if (!sharedOption) {
-      sharedOption = new Option(mission.title, 'shared-mission');
-      picker.add(sharedOption);
-    } else sharedOption.text = mission.title;
-    picker.value = 'shared-mission';
-    chooseMission();
-    status.textContent = 'Mission package opened. Press Start mission.' +
+    renderCards();
+    openBriefing('shared-mission');
+    status.textContent = 'Mission ZIP opened. Bundled dependencies: ' + bundled + '.' +
       (failures.length ? ' Using fallback artwork for: ' + failures.join(', ') : '');
   } catch (error) {
     status.textContent = 'Could not open mission ZIP. ' + error.message;
