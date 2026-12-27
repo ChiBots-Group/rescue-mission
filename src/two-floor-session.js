@@ -4,6 +4,8 @@ const rescueCore = typeof module === 'object' ? require('./simulation.js') : { c
 const rescueClearAt = typeof module === 'object' ? require('./content.js').clearAt : clearAt;
 const definePortals = typeof module === 'object' ? require('./floor-transitions.js').createPortals : createPortals;
 const defineCustody = typeof module === 'object' ? require('./rescue-custody.js').createCustody : createCustody;
+const rescueArt = typeof module === 'object' ? require('./mission-artwork.js').validateMissionArtwork : validateMissionArtwork;
+const rescueLibrary = typeof module === 'object' ? require('./artwork-library.js').missionLibraryArtwork : missionLibraryArtwork;
 const rescueObjectives = typeof module === 'object' ? require('./rescue-events.js') : { validateObjectives, resolveObjectives };
 
 function resolveMissionRobots(mission, registry) {
@@ -68,6 +70,10 @@ function createTwoFloorMission(input, registry, selectedRobotRef = input.robotRe
       const column = Math.floor(fixture.x);
       floor.obstacleTiles ??= new Set();
       floor.obstacleTiles.add(column + ':' + row);
+      if (fixture.artworkRef) {
+        floor.obstacleArt ??= new Map();
+        floor.obstacleArt.set(column + ':' + row, fixture.artworkRef);
+      }
       floor.tiles[row] = floor.tiles[row].slice(0, column) + '1' + floor.tiles[row].slice(column + 1);
     }
   }
@@ -79,13 +85,18 @@ function createTwoFloorMission(input, registry, selectedRobotRef = input.robotRe
     if (!traversable(spawn, allowed.radius)) throw Error('Robot spawn is blocked for ' + (allowed.title ?? allowed.id) + '.');
   }
   const portal = definePortals(floors, endpoints, Math.max(...allowedRobots.map(entry => entry.radius)));
+  const artwork = rescueArt(mission);
+  const libraryArtwork = rescueLibrary(mission);
   const definitions = new Map();
   for (const target of targets) {
     if (!target.id || definitions.has(target.id) || !traversable(target)) {
       throw Error('Invalid rescue target: ' + target.id);
     }
     const definition = registry.get(target.definitionRef, 'target');
-    definitions.set(target.id, { definition, asset: registry.get(target.appearanceRef ?? definition.assetRef, 'asset') });
+    const custom = artwork.get(target.appearanceRef) ?? libraryArtwork.get(target.appearanceRef);
+    const asset = custom ? { ...registry.get(definition.assetRef, 'asset'), artworkId: custom.id }
+      : registry.get(target.appearanceRef ?? definition.assetRef, 'asset');
+    definitions.set(target.id, { definition, asset });
   }
   if (!Array.isArray(mission.objectives) || !mission.objectives.length) throw Error('Add at least one mission objective.');
   const objectives = rescueObjectives.validateObjectives(mission.objectives, new Set(definitions.keys()),
@@ -269,8 +280,12 @@ function createTwoFloorMission(input, registry, selectedRobotRef = input.robotRe
     const floor = floors.get(pose.floorId);
     const cargo = carried();
     return {
-      world: { tiles: floor.tiles, obstacleTiles: floor.obstacleTiles, home: zone.floorId === floor.id ? { x: zone.x, y: zone.y } : null },
+      world: { tiles: floor.tiles, obstacleTiles: floor.obstacleTiles, obstacleArt: floor.obstacleArt, home: zone.floorId === floor.id ? { x: zone.x, y: zone.y } : null },
       definition: { title: mission.title, deliveryRadius: zone.radius },
+      wallArtRef: floor.wallArtRef,
+      floorArtRef: floor.floorArtRef,
+      zoneArtRef: zone.artworkRef,
+      robotArtRef: mission.robotArtRef,
       asset: cargo ? definitions.get(cargo.id).asset : defaultAsset,
       doors: fixtures.filter(fixture => fixture.type === 'door' && fixture.floorId === floor.id),
       elevators: endpoints.filter(endpoint => endpoint.floorId === floor.id),
@@ -281,7 +296,7 @@ function createTwoFloorMission(input, registry, selectedRobotRef = input.robotRe
   }
   if (mission.capacityUnits !== 1) throw Error('The preview requires a one-slot robot.');
   reset();
-  return Object.freeze({ start, reset, step, observe, snapshot, cameraScene });
+  return Object.freeze({ start, reset, step, observe, snapshot, cameraScene, artwork: () => new Map(artwork), libraryArtwork: () => new Map(libraryArtwork) });
 }
 
 if (typeof module === 'object') module.exports = { createTwoFloorMission, resolveMissionRobots, resolveMissionRules };

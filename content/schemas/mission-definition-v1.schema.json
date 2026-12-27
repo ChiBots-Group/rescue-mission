@@ -1,0 +1,584 @@
+{
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string",
+      "minLength": 0,
+      "maxLength": 80
+    },
+    "robotRef": {
+      "type": "string",
+      "maxLength": 100,
+      "pattern": "^[a-z0-9][a-z0-9.-]*(/[a-z0-9][a-z0-9.-]*)*$"
+    },
+    "allowedRobotRefs": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 100,
+        "pattern": "^[a-z0-9][a-z0-9.-]*(/[a-z0-9][a-z0-9.-]*)*$"
+      },
+      "minItems": 1,
+      "maxItems": 12,
+      "uniqueItems": true
+    },
+    "capacityUnits": {
+      "const": 1
+    },
+    "elevatorTiming": {
+      "type": "object",
+      "properties": {
+        "doorSeconds": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "travelSeconds": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      },
+      "required": [
+        "doorSeconds",
+        "travelSeconds"
+      ]
+    },
+    "spawn": {
+      "$ref": "#/$defs/spawn"
+    },
+    "floors": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/floor"
+      },
+      "minItems": 1,
+      "maxItems": 12
+    },
+    "endpoints": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/endpoint"
+      },
+      "minItems": 0,
+      "maxItems": 128
+    },
+    "zone": {
+      "$ref": "#/$defs/zone"
+    },
+    "targets": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/target"
+      },
+      "minItems": 0,
+      "maxItems": 256
+    },
+    "fixtures": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/fixture"
+      },
+      "minItems": 0,
+      "maxItems": 256
+    },
+    "targetGroups": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "targets": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "minItems": 0,
+            "maxItems": 256,
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "targets"
+        ]
+      },
+      "minItems": 0,
+      "maxItems": 12
+    },
+    "objectives": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/objective"
+      },
+      "minItems": 0,
+      "maxItems": 12
+    },
+    "robotArtRef": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "rules": {
+      "type": "object",
+      "properties": {
+        "timerMode": {
+          "enum": [
+            "hidden",
+            "count-up",
+            "countdown"
+          ]
+        },
+        "timeLimitSeconds": {
+          "type": "integer",
+          "minimum": 5,
+          "maximum": 3600
+        },
+        "failOnTimeout": {
+          "type": "boolean"
+        },
+        "missLimit": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 99
+        }
+      },
+      "required": []
+    }
+  },
+  "required": [
+    "title",
+    "robotRef",
+    "capacityUnits",
+    "elevatorTiming",
+    "spawn",
+    "floors",
+    "endpoints",
+    "zone",
+    "targets",
+    "objectives"
+  ],
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://chibots-group.github.io/rescue-mission/preview/stage-5/mission-definition-v1.schema.json",
+  "title": "ChiBots mission definition v1",
+  "$defs": {
+    "floor": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "label": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 40
+        },
+        "tiles": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[01]{3,32}$"
+          },
+          "minItems": 3,
+          "maxItems": 32
+        },
+        "wallArtRef": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "floorArtRef": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "tiles"
+      ]
+    },
+    "spawn": {
+      "type": "object",
+      "properties": {
+        "floorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "heading": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "floorId",
+        "x",
+        "y",
+        "heading"
+      ]
+    },
+    "zone": {
+      "type": "object",
+      "properties": {
+        "floorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "radius": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "artworkRef": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        }
+      },
+      "required": [
+        "floorId",
+        "x",
+        "y",
+        "id",
+        "radius"
+      ]
+    },
+    "endpoint": {
+      "type": "object",
+      "properties": {
+        "floorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "destinationId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "bidirectional": {
+          "type": "boolean"
+        },
+        "capacity": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4096
+        },
+        "range": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "arrivalHeading": {
+          "type": "number"
+        },
+        "artworkRef": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "enabled": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "floorId",
+        "x",
+        "y",
+        "id",
+        "destinationId",
+        "bidirectional",
+        "capacity",
+        "range",
+        "arrivalHeading"
+      ]
+    },
+    "target": {
+      "type": "object",
+      "properties": {
+        "floorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "units": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4096
+        },
+        "definitionRef": {
+          "type": "string",
+          "maxLength": 100,
+          "pattern": "^[a-z0-9][a-z0-9.-]*(/[a-z0-9][a-z0-9.-]*)*$"
+        },
+        "appearanceRef": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        }
+      },
+      "required": [
+        "floorId",
+        "x",
+        "y",
+        "id",
+        "units",
+        "definitionRef"
+      ]
+    },
+    "fixture": {
+      "type": "object",
+      "properties": {
+        "floorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "type": {
+          "enum": [
+            "obstacle",
+            "door"
+          ]
+        },
+        "artworkRef": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        }
+      },
+      "required": [
+        "floorId",
+        "x",
+        "y",
+        "id",
+        "type"
+      ]
+    },
+    "objective": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "title": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            "prerequisites": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              "minItems": 0,
+              "maxItems": 12,
+              "uniqueItems": true
+            },
+            "type": {
+              "const": "rescue"
+            },
+            "targets": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              "minItems": 0,
+              "maxItems": 256,
+              "uniqueItems": true
+            },
+            "groupId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "requiredCount": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 256
+            },
+            "countState": {
+              "enum": [
+                "located",
+                "secured",
+                "delivered"
+              ]
+            },
+            "zoneId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "autoInclude": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "id",
+            "requiredCount",
+            "countState"
+          ],
+          "oneOf": [
+            {
+              "required": [
+                "targets"
+              ]
+            },
+            {
+              "required": [
+                "groupId"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "title": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            "prerequisites": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              "minItems": 0,
+              "maxItems": 12,
+              "uniqueItems": true
+            },
+            "type": {
+              "const": "visit-zone"
+            },
+            "zoneId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "zoneId"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "title": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            "prerequisites": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              "minItems": 0,
+              "maxItems": 12,
+              "uniqueItems": true
+            },
+            "type": {
+              "const": "survive"
+            },
+            "seconds": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 3600
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "seconds"
+          ]
+        }
+      ]
+    }
+  }
+}

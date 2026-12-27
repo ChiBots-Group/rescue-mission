@@ -1,0 +1,177 @@
+{
+  "type": "object",
+  "properties": {
+    "formatVersion": {
+      "const": 1
+    },
+    "kind": {
+      "enum": [
+        "missionPackage",
+        "artworkDraft"
+      ]
+    },
+    "packageId": {
+      "type": "string",
+      "pattern": "^community/[a-z0-9][a-z0-9-]{0,63}$"
+    },
+    "packageVersion": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]{0,8})\\.(0|[1-9][0-9]{0,8})\\.(0|[1-9][0-9]{0,8})$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 0,
+      "maxLength": 80
+    },
+    "entry": {
+      "const": "mission.json"
+    },
+    "dependencies": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/dependency"
+      },
+      "minItems": 1,
+      "maxItems": 12,
+      "uniqueItems": true,
+      "contains": {
+        "properties": {
+          "id": {
+            "const": "core/foundation"
+          }
+        }
+      }
+    },
+    "artwork": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/artwork"
+      },
+      "minItems": 0,
+      "maxItems": 24
+    }
+  },
+  "required": [
+    "formatVersion",
+    "kind",
+    "packageId",
+    "packageVersion",
+    "title",
+    "entry",
+    "dependencies",
+    "artwork"
+  ],
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://chibots-group.github.io/rescue-mission/preview/stage-5/mission-package-v1.schema.json",
+  "title": "ChiBots mission ZIP manifest v1",
+  "$defs": {
+    "dependency": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "maxLength": 100,
+              "pattern": "^[a-z0-9][a-z0-9.-]*(/[a-z0-9][a-z0-9.-]*)*$"
+            },
+            "version": {
+              "type": "string",
+              "pattern": "^(0|[1-9][0-9]{0,8})\\.(0|[1-9][0-9]{0,8})\\.(0|[1-9][0-9]{0,8})$"
+            }
+          },
+          "required": [
+            "id",
+            "version"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "maxLength": 100,
+              "pattern": "^[a-z0-9][a-z0-9.-]*(/[a-z0-9][a-z0-9.-]*)*$"
+            },
+            "minVersion": {
+              "type": "string",
+              "pattern": "^(0|[1-9][0-9]{0,8})\\.(0|[1-9][0-9]{0,8})\\.(0|[1-9][0-9]{0,8})$"
+            },
+            "maxVersionExclusive": {
+              "type": "string",
+              "pattern": "^(0|[1-9][0-9]{0,8})\\.(0|[1-9][0-9]{0,8})\\.(0|[1-9][0-9]{0,8})$"
+            }
+          },
+          "required": [
+            "id",
+            "minVersion",
+            "maxVersionExclusive"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "artwork": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^user-art/art-[1-9][0-9]*$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "creator": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "license": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "mime": {
+          "enum": [
+            "image/png",
+            "image/webp"
+          ]
+        },
+        "extension": {
+          "enum": [
+            "png",
+            "webp"
+          ]
+        },
+        "width": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1024
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1024
+        },
+        "path": {
+          "type": "string",
+          "pattern": "^artwork/art-[1-9][0-9]*\\.(png|webp)$"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "creator",
+        "license",
+        "mime",
+        "extension",
+        "width",
+        "height",
+        "path"
+      ]
+    }
+  }
+}
