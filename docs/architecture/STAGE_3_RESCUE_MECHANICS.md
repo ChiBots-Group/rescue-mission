@@ -91,8 +91,8 @@ EMS Robot skin, also offers Workshop Remote and Night Console, and lets the
 player set and reset each skin's accent. Preferences are scoped to the open
 page and do not depend on browser storage or network access. Mode and skin
 changes preserve mission progress. The three-mode selector and skins are
-covered by the automated browser-adapter test. Physical-device testing of the
-new picker remains open.
+covered by the automated browser-adapter test. The user retested the new picker over HTTPS on iPhone Safari and confirmed that
+all three modes work and Mobile-friendly starts selected.
 
 ## Later features
 
