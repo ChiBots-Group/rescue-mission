@@ -3,11 +3,12 @@ import { copyFile, readFile, mkdir, writeFile } from 'node:fs/promises';
 const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
 const pagesRoot = process.argv.includes('--pages-root');
 const output = new URL(pagesRoot ? '../dist/pages/' : '../dist/foundation/', import.meta.url);
-const [template, records, twoFloor, navigation, artworkLibrary, packageSchema, missionSchema, ...scripts] = await Promise.all([
+const [template, records, twoFloor, navigation, classic, artworkLibrary, packageSchema, missionSchema, ...scripts] = await Promise.all([
   read('src/foundation.template.html'),
   read('content/foundation.json'),
   read('content/two-floor.json'),
   read('content/navigation-challenge.json'),
+  read('content/provisional-classic.json'),
   read('content/artwork-library.json'),
   read('content/schemas/mission-package-v1.schema.json'),
   read('content/schemas/mission-definition-v1.schema.json'),
@@ -18,6 +19,7 @@ const bundle = [
   embed('builtInRecords', records),
   embed('twoFloorData', twoFloor),
   embed('navigationData', navigation),
+  embed('classicData', classic),
   embed('builtInArtworkData', artworkLibrary),
   embed('publicPackageSchema', packageSchema),
   embed('publicMissionSchema', missionSchema),
