@@ -7,6 +7,7 @@ const skinPicker = $('dashboard-skin');
 const accentPicker = $('dashboard-accent');
 const hud = $('hud');
 const cameraView = $('view');
+const drivingConsole = $('operator-panel');
 const skinAccents = Object.freeze({ ems: '#f1ac48', workshop: '#91dce8', night: '#bda4ff' });
 const customAccents = new Map();
 
@@ -34,10 +35,12 @@ const movementKeys = {
 };
 let scene;
 let simulation;
+let keyboardPulse;
 let recover = false;
 let elevator = false;
 let padB = false;
 let padA = false;
+let waitForNeutralPad = true;
 let testingDraft = false;
 let activeArtwork = new Map();
 let sharedMission;
@@ -65,6 +68,8 @@ let accumulator = 0;
 function clearControls() {
   keys.clear();
   touch.clear();
+  keyboardPulse = undefined;
+  waitForNeutralPad = true;
   recover = false;
   elevator = false;
   accumulator = 0;
@@ -188,19 +193,19 @@ function showMissionSelection() {
 
 renderCards();
 $('nav-play').onclick = () => showView(playView, {
-  'mission-selection': 'play-heading', briefing: 'briefing-title', 'play-screen': 'active-mission'
+  'mission-selection': 'play-heading', briefing: 'briefing-title', 'play-screen': 'operator-panel'
 }[playView]);
 $('nav-settings').onclick = () => showView('settings', 'settings-heading');
 $('nav-about').onclick = () => showView('about', 'about-heading');
 $('briefing-back').onclick = showMissionSelection;
 $('leave-mission').onclick = () => {
-  if (simulation.observe().phase === 'running' && !window.confirm('End this run and return to all missions?')) return;
+  if (!confirmEndRun('End this run and return to all missions?')) return;
   showMissionSelection();
 };
 $('briefing-start').onclick = () => {
   playView = 'play-screen';
   $('active-mission').textContent = missionTitle(selectedMission);
-  showView(playView, 'active-mission');
+  showView(playView, 'operator-panel');
   startMission();
 };
 
@@ -246,7 +251,8 @@ function applyMapVisibility() {
   const visible = $('show-map').checked;
   $('map-panel').hidden = !visible;
   mc.hidden = !visible;
-  $('operator-panel').classList.toggle('no-map', !visible);
+  drivingConsole.classList.toggle('no-map', !visible);
+  $('toggle').setAttribute('aria-pressed', String(visible));
 }
 
 function toggleMap() {
@@ -257,7 +263,9 @@ function toggleMap() {
 $('show-map').onchange = applyMapVisibility;
 
 window.addEventListener('keydown', event => {
-  if ($('play-screen').hidden || ['SELECT', 'INPUT', 'TEXTAREA'].includes(event.target?.tagName)) return;
+  if ($('play-screen').hidden || event.defaultPrevented || event.altKey || event.ctrlKey ||
+      event.metaKey || event.shiftKey || !drivingConsole.contains(event.target) ||
+      ['SELECT', 'INPUT', 'TEXTAREA'].includes(event.target.tagName) || event.target.isContentEditable) return;
   const key = event.key.toLowerCase();
   if (Object.hasOwn(movementKeys, key)) {
     event.preventDefault();
@@ -267,10 +275,13 @@ window.addEventListener('keydown', event => {
   if (key === 'e') requestRecovery();
   if (key === 'f') requestElevator();
   if (key === 'm') toggleMap();
-  if (key === 'r') resetMission();
+  if (key === 'r') requestRestart();
 });
 window.addEventListener('keyup', event => keys.delete(event.key.toLowerCase()));
 window.addEventListener('blur', clearControls);
+drivingConsole.addEventListener('focusout', event => {
+  if (!drivingConsole.contains(event.relatedTarget)) clearControls();
+});
 document.addEventListener('visibilitychange', clearControls);
 
 for (const button of document.querySelectorAll('.bottom button, #start')) {
@@ -278,9 +289,15 @@ for (const button of document.querySelectorAll('.bottom button, #start')) {
   button.addEventListener('contextmenu', event => event.preventDefault());
 }
 for (const button of document.querySelectorAll('[data-key]')) {
+  button.addEventListener('click', event => {
+    if (event.detail === 0 && simulation.observe().phase === 'running') {
+      keyboardPulse = { direction: button.dataset.key, steps: 6 };
+    }
+  });
   button.addEventListener('pointerdown', event => {
     event.preventDefault();
     button.setPointerCapture(event.pointerId);
+    drivingConsole.focus({ preventScroll: true });
     touch.set(event.pointerId, button.dataset.key);
   });
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
@@ -291,6 +308,7 @@ function startMission() {
   clearControls();
   simulation.start();
   $('overlay').hidden = true;
+  drivingConsole.focus({ preventScroll: true });
 }
 $('start').onclick = startMission;
 function requestElevator() {
@@ -299,7 +317,19 @@ function requestElevator() {
 $('lift').onclick = requestElevator;
 $('grab').onclick = requestRecovery;
 $('toggle').onclick = toggleMap;
-$('reset').onclick = resetMission;
+function confirmEndRun(message) {
+  if (simulation.observe().phase !== 'running') return true;
+  clearControls();
+  return window.confirm(message);
+}
+
+function requestRestart() {
+  if (!confirmEndRun('Restart this mission? Current progress will be lost.')) return;
+  resetMission();
+  $('start').focus();
+}
+
+$('reset').onclick = requestRestart;
 
 function readCommand() {
   const active = new Set([...keys].map(key => movementKeys[key]).concat([...touch.values()]));
@@ -308,13 +338,19 @@ function readCommand() {
   const pad = Array.from(navigator.getGamepads?.() || []).find(Boolean);
   const pressed = index => Boolean(pad?.buttons[index]?.pressed);
   const axis = index => Math.abs(pad?.axes[index] ?? 0) > .18 ? pad.axes[index] : 0;
-  linear += Number(pressed(12)) - Number(pressed(13)) - axis(1);
-  angular += Number(pressed(15)) - Number(pressed(14)) + axis(0);
+  const drive = Number(pressed(12)) - Number(pressed(13)) - axis(1);
+  const turn = Number(pressed(15)) - Number(pressed(14)) + axis(0);
   const nextPadA = pressed(0);
-  if (nextPadA && !padA) requestRecovery();
-  padA = nextPadA;
   const nextPadB = pressed(1);
-  if (nextPadB && !padB) requestElevator();
+  if (waitForNeutralPad) {
+    waitForNeutralPad = Boolean(drive || turn || nextPadA || nextPadB);
+  } else {
+    linear += drive;
+    angular += turn;
+    if (nextPadA && !padA) requestRecovery();
+    if (nextPadB && !padB) requestElevator();
+  }
+  padA = nextPadA;
   padB = nextPadB;
   return { linear, angular };
 }
@@ -324,7 +360,13 @@ function frame(now) {
     accumulator += Math.min(.05, Math.max(0, (now - previousTime) / 1000));
     const command = readCommand();
     while (accumulator >= fixedDt) {
-      simulation.step({ ...command, recover, elevator });
+      const pulse = keyboardPulse?.direction;
+      simulation.step({
+        linear: command.linear + Number(pulse === 'forward') - Number(pulse === 'back'),
+        angular: command.angular + Number(pulse === 'right') - Number(pulse === 'left'),
+        recover, elevator
+      });
+      if (keyboardPulse && --keyboardPulse.steps === 0) keyboardPulse = undefined;
       elevator = false;
       recover = false;
       accumulator -= fixedDt;
@@ -362,7 +404,7 @@ setupMissionEditor({
     $('leave-mission').hidden = true;
     $('active-mission').textContent = 'Test play · ' + scene.definition.title;
     playView = 'play-screen';
-    showView(playView, 'active-mission');
+    showView(playView, 'operator-panel');
     $('exit-test').hidden = false;
     const { hasElevators, total } = simulation.observe();
     describeControls(true, hasElevators, total > 0);
