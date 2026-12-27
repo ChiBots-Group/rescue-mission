@@ -112,7 +112,7 @@ const  horizon=H*.48,proj=W/(2*Math.tan(FOV/2));let g=ctx.createLinearGradient(0
 for(let sy=Math.ceil(horizon)+2;sy<H;sy+=3){let dist=.5*proj/(sy-horizon);for(let sx=0;sx<W;sx+=4){let lateral=(sx-W/2)/proj*dist,wx=p.x+Math.cos(p.heading)*dist-Math.sin(p.heading)*lateral,wy=p.y+Math.sin(p.heading)*dist+Math.cos(p.heading)*lateral;if(elevators.some(elevator => Math.hypot(wx-elevator.x,wy-elevator.y)<elevator.range)){ctx.fillStyle='#7359ac';ctx.fillRect(sx,sy,4,3)}else if(HOME && Math.hypot(wx-HOME.x,wy-HOME.y)<definition.deliveryRadius){ctx.fillStyle=sampleLibraryPixel(zonePicture,wx,wy)??(((Math.floor(wx*5)+Math.floor(wy*5))%2===0)?'#327d58':'#28694b');ctx.fillRect(sx,sy,4,3)}else if(floorPicture||(Math.floor(wx)+Math.floor(wy))%2===0){ctx.fillStyle=sampleLibraryPixel(floorPicture,wx,wy)??'rgba(190,210,204,.035)';ctx.fillRect(sx,sy,4,3)}}}
 for (let x = 0; x < W; x += 2) {
   const angle = p.heading + Math.atan((x - W / 2) / proj);
-  const ray = castRay(world, p.x, p.y, angle);
+  const ray = castRay(world.renderTiles ? { ...world, tiles: world.renderTiles } : world, p.x, p.y, angle);
   const distance = Math.max(.04, ray.d * Math.cos(angle - p.heading));
   const height = proj / distance;
   const top = horizon - height / 2;
@@ -173,7 +173,7 @@ function drawCustomTarget(sprite, picture) {
   if (z <= .05) return;
   const dx = sprite.x - p.x, dy = sprite.y - p.y;
   const lateral = -dx * Math.sin(p.heading) + dy * Math.cos(p.heading);
-  const size = proj * .62 / z;
+  const size = proj * (sprite.scale ?? .62) / z;
   const ratio = picture.naturalWidth / picture.naturalHeight;
   const width = size * Math.min(1, ratio);
   const height = size * Math.min(1, 1 / ratio);
@@ -188,11 +188,12 @@ function drawCustomTarget(sprite, picture) {
   }
 }
 for (const sprite of sprites) {
-const picture = scene.artworkImages?.get(sprite.asset.artworkId);
+const picture = scene.artworkImages?.get(sprite.artworkRef ?? sprite.asset?.artworkId);
 if (picture) {
   drawCustomTarget(sprite, picture);
   continue;
 }
+if (!sprite.asset) continue;
 const [bodyColor, faceColor, trimColor] = sprite.asset.colors;
 let dx=sprite.x-p.x,dy=sprite.y-p.y,z=dx*Math.cos(p.heading)+dy*Math.sin(p.heading),l=-dx*Math.sin(p.heading)+dy*Math.cos(p.heading);if(z>.05){let cx=W/2+proj*l/z,sz=proj*.46/z,cy=horizon+proj*.25/z;for(let x=Math.max(0,Math.floor(cx-sz/2));x<Math.min(W,cx+sz/2);x++){if(depth[x]<z)continue;let u=(x-cx)/(sz/2);if(Math.abs(u)<.85){ctx.fillStyle=bodyColor;ctx.fillRect(x,cy-sz*.28,1,sz*.65)}if(Math.abs(u)<.55){let h=Math.sqrt(1-(u/.55)**2)*sz*.23;ctx.fillStyle=faceColor;ctx.fillRect(x,cy-sz*.44-h,1,h*2)}if(Math.abs(u)<.2){ctx.fillStyle=trimColor;ctx.fillRect(x,cy-sz*.05,1,sz*.15)}}}}
 // Robot nose, gripper and crosshair.
