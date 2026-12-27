@@ -18,7 +18,11 @@ function setupMissionEditor({ template, robots, references, validate, validateSe
     target: 'Target · Choose an open tile, then use Inspect to edit the target or apply your artwork.',
     elevator: 'Elevator · Set the arrival heading and choose a tile. Switch floors, set the other heading, and choose the paired tile.',
     obstacle: 'Obstacle · Choose an open tile to place a solid object that blocks the robot.',
-    door: 'Door · Choose an open tile to place a decorative doorway the robot can drive through.'
+    door: 'Door · Place a decorative doorway the robot can drive through.',
+    'closed-door': 'Closed door · Place a solid door that blocks the robot.',
+    window: 'Window · Place a decorative window frame.',
+    furniture: 'Furniture · Place a solid furnishing.',
+    object: 'Object · Place a solid themed object.'
   };
   const status = $('edit-status');
   let testing = false;
@@ -208,7 +212,7 @@ function setupMissionEditor({ template, robots, references, validate, validateSe
     const record = records.find(entry => entry.key === picker.value);
     fillPicker($('inspect-floor'), mission.floors.map(entry => [entry.id, entry.label]),
       mission.floors.some(entry => entry.id === record?.entity.floorId) ? record.entity.floorId : floor.id);
-    $('duplicate-entity').hidden = !['target', 'obstacle', 'door'].includes(record?.type);
+    $('duplicate-entity').hidden = !['target', 'obstacle', 'door', 'closed-door', 'window', 'furniture', 'object'].includes(record?.type);
     for (const id of ['inspect-x', 'inspect-y', 'inspect-floor', 'apply-entity']) $(id).disabled = !record;
     $('inspect-heading-field').hidden = !['spawn', 'elevator'].includes(record?.type);
     $('inspect-radius-field').hidden = !['zone', 'elevator'].includes(record?.type);
@@ -330,6 +334,7 @@ function setupMissionEditor({ template, robots, references, validate, validateSe
 
   function draw(options = {}) {
     const mission = draft.snapshot();
+    syncLibraryEditor(mission);
     if (!options.keepDiagnostics) $('draft-diagnostics').hidden = true;
     const floor = activeFloor(mission);
     const floorIndex = mission.floors.indexOf(floor);
@@ -444,11 +449,6 @@ function setupMissionEditor({ template, robots, references, validate, validateSe
   function show() {
     showView('editor');
     if (!floorPicker.options.length) syncFloors();
-    if (!libraryPicker.options.length) {
-      fillPicker(libraryPicker, builtInArtwork.libraries.map(library => [library.id, library.title]), 'generic-starter');
-      usagePicker.value = 'wall';
-      syncLibraryPicker();
-    }
     draw();
     $('edit-title').focus();
   }
@@ -644,30 +644,80 @@ function setupMissionEditor({ template, robots, references, validate, validateSe
   });
   const libraryPicker = $('asset-library');
   const usagePicker = $('asset-usage');
-  const assetPicker = $('asset-pick');
-  function syncLibraryPicker() {
-    const available = builtInArtwork.assets.filter(asset =>
-      asset.library === libraryPicker.value && asset.usage === usagePicker.value);
-    fillPicker(assetPicker, available.map(asset => [asset.id, asset.title]));
-    const asset = available.find(entry => entry.id === assetPicker.value);
+  const libraryStatus = $('library-editor-status');
+  function previewLibrary() {
+    const mission = draft.snapshot();
+    const kind = usagePicker.value;
+    const base = libraryPicker.value || mission.artLibraryRef || 'generic-starter';
+    const custom = base === mission.artLibraryRef
+      ? (mission.artwork ?? []).find(item => item.id === mission.artLibraryOverrides?.[kind]) : undefined;
+    const asset = custom ?? builtInArtwork.assets.find(item => item.id === base + '/' + kind);
+    const preview = $('library-art-preview');
+    preview.hidden = !asset;
     if (!asset) return;
-    $('library-art-preview').src = 'data:' + asset.mime + ';base64,' + asset.data;
-    $('library-art-credit').textContent = asset.creator + ' · ' + asset.license + '. ' + asset.provenance;
+    preview.src = 'data:' + asset.mime + ';base64,' + asset.data;
+    $('library-art-credit').textContent = asset.creator + ' · ' + asset.license + '. ' + (asset.provenance ?? '');
   }
-  libraryPicker.onchange = syncLibraryPicker;
-  usagePicker.onchange = syncLibraryPicker;
-  assetPicker.onchange = syncLibraryPicker;
-
-  function applyLibrary(ref) {
-    applyEdit(() => {
-      draft.applyLibraryArtwork(usagePicker.value, floorPicker.value, $('inspect-entity').value,
-        ref, getLibraryArtwork);
+  function syncLibraryEditor(mission) {
+    const kind = usagePicker.value || 'wall';
+    fillPicker(libraryPicker, builtInArtwork.libraries.map(item => [item.id, item.title]), mission.artLibraryRef ?? 'generic-starter');
+    fillPicker(usagePicker, libraryKinds.map(item => [item, item]), kind);
+    previewLibrary();
+  }
+  usagePicker.onchange = previewLibrary;
+  libraryPicker.onchange = previewLibrary;
+  $('apply-library-art').onclick = () => applyEdit(() => {
+    draft.setArtLibrary(libraryPicker.value, builtInArtwork.libraries);
+    draw();
+    libraryStatus.textContent = 'Entire library applied. Previous slot overrides were cleared.';
+  });
+  $('reset-library-art').onclick = () => applyEdit(() => {
+    draft.resetLibraryImage(usagePicker.value);
+    draw();
+    libraryStatus.textContent = 'Theme image restored.';
+  });
+  $('library-image-file').onchange = async () => {
+    const input = $('library-image-file');
+    const file = input.files[0];
+    input.value = '';
+    if (!file) return;
+    try {
+      if (libraryPicker.value !== draft.snapshot().artLibraryRef) throw Error('Apply the selected library before editing it.');
+      if (file.size > artworkByteLimit) throw Error('Image exceeds 2 MB.');
+      const metadata = { title: $('library-image-title').value.trim(),
+        creator: $('library-image-creator').value.trim(), license: $('library-image-license').value.trim() };
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const record = normalizeArtwork({ ...metadata, id: 'user-art/art-1' }, bytes);
+      await decodeBrowserArtwork(bytes, record);
+      draft.setLibraryImage(usagePicker.value, metadata, bytes, normalizeArtwork, validateMissionArtwork, libraryKinds);
       draw();
-      status.textContent = ref ? 'Built-in artwork applied.' : 'Default artwork restored.';
-    });
-  }
-  $('apply-library-art').onclick = () => applyLibrary(assetPicker.value);
-  $('reset-library-art').onclick = () => applyLibrary(undefined);
+      libraryStatus.textContent = 'Library slot replaced throughout the mission.';
+    } catch (error) { libraryStatus.textContent = error.message; }
+  };
+  $('export-art-library').onclick = () => {
+    try {
+      const mission = draft.snapshot();
+      const overrides = mission.artLibraryOverrides ?? {};
+      const artwork = (mission.artwork ?? []).filter(item => Object.values(overrides).includes(item.id));
+      const bundle = { format: 'chibots-art-library-v1', name: $('library-name').value.trim() || 'My artwork library',
+        base: mission.artLibraryRef ?? 'generic-starter', overrides, artwork };
+      downloadMissionFile(JSON.stringify(bundle, null, 2), 'application/json', 'chibots-art-library.json');
+    } catch (error) { libraryStatus.textContent = error.message; }
+  };
+  $('import-art-library').onchange = async () => {
+    const input = $('import-art-library');
+    const file = input.files[0];
+    input.value = '';
+    if (!file) return;
+    try {
+      if (file.size > 18 * 1024 * 1024) throw Error('Library file is too large.');
+      const bundle = JSON.parse(await file.text());
+      draft.importArtLibrary(bundle, builtInArtwork.libraries, libraryKinds, normalizeArtwork, artworkFromBase64, validateMissionArtwork);
+      $('library-name').value = String(bundle.name ?? 'My artwork library').slice(0, 100);
+      draw();
+      libraryStatus.textContent = 'Library imported and applied.';
+    } catch (error) { libraryStatus.textContent = error.message; }
+  };
 
   $('edit-validate').onclick = () => {
     try {
