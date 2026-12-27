@@ -75,7 +75,7 @@ test('portable artifact is a self-contained, syntactically valid classic script'
   assert.doesNotMatch(html, /<script[^>]+\bsrc=|\bfetch\s*\(|<link[^>]+\brel="stylesheet"/);
 });
 
-test('portable entry point renders and switches missions with browser adapters attached', () => {
+test('portable entry point briefs, pauses, resumes and completes Training Room', () => {
   const { runInNewContext } = require('node:vm');
   const html = readFileSync(path.join(__dirname, '../../dist/foundation/index.html'), 'utf8');
   const script = html.match(/<script>\n([\s\S]*)<\/script>/)[1];
@@ -88,44 +88,90 @@ test('portable entry point renders and switches missions with browser adapters a
     beginPath() {}, closePath() {}, moveTo() {}, lineTo() {}, arc() {}, fill() {}, stroke() {},
     save() {}, translate() {}, rotate() {}, restore() {}
   };
-  function node(id) {
-    if (!nodes.has(id)) nodes.set(id, {
-      width: 800, height: 450, hidden: false, style: {}, value: '', events: {},
+  function makeNode(id) {
+    return {
+      width: 800, height: 450, hidden: id === 'play-screen', style: {}, value: '', events: {}, children: [],
       getContext: () => canvas,
       before() {},
       setAttribute() {},
       add(option) { this.value ||= option.value; },
-      addEventListener(type, handler) { this.events[type] = handler; }
-    });
+      addEventListener(type, handler) { this.events[type] = handler; },
+      focus() {}, removeAttribute(key) { delete this[key]; },
+      append(...children) { this.children.push(...children); },
+      replaceChildren(...children) { this.children = children; }
+    };
+  }
+  function node(id) {
+    if (!nodes.has(id)) nodes.set(id, makeNode(id));
     return nodes.get(id);
   }
   let pendingFrame;
+  const keyboard = {};
   const environment = {
     structuredClone,
     performance: { now: () => 0 },
     document: {
       body: { dataset: {}, style: { setProperty() {} } },
-      getElementById: node, addEventListener() {}, querySelectorAll: () => []
+      getElementById: node, createElement: makeNode, addEventListener() {}, querySelectorAll: () => []
     },
-    window: { addEventListener() {} },
+    window: { addEventListener(type, fn) { keyboard[type] = fn; }, confirm: () => false },
     navigator: {},
     Option: class { constructor(text, value) { Object.assign(this, { text, value }); } },
     requestAnimationFrame: callback => { pendingFrame = callback; }
   };
-  runInNewContext(script, environment);
-  node('mission').value = 'prototype/rescue';
-  node('mission').events.change();
-  assert.equal(node('headline').textContent, 'Prototype 0.1 compatibility mission');
-  node('start').onclick();
-  pendingFrame(20);
+  const session = runInNewContext(script + '\n(() => simulation.snapshot())', environment);
+  let time = 0;
+  function frame() {
+    time += 1000 / 60;
+    pendingFrame(time);
+  }
+  function press(key) {
+    const event = { key, preventDefault() {} };
+    keyboard.keydown(event);
+    return () => keyboard.keyup(event);
+  }
+  assert.equal(node('play-screen').hidden, true);
+  const cards = node('mission-cards').children;
+  assert.equal(cards[0].children[0].textContent, 'Start here');
+  assert.equal(cards[0].children[1].textContent, 'Training Room');
+  cards[0].onclick();
+  assert.equal(node('briefing-title').textContent, 'Training Room');
+  assert.match(node('briefing-steps').children[3].textContent, /deliver the target automatically/);
+  assert.equal(node('play-screen').hidden, true);
+  node('briefing-start').onclick();
+  frame();
   assert.ok(rectangles > 0);
   assert.equal(node('overlay').hidden, true);
-  node('mission').value = 'training/recovery';
-  node('mission').events.change();
-  pendingFrame(40);
-  assert.equal(node('headline').textContent, 'Training Room');
-  assert.equal(node('overlay').hidden, false);
-  assert.equal(node('timer').textContent, 'TIME 00:00');
+  const releaseDrive = press('w');
+  while (time < 1350) frame();
+  releaseDrive();
+  const beforePause = session();
+  node('nav-settings').onclick();
+  assert.equal(node('play-screen').hidden, true);
+  const before = rectangles;
+  frame();
+  assert.equal(rectangles, before);
+  assert.deepEqual(session(), beforePause);
+  node('nav-about').onclick();
+  assert.equal(node('settings').hidden, true);
+  node('nav-play').onclick();
+  frame();
+  assert.ok(rectangles > before);
+  assert.equal(node('active-mission').textContent, 'Training Room');
+  assert.equal(node('overlay').hidden, true);
+  node('leave-mission').onclick();
+  assert.equal(node('play-screen').hidden, false);
+  const releaseRecover = press('e');
+  for (let tick = 0; tick < 3; tick++) frame();
+  releaseRecover();
+  assert.equal(session().carrying, true);
+  const releaseTurn = press('d');
+  for (let tick = 0; tick < 180 && Math.abs(session().heading) < 3.1; tick++) frame();
+  releaseTurn();
+  const releaseReturn = press('w');
+  for (let tick = 0; tick < 180 && session().phase === 'running'; tick++) frame();
+  releaseReturn();
+  assert.equal(session().phase, 'complete');
 });
 
 test('legacy-compatible content still supports the complete prototype route', () => {

@@ -71,16 +71,22 @@ test('the generated HTML starts the two-floor scenario and dispatches normal con
     fillRect() {}, beginPath() {}, closePath() {}, moveTo() {}, lineTo() {}, arc() {},
     fill() {}, stroke() {}, save() {}, translate() {}, rotate() {}, restore() {}
   };
-  function node(id) {
-    if (!nodes.has(id)) nodes.set(id, {
-      width: 800, height: 450, hidden: id === 'editor', value: '', style: {},
+  function makeNode(id) {
+    return {
+      width: 800, height: 450, hidden: ['editor', 'play-screen'].includes(id), value: '', style: {},
       children: [{ style: {} }, { style: {} }],
       handlers: {},
       add() {}, addEventListener(type, handler) { this.handlers[type] = handler; },
       before(element) { element.parent = 'above-camera'; },
       insertBefore(element) { element.parent = 'camera'; },
-      setAttribute(key, value) { this[key] = value; }, getContext: () => canvas
-    });
+      setAttribute(key, value) { this[key] = value; }, getContext: () => canvas,
+      focus() {}, removeAttribute(key) { delete this[key]; },
+      append(...children) { this.children.push(...children); },
+      replaceChildren(...children) { this.children = children; }
+    };
+  }
+  function node(id) {
+    if (!nodes.has(id)) nodes.set(id, makeNode(id));
     return nodes.get(id);
   }
   let frame;
@@ -88,7 +94,7 @@ test('the generated HTML starts the two-floor scenario and dispatches normal con
     structuredClone, performance: { now: () => 0 },
     document: {
       body: { dataset: {}, style: { setProperty(name, value) { this[name] = value; } } },
-      getElementById: node, addEventListener() {}, querySelectorAll: () => []
+      getElementById: node, createElement: makeNode, addEventListener() {}, querySelectorAll: () => []
     },
     window: { addEventListener: (event, handler) => { keyboard[event] = handler; } },
     navigator: {}, Option: class {},
@@ -119,11 +125,11 @@ test('the generated HTML starts the two-floor scenario and dispatches normal con
   assert.equal(accent.value, '#bda4ff');
   mode.value = 'mobile';
   mode.handlers.change();
-  assert.equal(node('dashboard-options').hidden, true);
+  node('mission-cards').children[1].onclick();
   assert.equal(node('headline').textContent, data.title);
   assert.equal(node('lift').hidden, false);
   assert.match(node('intro').textContent, /one target per trip/);
-  node('start').onclick();
+  node('briefing-start').onclick();
   const event = { key: 'w', preventDefault() {} };
   keyboard.keydown(event);
   for (let tick = 1; tick <= 101; tick++) frame(tick * 1000 / 60);

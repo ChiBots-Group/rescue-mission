@@ -117,8 +117,9 @@ test('portable game opens a mission ZIP and exposes the imported artwork credits
   function makeNode() {
     return { value: '', options: [], children: [], dataset: {}, style: { setProperty() {} },
       add(option) { this.options.push(option); },
-      append(child) { this.children.push(child); },
-      replaceChildren() { this.children = []; },
+      append(...children) { this.children.push(...children); },
+      replaceChildren(...children) { this.children = children; },
+      focus() {}, setAttribute() {}, removeAttribute() {},
       before() {}, insertBefore() {}, addEventListener() {}, getContext: () => ({})
     };
   }
@@ -126,13 +127,12 @@ test('portable game opens a mission ZIP and exposes the imported artwork credits
     if (!nodes.has(id)) nodes.set(id, { ...makeNode(), hidden: id === 'editor' });
     return nodes.get(id);
   }
-  let confirmation;
   const env = {
     structuredClone, Uint8Array, TextEncoder, TextDecoder, atob, btoa, Blob, URL,
     Image: class { async decode() { this.naturalWidth = this.naturalHeight = 1; } },
     Option: class { constructor(text, value) { Object.assign(this, { text, value }); } },
     requestAnimationFrame() {}, navigator: {}, performance: { now: () => 0 },
-    window: { addEventListener() {}, confirm(text) { confirmation = text; return true; } },
+    window: { addEventListener() {}, confirm() { throw Error("Unexpected confirmation"); } },
     document: { body: makeNode(), getElementById: node, createElement: makeNode, querySelectorAll: () => [],
       addEventListener() {} }
   };
@@ -140,12 +140,12 @@ test('portable game opens a mission ZIP and exposes the imported artwork credits
   new Script(html.match(/<script>\n([\s\S]*)<\/script>/)[1]).runInNewContext(env);
   node('open-mission-package').files = [{ size: archive.length, arrayBuffer: async () => archive.buffer }];
   await node('open-mission-package').onchange();
-  assert.match(confirmation, /1 custom image/);
-  assert.equal(node('mission').value, 'shared-mission');
-  assert.equal(node('headline').textContent, template.title);
+  assert.equal(node('briefing-title').textContent, template.title);
+  assert.equal(node('briefing').hidden, false);
+  assert.equal(node('play-screen').hidden, true);
   assert.equal(node('package-attribution').hidden, false);
   assert.match(node('package-credits').children[0].textContent, /Test author.*CC0/);
-  assert.match(node('package-status').textContent, /Mission package opened/);
+  assert.match(node('package-status').textContent, /Mission ZIP opened/);
 });
 
 test('creator prefill survives page startup and works when storage is refused', () => {

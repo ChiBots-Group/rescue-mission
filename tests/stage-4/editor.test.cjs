@@ -86,7 +86,7 @@ test('bundled editor paints, tests, and opens an incomplete draft for repair', a
       closest() { return this; },
       setPointerCapture(id) { this.capture = id; },
       hasPointerCapture(id) { return this.capture === id; },
-      releasePointerCapture() { this.capture = null; }, setAttribute(key, value) { this[key] = value; },
+      releasePointerCapture() { this.capture = null; }, setAttribute(key, value) { this[key] = value; }, removeAttribute(key) { delete this[key]; },
       add(option) { this.options.push(option); this.value ||= option.value; },
       replaceChildren(...children) { this.options = []; this.children = children; this.value = ''; },
       append(...children) { this.children.push(...children); },

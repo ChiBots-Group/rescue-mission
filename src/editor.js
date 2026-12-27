@@ -1,6 +1,6 @@
 'use strict';
 
-function setupMissionEditor({ template, robots, references, validate, validateSettings, testPlay, exitTest }) {
+function setupMissionEditor({ template, robots, references, validate, validateSettings, testPlay, exitTest, showView }) {
   const editor = $('editor');
   const draft = createMissionDraft(template);
   const floorPicker = $('edit-floor');
@@ -388,9 +388,7 @@ function setupMissionEditor({ template, robots, references, validate, validateSe
   }
 
   function show() {
-    editor.hidden = false;
-    $('play-screen').hidden = true;
-    $('create-mission').hidden = true;
+    showView('editor');
     if (!floorPicker.options.length) syncFloors();
     if (!libraryPicker.options.length) {
       fillPicker(libraryPicker, builtInArtwork.libraries.map(library => [library.id, library.title]), 'generic-starter');
@@ -401,18 +399,10 @@ function setupMissionEditor({ template, robots, references, validate, validateSe
     $('edit-title').focus();
   }
 
-  function close() {
-    editor.hidden = true;
-    $('play-screen').hidden = false;
-    $('create-mission').hidden = false;
-    if (testing) {
-      exitTest();
-      testing = false;
-    }
-    $('create-mission').focus();
-  }
-
-  $('create-mission').onclick = show;
+  $('create-mission').onclick = () => {
+    if (testing) endTest();
+    else show();
+  };
   $('new-mission').onclick = () => {
     $('new-mission-options').hidden = false;
     $('new-one-floor').focus();
@@ -436,7 +426,7 @@ function setupMissionEditor({ template, robots, references, validate, validateSe
     renderGuide();
     $('edit-tool').focus();
   };
-  $('edit-close').onclick = close;
+  $('edit-close').onclick = () => $('nav-play').click();
   $('edit-title').addEventListener('change', event => {
     draft.title(event.target.value);
     draw();
@@ -625,8 +615,6 @@ function setupMissionEditor({ template, robots, references, validate, validateSe
   function startTest(simulation, images, failures) {
     testPlay(simulation, images, failures);
     testing = true;
-    editor.hidden = true;
-    $('play-screen').hidden = false;
   }
   $('edit-test').onclick = async () => {
     const revision = draft.revision();
@@ -640,13 +628,14 @@ function setupMissionEditor({ template, robots, references, validate, validateSe
       status.textContent = error.message;
     }
   };
-  $('exit-test').onclick = () => {
+  function endTest() {
     if (!testing) return;
     exitTest();
     testing = false;
     show();
     status.textContent = 'Test ended. Your draft and undo history are intact.';
-  };
+  }
+  $('exit-test').onclick = endTest;
 
   const creatorInput = $('artwork-creator');
   const licensePicker = $('artwork-license');
