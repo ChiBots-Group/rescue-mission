@@ -2,16 +2,13 @@
 *{box-sizing:border-box}body{margin:0;background:#101719;color:#e8eeeb;font:15px system-ui,sans-serif;max-width:1100px;padding:16px;margin:auto}header{display:flex;justify-content:space-between;align-items:center;gap:12px}h1{font-size:clamp(20px,4vw,32px);margin:0}small,.muted{color:#a9bdb9}button{font:inherit;font-weight:650;color:#e8eeeb;background:#263b40;border:1px solid #4a6267;border-radius:8px;padding:12px;touch-action:none;cursor:pointer}button:active{background:#548075}button:focus-visible{outline:3px solid #ffcd70}#view{position:relative;margin:6px 0 8px;background:#080e11;border:1px solid #40585c;border-radius:10px;overflow:hidden}canvas{display:block;width:100%;height:auto;aspect-ratio: 16/9}#hud{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:start;font:700 clamp(10px,2vw,15px) monospace}#hud span{background:#10191de8;padding:7px;border-radius:4px}#hint{display:block;width:max-content;max-width:100%;font-size:clamp(10px,1.7vw,14px);line-height:1.25}
 .hud-left{display:grid;gap:4px;justify-items:start;min-width:0}
 #cargo{justify-self:end;text-align:right;overflow-wrap:anywhere}
-#lift[data-ready="true"]{background:#285948;border-color:#92e5bf}
-#lift[data-travel="true"]{background:#4b3d64;border-color:#b59ddf}
 #hint[data-ready="true"]{background:#285948;color:#f0fff6}
-@media(max-width:450px){#hud{grid-template-columns:minmax(0,1fr);gap:4px}#cargo{justify-self:start;text-align:left}}
 #lift-doors{position:absolute;inset:0;overflow:hidden;pointer-events:none}
 #lift-doors span{position:absolute;top:0;bottom:0;width:50%;background:repeating-linear-gradient(90deg,#332b46 0%,#5e5272 18%,#4c405e 32%);border:2px solid #9b81c8}
 #lift-doors span:first-child{left:0}
 #lift-doors span:last-child{right:0}
 .controls,.action,.bottom button,#start{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-#status{min-height:44px;background:#1c2c30;padding:12px;border-left:4px solid #80d2ae;border-radius:4px;margin:10px 0}.controls{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;max-width:400px;flex:1}.controls button{min-height:48px}.action{display:flex;flex-direction:column;gap:7px;flex:1;max-width:280px}.bottom{display:flex;gap:12px;justify-content:space-between;align-items:center}#grab{background:#73521c;border-color:#d3a34e}footer{margin-top:16px;font-size:13px;color:#a9bdb9;line-height:1.6}#map{position:absolute;right:10px;top:10px;width:clamp(90px,19%,160px);aspect-ratio:1;background:#111b1eed;border:1px solid #637976;border-radius:5px}#map[hidden]{display:none}#overlay{position:absolute;inset:0;background:#091113d9;display:grid;place-items:center;padding:12px;text-align:center}#overlay[hidden]{display:none}#overlay>div{max-width:450px}#overlay h2{font-size:clamp(18px,4vw,32px);margin:0 0 8px}#overlay p{font-size:clamp(11px,2vw,16px);line-height:1.4}#start{background:#245c4d;border-color:#72bda0} @media(max-width:450px){body{padding:9px}.bottom{gap:6px}button{padding:9px}.controls{gap:4px}.action{gap:4px}}
+#status{min-height:44px;background:#1c2c30;padding:12px;border-left:4px solid #80d2ae;border-radius:4px;margin:10px 0}.controls{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;max-width:400px;flex:1}.controls button{min-height:48px}.action{display:flex;flex-direction:column;gap:7px;flex:1;max-width:280px}.bottom{display:flex;gap:12px;justify-content:space-between;align-items:center}#grab{background:#73521c;border-color:#d3a34e}#map{background:#111b1e;border:1px solid #637976;border-radius:5px}#overlay{position:absolute;inset:0;background:#091113d9;display:grid;place-items:center;padding:12px;text-align:center}#overlay[hidden]{display:none}#overlay>div{max-width:450px}#overlay h2{font-size:clamp(18px,4vw,32px);margin:0 0 8px}#overlay p{font-size:clamp(11px,2vw,16px);line-height:1.4}#start{background:#245c4d;border-color:#72bda0} @media(max-width:450px){body{padding:9px}.bottom{gap:6px}button{padding:9px}.controls{gap:4px}.action{gap:4px}}
 header a{color:inherit}header a.site-link{text-decoration:none}header a.site-link:hover{text-decoration:underline}header a:focus-visible{outline:3px solid #ffcd70;outline-offset:4px}
 
 .options{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin:12px 0}
@@ -19,22 +16,67 @@ header a{color:inherit}header a.site-link{text-decoration:none}header a.site-lin
 .options label{display:flex;align-items:center;gap:6px}
 .options select{max-width:100%;font:inherit;color:#e8eeeb;background:#25383c;border:1px solid #698086;border-radius:5px;padding:4px}
 .options input[type=color]{min-width:40px;min-height:29px;padding:2px}
-body[data-display=onscreen] #hud{position:absolute;inset:10px 10px auto;grid-template-columns:minmax(0,1fr) minmax(0,1fr);pointer-events:none;z-index:1}
-body[data-display=onscreen] #cargo{justify-self:end;text-align:right}
-body[data-display=onscreen] #map{top:55px}
-body[data-display=onscreen] #overlay{z-index:2}
-body[data-display=dashboard]{--panel:#252923;--panel-edge:#64553d;--panel-accent:#f1ac48;--panel-buttons:#303630}
-body[data-display=dashboard][data-skin=workshop]{--panel:#27343a;--panel-edge:#5e7682;--panel-accent:#91dce8;--panel-buttons:#35474f}
-body[data-display=dashboard][data-skin=night]{--panel:#20243b;--panel-edge:#625d95;--panel-accent:#bda4ff;--panel-buttons:#302d50}
-body[data-display=dashboard] #operator-panel{background:var(--panel);border:1px solid var(--panel-edge);border-top:3px solid var(--panel-accent);border-radius:9px;padding:clamp(8px,2vw,18px)}
-body[data-display=dashboard] #view{border:3px solid var(--panel-edge)}
-body[data-display=dashboard] #hud span{border:1px solid var(--panel-edge)}
-body[data-display=dashboard] #timer{border-inline-start:4px solid var(--panel-accent)}
-body[data-display=dashboard] #status{border-inline-start-color:var(--panel-accent)}
-body[data-display=dashboard] .bottom button{background:var(--panel-buttons);border-color:var(--panel-edge)}
-body[data-display=dashboard] .bottom button:active{outline:2px solid var(--panel-accent)}
-body[data-display=dashboard] #lift[data-ready=true]{background:#285948;border-color:#92e5bf}
-body[data-display=dashboard] #lift[data-travel=true]{background:#4b3d64;border-color:#b59ddf}
+body{--console:#142328;--panel:#253d45;--panel-edge:#58737a;--panel-accent:#f1ac48}
+body[data-skin=workshop]{--console:#18272b;--panel:#304850;--panel-edge:#66828b}
+body[data-skin=night]{--console:#1b2034;--panel:#303a58;--panel-edge:#717fa2}
+#operator-panel{display:grid;grid-template:"telemetry telemetry" "camera camera" "map controls" / minmax(0,1fr) minmax(0,2fr);align-items:start;gap:10px;background:var(--console);border:1px solid var(--panel-edge);border-top:3px solid var(--panel-accent);border-radius:10px;padding:clamp(8px,1.2vw,14px)}
+#operator-panel.no-map{grid-template-areas:"telemetry telemetry" "camera camera" "controls controls"}
+#telemetry{grid-area:telemetry;min-width:0}
+#operator-panel #view{grid-area:camera;margin:0;width:100%;justify-self:center}
+#map-panel{grid-area:map;min-width:0;margin:0;padding:6px;background:var(--panel);border:1px solid var(--panel-edge);border-radius:8px;text-align:center}
+#map-panel figcaption{font-weight:650;font-size:.85rem;margin-bottom:4px}
+#map-panel #map{position:static;width:min(100%,144px);height:auto;margin:auto;aspect-ratio:1}
+#control-deck{grid-area:controls;min-width:0}
+#control-deck #status{margin:6px 0;min-height:0;padding:7px 9px;background:var(--panel);border-left-color:var(--panel-accent)}
+#control-deck #hint{width:auto;margin:0 0 6px;padding:4px 0;line-height:1.3}
+#operator-panel .bottom button{background-color:var(--panel);border-color:var(--panel-edge);overflow-wrap:anywhere}
+#operator-panel .bottom button:active{outline:2px solid var(--panel-accent)}
+#operator-panel #grab{background-color:#73521c;border-color:#d3a34e}
+#operator-panel #lift[data-ready=true]{background-color:#285948;border-color:#92e5bf}
+#operator-panel #lift[data-travel=true]{background-color:#453762;border-color:#ad94e3}
+#operator-panel #timer{border-inline-start:3px solid var(--panel-accent)}
+#operator-panel #hud{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center}
+#operator-panel #hud span{padding:5px}
+body[data-display=classic] #telemetry{display:none}
+body[data-display=classic] #hud{position:absolute;inset:8px 8px auto;pointer-events:none;z-index:1}
+body[data-display=classic] #overlay{z-index:2}
+body[data-display=classic] #operator-panel{grid-template-areas:"camera camera" "map controls"}
+body[data-display=classic] #operator-panel.no-map{grid-template-areas:"camera camera" "controls controls"}
+.play-bar{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.play-bar h2{order:-1;margin:0 auto 0 0;font-size:clamp(1rem,2.5vw,1.35rem);overflow-wrap:anywhere}
+.play-bar button{min-height:44px;padding:6px 10px}
+#test-artwork-status{flex-basis:100%;margin:0}
+@media(min-width:1000px) and (min-height:650px) and (pointer:fine){
+  #operator-panel{--camera-budget:max(210px,calc(100dvh - 405px));grid-template:"telemetry telemetry" "camera map" "controls controls" / minmax(0,1fr) 156px}
+  #operator-panel #view{width:min(100%,calc(var(--camera-budget) * 16 / 9))}
+  #operator-panel .bottom{justify-content:center}
+  #operator-panel .action{max-width:440px;display:grid;grid-template-columns:1fr 1fr}
+  body[data-display=classic] #operator-panel{grid-template-areas:"camera map" "controls controls"}
+  body[data-display=console] #operator-panel{--camera-budget:max(240px,calc(100dvh - 232px));grid-template:"camera telemetry" auto "camera map" auto "camera controls" 1fr / minmax(0,1fr) minmax(300px,34%)}
+  body[data-display=console] #operator-panel #view{align-self:center}
+  body[data-display=console] #operator-panel.no-map{grid-template-areas:"camera telemetry" "camera controls" "camera controls"}
+  body[data-display=console] #operator-panel .bottom{flex-wrap:wrap}
+}
+@media(max-width:700px) and (orientation:portrait){
+  #operator-panel{grid-template:"telemetry telemetry" "camera camera" "map map" "controls controls" / 1fr 1fr}
+  body[data-display=classic] #operator-panel{grid-template-areas:"camera camera" "map map" "controls controls"}
+  body[data-display=touch] #operator-panel:not(.no-map){grid-template-areas:"telemetry map" "camera camera" "controls controls"}
+  #operator-panel.no-map{grid-template-areas:"telemetry telemetry" "camera camera" "controls controls"}
+  body[data-display=classic] #operator-panel.no-map{grid-template-areas:"camera camera" "controls controls"}
+  #map-panel{display:flex;align-items:center;gap:8px;justify-self:end}
+  #map-panel #map{width:72px}
+  #control-deck .controls button,#control-deck .action button{min-height:44px;padding-inline:4px}
+  #control-deck .controls{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-height:550px) and (orientation:landscape) and (pointer:coarse){
+  #operator-panel{grid-template:"telemetry telemetry" "camera controls" "map controls" / minmax(0,1fr) minmax(225px,38%)}
+  #operator-panel.no-map{grid-template-areas:"telemetry telemetry" "camera controls" "camera controls"}
+  body[data-display=classic] #operator-panel{grid-template-areas:"camera controls" "map controls"}
+  body[data-display=classic] #operator-panel.no-map{grid-template-areas:"camera controls" "camera controls"}
+  #control-deck .bottom{flex-wrap:wrap}
+  #control-deck .action{display:grid;grid-template-columns:1fr 1fr;max-width:none}
+  #map-panel #map{width:70px}
+}
 
 #editor{background:#1a282c;border:1px solid #54686e;border-radius:8px;padding:clamp(10px,3vw,24px)}
 #editor h2{margin-top:0}
@@ -90,12 +132,12 @@ body[data-display=dashboard] #lift[data-travel=true]{background:#4b3d64;border-c
 #app a{color:#a6e0d2}
 #open-mission-package{max-width:100%}
 .play-bar{margin-bottom:10px}
-</style></head><body data-display="mobile" data-skin="ems"><header>
+</style></head><body data-display="touch" data-skin="ems"><header>
   <div>
     <small><a class="site-link" href="https://chicagobots.org" target="_blank" rel="noopener noreferrer">CHIBOTS - CHICAGO AREA ROBOTICS GROUP</a></small>
     <h1><a class="site-link" href="https://chicagobots.org/2026/12/05/chibots-rescue-mission-intro/" target="_blank" rel="noopener noreferrer">ChiBots: RESCUE MISSION</a></h1>
   </div>
-  <small><a href="https://github.com/ChiBots-Group/rescue-mission" target="_blank" rel="noopener noreferrer">V0.2 STAGE 6A</a></small>
+  <small><a href="https://github.com/ChiBots-Group/rescue-mission" target="_blank" rel="noopener noreferrer">V0.2 STAGE 6B</a></small>
 </header>
 <nav class="app-nav" aria-label="Main navigation">
   <button id="nav-play" type="button" aria-current="page">Play</button>
@@ -346,11 +388,11 @@ body[data-display=dashboard] #lift[data-travel=true]{background:#4b3d64;border-c
 <h2 id="settings-heading" tabindex="-1">Settings</h2>
 <div class="options">
   <label><input type="checkbox" id="show-map" checked> Show minimap</label>
-  <label>Display
+  <label>Layout
     <select id="display-mode">
-      <option value="onscreen">1. Original on-screen</option>
-      <option value="mobile" selected>2. Mobile-friendly</option>
-      <option value="dashboard">3. Dashboard</option>
+      <option value="classic">Classic</option>
+      <option value="touch" selected>Touch Controller</option>
+      <option value="console">Operator Console</option>
     </select>
   </label>
 </div>
@@ -365,6 +407,7 @@ body[data-display=dashboard] #lift[data-travel=true]{background:#4b3d64;border-c
   <label>Accent <input type="color" id="dashboard-accent" value="#f1ac48"></label>
   <button id="reset-skin" type="button">Reset accent</button>
 </div>
+<details><summary>Mission controls</summary><p id="instructions">Start a mission to see its controls.</p></details>
 </section>
 <section id="about" hidden aria-labelledby="about-heading">
 <h2 id="about-heading" tabindex="-1">About ChiBots: Rescue Mission</h2>
@@ -389,7 +432,20 @@ body[data-display=dashboard] #lift[data-travel=true]{background:#4b3d64;border-c
   <h2 id="active-mission" tabindex="-1"></h2>
   <p id="test-artwork-status" role="status" hidden></p>
 </div>
-<div id="operator-panel"><div id="hud"><div class="hud-left"><span id="timer">TIME 00:00</span><span id="hint">Ready for deployment.</span><span id="active-robot" hidden></span></div><span id="cargo">VICTIM 0/1</span></div><div id="view"><canvas id="screen" width="800" height="450" aria-label="Robot camera view"></canvas><div id="lift-doors" hidden aria-hidden="true"><span></span><span></span></div><canvas id="map" width="160" height="160" aria-label="Building map"></canvas><div id="overlay"><div><h2 id="headline">Robot Search &amp; Rescue</h2><p id="intro">A baby is trapped inside a building. Drive the robot, find the rescue target, pick it up and return to the green deployment zone.</p><button id="start">Start mission</button></div></div></div><div id="status" role="status" aria-live="polite">Ready for deployment.</div><div class="bottom"><div class="controls"><span></span><button data-key="forward" aria-label="Drive forward">▲ Forward</button><span></span><button data-key="left">◀ Left</button><button data-key="back">▼ Reverse</button><button data-key="right">Right ▶</button></div><div class="action"><button id="grab">Recover / E</button><button id="lift" hidden>Elevator / F</button><button id="toggle">Toggle map / M</button><button id="reset">Restart / R</button></div></div><footer id="instructions"></footer></div></div>
+<div id="operator-panel">
+  <div id="telemetry"><div id="hud">
+    <div class="hud-left"><span id="timer">TIME 00:00</span><span id="active-robot" hidden></span></div>
+    <span id="cargo">VICTIM 0/1</span>
+  </div></div>
+  <div id="view"><canvas id="screen" width="800" height="450" aria-label="Robot camera view"></canvas><div id="lift-doors" hidden aria-hidden="true"><span></span><span></span></div><div id="overlay"><div><h2 id="headline">Robot Search &amp; Rescue</h2><p id="intro">A baby is trapped inside a building. Drive the robot, find the rescue target, pick it up and return to the green deployment zone.</p><button id="start">Start mission</button></div></div></div>
+  <figure id="map-panel"><figcaption>Minimap</figcaption><canvas id="map" width="160" height="160" aria-label="Building map"></canvas></figure>
+  <div id="control-deck">
+    <p id="hint">Ready for deployment.</p>
+    <div id="status" role="status" aria-live="polite">Ready for deployment.</div>
+    <div class="bottom"><div class="controls"><span></span><button data-key="forward" aria-label="Drive forward">▲ Forward</button><span></span><button data-key="left">◀ Left</button><button data-key="back">▼ Reverse</button><button data-key="right">Right ▶</button></div><div class="action"><button id="grab">Recover / E</button><button id="lift" hidden>Elevator / F</button><button id="toggle">Toggle map / M</button><button id="reset">Restart / R</button></div></div>
+  </div>
+</div>
+</div>
 </main>
 <script>
 /* BUNDLE */

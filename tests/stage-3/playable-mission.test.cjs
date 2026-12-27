@@ -56,16 +56,17 @@ test('playable mission uses one-slot cargo and completes two elevator round trip
   assert.equal(sim.observe().phase, 'ready');
 });
 
-test('the generated HTML starts the two-floor scenario and dispatches normal control events', () => {
+test('the generated HTML starts the two-floor scenario and preserves live state across layout, skin and orientation changes', () => {
   const html = readFileSync('dist/foundation/index.html', 'utf8');
   assert.match(html, /href="https:\/\/chicagobots\.org"[^>]*>CHIBOTS - CHICAGO AREA ROBOTICS GROUP/);
   assert.match(html, /href="https:\/\/chicagobots\.org\/2026\/12\/05\/chibots-rescue-mission-intro\/"[^>]*>ChiBots: RESCUE MISSION/);
-  assert.match(html, /id="timer"[^]*?<span id="hint"[^]*?<div id="view"/);
+  assert.match(html, /id="telemetry"[^]*?id="timer"[^]*?id="view"[^]*?id="map-panel"[^]*?id="control-deck"[^]*?id="hint"/);
   assert.match(html, /#hud\{grid-template-columns:minmax\(0,1fr\)/);
   assert.match(html, /-webkit-user-select:none/);
   const source = html.match(/<script>\n([\s\S]*)<\/script>/)[1];
   const nodes = new Map();
   const keyboard = {};
+  let orient;
   const canvas = {
     createLinearGradient: () => ({ addColorStop() {} }),
     fillRect() {}, beginPath() {}, closePath() {}, moveTo() {}, lineTo() {}, arc() {},
@@ -77,11 +78,11 @@ test('the generated HTML starts the two-floor scenario and dispatches normal con
       children: [{ style: {} }, { style: {} }],
       handlers: {},
       add() {}, addEventListener(type, handler) { this.handlers[type] = handler; },
-      before(element) { element.parent = 'above-camera'; },
       insertBefore(element) { element.parent = 'camera'; },
       setAttribute(key, value) { this[key] = value; }, getContext: () => canvas,
       focus() {}, removeAttribute(key) { delete this[key]; },
-      append(...children) { this.children.push(...children); },
+      append(...children) { this.children.push(...children); children.forEach(child => { child.parent = id; }); },
+      classList: { toggle() {} },
       replaceChildren(...children) { this.children = children; }
     };
   }
@@ -96,21 +97,23 @@ test('the generated HTML starts the two-floor scenario and dispatches normal con
       body: { dataset: {}, style: { setProperty(name, value) { this[name] = value; } } },
       getElementById: node, createElement: makeNode, addEventListener() {}, querySelectorAll: () => []
     },
-    window: { addEventListener: (event, handler) => { keyboard[event] = handler; } },
+    window: {
+      addEventListener: (event, handler) => { keyboard[event] = handler; },
+      matchMedia: () => ({ addEventListener: (_, handler) => { orient = handler; } })
+    },
     navigator: {}, Option: class {},
     requestAnimationFrame: callback => { frame = callback; }
   };
-  new Script(source).runInNewContext(environment);
+  const state = new Script(source + '\n(() => simulation.snapshot())').runInNewContext(environment);
   const mode = node('display-mode');
-  assert.equal(mode.value, 'mobile');
-  assert.equal(node('hud').parent, 'above-camera');
-  mode.value = 'onscreen';
+  assert.equal(mode.value, 'touch');
+  assert.equal(node('hud').parent, 'telemetry');
+  mode.value = 'classic';
   mode.handlers.change();
   assert.equal(node('hud').parent, 'camera');
-  mode.value = 'dashboard';
+  mode.value = 'console';
   mode.handlers.change();
-  assert.equal(node('hud').parent, 'above-camera');
-  assert.equal(node('dashboard-options').hidden, false);
+  assert.equal(node('hud').parent, 'telemetry');
   assert.equal(node('dashboard-skin').value, 'ems');
   assert.equal(node('dashboard-accent').value, '#f1ac48');
   const skin = node('dashboard-skin');
@@ -123,12 +126,13 @@ test('the generated HTML starts the two-floor scenario and dispatches normal con
   assert.equal(environment.document.body.style['--panel-accent'], '#abcdef');
   node('reset-skin').onclick();
   assert.equal(accent.value, '#bda4ff');
-  mode.value = 'mobile';
+  mode.value = 'touch';
   mode.handlers.change();
   node('mission-cards').children[1].onclick();
   assert.equal(node('headline').textContent, data.title);
   assert.equal(node('lift').hidden, false);
   assert.match(node('intro').textContent, /one target per trip/);
+  node('show-map').checked = true;
   node('briefing-start').onclick();
   const event = { key: 'w', preventDefault() {} };
   keyboard.keydown(event);
@@ -139,6 +143,10 @@ test('the generated HTML starts the two-floor scenario and dispatches normal con
   assert.equal(node('lift')['data-ready'], 'true');
   node('lift').onclick();
   frame(103 * 1000 / 60);
+  const inTransit = state();
+  mode.value = 'console';
+  mode.handlers.change();
+  assert.deepEqual(state(), inTransit);
   assert.match(node('cargo').textContent, /^Ground Floor/);
   assert.equal(node('lift-doors').hidden, false);
   assert.equal(node('lift').disabled, true);
@@ -147,4 +155,24 @@ test('the generated HTML starts the two-floor scenario and dispatches normal con
   assert.equal(node('lift-doors').hidden, true);
   assert.equal(node('lift').disabled, false);
   assert.match(node('status').textContent, /Elevator arrived/);
+  keyboard.keydown(event);
+  for (let tick = 196; tick <= 230; tick++) frame(tick * 1000 / 60);
+  node('grab').onclick();
+  frame(231 * 1000 / 60);
+  assert.match(node('cargo').textContent, /Cargo 1\/1/);
+  node('show-map').checked = false;
+  node('show-map').onchange();
+  const carrying = state();
+  skin.value = 'ems';
+  skin.handlers.change();
+  mode.value = 'classic';
+  mode.handlers.change();
+  keyboard.keydown(event);
+  orient();
+  assert.deepEqual(state(), carrying);
+  assert.equal(node('map-panel').hidden, true);
+  for (let tick = 232; tick <= 237; tick++) frame(tick * 1000 / 60);
+  assert.equal(state().x, carrying.x);
+  assert.equal(state().y, carrying.y);
+  assert.match(node('cargo').textContent, /Upper Floor.*Cargo 1\/1/);
 });

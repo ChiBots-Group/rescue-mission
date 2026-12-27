@@ -11,33 +11,21 @@ const skinAccents = Object.freeze({ ems: '#f1ac48', workshop: '#91dce8', night: 
 const customAccents = new Map();
 
 function applyDisplay() {
+  clearControls();
   const mode = modePicker.value;
   document.body.dataset.display = mode;
-  if (mode === 'onscreen') cameraView.insertBefore(hud, $('map'));
-  else cameraView.before(hud);
+  if (mode === 'classic') cameraView.insertBefore(hud, $('overlay'));
+  else $('telemetry').append(hud);
 }
 
 function applySkin() {
+  clearControls();
   const skin = skinPicker.value;
   document.body.dataset.skin = skin;
   accentPicker.value = customAccents.get(skin) ?? skinAccents[skin];
   document.body.style.setProperty('--panel-accent', accentPicker.value);
 }
 
-modePicker.value = 'mobile';
-skinPicker.value = 'ems';
-applyDisplay();
-applySkin();
-modePicker.addEventListener('change', applyDisplay);
-skinPicker.addEventListener('change', applySkin);
-accentPicker.addEventListener('input', () => {
-  customAccents.set(skinPicker.value, accentPicker.value);
-  applySkin();
-});
-$('reset-skin').onclick = () => {
-  customAccents.delete(skinPicker.value);
-  applySkin();
-};
 const keys = new Set();
 const touch = new Map();
 const movementKeys = {
@@ -82,6 +70,22 @@ function clearControls() {
   accumulator = 0;
   previousTime = performance.now();
 }
+
+modePicker.value = 'touch';
+skinPicker.value = 'ems';
+applyDisplay();
+applySkin();
+modePicker.addEventListener('change', applyDisplay);
+skinPicker.addEventListener('change', applySkin);
+accentPicker.addEventListener('input', () => {
+  customAccents.set(skinPicker.value, accentPicker.value);
+  applySkin();
+});
+$('reset-skin').onclick = () => {
+  customAccents.delete(skinPicker.value);
+  applySkin();
+};
+window.matchMedia?.('(orientation: portrait)').addEventListener('change', clearControls);
 
 function resetMission() {
   clearControls();
@@ -238,12 +242,19 @@ function chooseMission(id) {
 function requestRecovery() {
   if (simulation.observe().phase === 'running') recover = true;
 }
-function toggleMap() {
-  $('show-map').checked = mc.hidden;
-  mc.hidden = !$('show-map').checked;
+function applyMapVisibility() {
+  const visible = $('show-map').checked;
+  $('map-panel').hidden = !visible;
+  mc.hidden = !visible;
+  $('operator-panel').classList.toggle('no-map', !visible);
 }
 
-$('show-map').onchange = () => { mc.hidden = !$('show-map').checked; };
+function toggleMap() {
+  $('show-map').checked = !$('show-map').checked;
+  applyMapVisibility();
+}
+
+$('show-map').onchange = applyMapVisibility;
 
 window.addEventListener('keydown', event => {
   if ($('play-screen').hidden || ['SELECT', 'INPUT', 'TEXTAREA'].includes(event.target?.tagName)) return;
