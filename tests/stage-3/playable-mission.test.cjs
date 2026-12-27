@@ -67,6 +67,8 @@ test('the generated HTML starts the two-floor scenario and preserves live state 
   const nodes = new Map();
   const keyboard = {};
   let orient;
+  let confirmText;
+  const gamepad = { axes: [0, 0], buttons: [] };
   const canvas = {
     createLinearGradient: () => ({ addColorStop() {} }),
     fillRect() {}, beginPath() {}, closePath() {}, moveTo() {}, lineTo() {}, arc() {},
@@ -81,6 +83,7 @@ test('the generated HTML starts the two-floor scenario and preserves live state 
       insertBefore(element) { element.parent = 'camera'; },
       setAttribute(key, value) { this[key] = value; }, getContext: () => canvas,
       focus() {}, removeAttribute(key) { delete this[key]; },
+      contains(target) { return target === this; },
       append(...children) { this.children.push(...children); children.forEach(child => { child.parent = id; }); },
       classList: { toggle() {} },
       replaceChildren(...children) { this.children = children; }
@@ -99,9 +102,10 @@ test('the generated HTML starts the two-floor scenario and preserves live state 
     },
     window: {
       addEventListener: (event, handler) => { keyboard[event] = handler; },
-      matchMedia: () => ({ addEventListener: (_, handler) => { orient = handler; } })
+      matchMedia: () => ({ addEventListener: (_, handler) => { orient = handler; } }),
+      confirm(text) { confirmText = text; return true; }
     },
-    navigator: {}, Option: class {},
+    navigator: { getGamepads: () => [gamepad] }, Option: class {},
     requestAnimationFrame: callback => { frame = callback; }
   };
   const state = new Script(source + '\n(() => simulation.snapshot())').runInNewContext(environment);
@@ -134,11 +138,15 @@ test('the generated HTML starts the two-floor scenario and preserves live state 
   assert.match(node('intro').textContent, /one target per trip/);
   node('show-map').checked = true;
   node('briefing-start').onclick();
-  const event = { key: 'w', preventDefault() {} };
+  const event = { key: 'w', target: node('operator-panel'), preventDefault() {} };
+  node('lift').onclick();
+  frame(2 * 1000 / 60);
+  assert.match(node('status').textContent, /Drive onto the purple elevator pad/);
+  assert.match(node('objective').textContent, /Deliver targets \(0\/2\)/);
   keyboard.keydown(event);
-  for (let tick = 1; tick <= 101; tick++) frame(tick * 1000 / 60);
+  for (let tick = 3; tick <= 102; tick++) frame(tick * 1000 / 60);
   keyboard.keyup(event);
-  assert.equal(node('hint').textContent, 'On elevator pad · Press F to ride');
+  assert.equal(node('hint').textContent, 'Ride to Upper Floor (F).');
   assert.equal(node('lift').textContent, 'Ride to Upper Floor / F');
   assert.equal(node('lift')['data-ready'], 'true');
   node('lift').onclick();
@@ -168,6 +176,7 @@ test('the generated HTML starts the two-floor scenario and preserves live state 
   mode.value = 'classic';
   mode.handlers.change();
   keyboard.keydown(event);
+  gamepad.axes[1] = -1;
   orient();
   assert.deepEqual(state(), carrying);
   assert.equal(node('map-panel').hidden, true);
@@ -175,4 +184,14 @@ test('the generated HTML starts the two-floor scenario and preserves live state 
   assert.equal(state().x, carrying.x);
   assert.equal(state().y, carrying.y);
   assert.match(node('cargo').textContent, /Upper Floor.*Cargo 1\/1/);
+  node('grab').onclick();
+  frame(239 * 1000 / 60);
+  assert.match(node('status').textContent, /Delivery unavailable.*green delivery zone/);
+  assert.equal(state().carrying, true);
+  gamepad.axes[1] = 0;
+  keyboard.keydown({ ...event, key: 'r' });
+  assert.match(confirmText, /Current progress will be lost/);
+  assert.equal(state().phase, 'ready');
+  assert.equal(state().carrying, false);
+  assert.equal(node('overlay').hidden, false);
 });

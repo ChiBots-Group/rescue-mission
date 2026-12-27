@@ -263,6 +263,15 @@ function createTwoFloorMission(input, registry, selectedRobotRef = input.robotRe
     const nextFloor = endpoint && endpoints.find(entry => entry.id === endpoint.destinationId);
     return {
       phase, carrying, notice,
+      hasGripper: gripperReach > 0,
+      objectiveProgress: objectives.map(objective => ({
+        title: objective.title,
+        type: objective.type ?? 'rescue',
+        countState: objective.countState,
+        required: objective.type === 'survive' ? objective.seconds :
+          objective.type === 'visit-zone' ? 1 : objective.requiredCount,
+        ...progress[objective.id]
+      })),
       robotTitle: robot.title ?? robot.id, timerMode: rules.mode,
       remainingSeconds: Math.max(0, rules.seconds - tick * rescueCore.fixedDt),
       missedRecoveries, missLimit: rules.missLimit, trackVisit, trackTime,

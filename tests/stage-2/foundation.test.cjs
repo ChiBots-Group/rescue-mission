@@ -97,6 +97,7 @@ test('portable entry point briefs, pauses, resumes and completes Training Room',
       add(option) { this.value ||= option.value; },
       addEventListener(type, handler) { this.events[type] = handler; },
       focus() {}, removeAttribute(key) { delete this[key]; },
+      contains(target) { return target === this; },
       append(...children) { this.children.push(...children); },
       replaceChildren(...children) { this.children = children; }
     };
@@ -125,8 +126,8 @@ test('portable entry point briefs, pauses, resumes and completes Training Room',
     time += 1000 / 60;
     pendingFrame(time);
   }
-  function press(key) {
-    const event = { key, preventDefault() {} };
+  function press(key, target = node('operator-panel')) {
+    const event = { key, target, preventDefault() {} };
     keyboard.keydown(event);
     return () => keyboard.keyup(event);
   }
@@ -142,6 +143,11 @@ test('portable entry point briefs, pauses, resumes and completes Training Room',
   frame();
   assert.ok(rectangles > 0);
   assert.equal(node('overlay').hidden, true);
+  const initial = session();
+  const releaseOutside = press('w', node('nav-play'));
+  frame();
+  releaseOutside();
+  assert.equal(session().x, initial.x);
   const releaseDrive = press('w');
   while (time < 1350) frame();
   releaseDrive();
@@ -165,6 +171,11 @@ test('portable entry point briefs, pauses, resumes and completes Training Room',
   for (let tick = 0; tick < 3; tick++) frame();
   releaseRecover();
   assert.equal(session().carrying, true);
+  const beforeCancel = session();
+  press('r')();
+  assert.deepEqual(session(), beforeCancel);
+  node('reset').onclick();
+  assert.deepEqual(session(), beforeCancel);
   const releaseTurn = press('d');
   for (let tick = 0; tick < 180 && Math.abs(session().heading) < 3.1; tick++) frame();
   releaseTurn();

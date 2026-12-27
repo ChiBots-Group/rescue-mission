@@ -14,12 +14,54 @@ const notices = {
   'lift-travel': 'Elevator in transit. Cargo stays with the robot.',
   'lift-arrived': 'Elevator arrived. Cargo stays with the robot.',
   'lift-unavailable': 'Drive onto the purple elevator pad before using the elevator.',
-  'one-delivered': 'Target delivered. Take the elevator back for the remaining target.',
+  'one-delivered': 'Target delivered. Check the goal for remaining progress.',
   'no-gripper': 'This robot has no gripper and cannot pick up a target.',
   'time-expired': 'Time ran out.',
   'miss-limit': 'The missed recovery limit was reached.',
   'all-delivered': 'Mission complete! Objective achieved.'
 };
+function setFeedbackText(id, text) {
+  const element = $(id);
+  if (element.textContent !== text) element.textContent = text;
+}
+
+function describeObjective({ title, type, countState, count, required, complete }) {
+  if (type === 'visit-zone') return (title || 'Reach the green goal zone') + (complete ? ' (complete)' : '');
+  const description = type === 'survive' ? 'Stay active' :
+    ({ located: 'Find targets', secured: 'Secure targets', delivered: 'Deliver targets' })[countState];
+  const unit = type === 'survive' ? ' s' : '';
+  return (title || description) + ' (' + Math.min(count, required) + '/' + required + unit +
+    (complete ? ', complete)' : ')');
+}
+
+function missionAction(observation) {
+  const { phase, inTransit, liftAvailable, liftDestination, recoveryAvailable, carrying,
+    hasGripper, total, trackVisit, trackTime, hasElevators } = observation;
+  if (phase === 'ready') return 'Select Start mission.';
+  if (phase !== 'running') return phase === 'complete' ? 'Play again or choose another mission.' : 'Try again or choose another mission.';
+  if (inTransit) return 'Wait for the elevator doors to open.';
+  if (recoveryAvailable) return carrying ? 'Deliver cargo here (E).' : 'Recover the target (E).';
+  if (liftAvailable) return 'Ride to ' + liftDestination + ' (F).';
+  if (carrying) return hasElevators
+    ? 'Return to the green delivery zone. Use the elevator if needed.'
+    : 'Return to the green deployment zone.';
+  if (total === 0 && trackVisit) return 'Drive into the green goal zone.';
+  if (total === 0 && trackTime) return 'Keep the mission running.';
+  if (hasGripper === false && total > 0) return 'Recovery is unavailable. This robot has no gripper.';
+  return hasElevators ? 'Approach a target or drive onto the purple elevator pad.' : 'Drive toward the target and face it.';
+}
+
+function renderMissionFeedback(observation) {
+  const { notice, objectiveProgress, phase } = observation;
+  setFeedbackText('objective', objectiveProgress?.map(describeObjective).join(' · ') ??
+    (phase === 'complete' ? 'Deliver the target to the green zone (complete)' : 'Deliver the target to the green zone'));
+  setFeedbackText('hint', missionAction(observation));
+  const event = notice === 'return' && objectiveProgress
+    ? 'Delivery unavailable. Move the robot into the green delivery zone before unloading.'
+    : notices[notice];
+  setFeedbackText('status', event);
+}
+
 function render(scene, p, observation){const { world, definition, asset } = scene;
 const elevators = scene.elevators ?? [];
 const images = scene.artworkImages ?? new Map();
@@ -138,22 +180,12 @@ const robotInfo = $('active-robot');
 robotInfo.hidden = !observation.robotTitle;
 robotInfo.textContent = observation.robotTitle ?
   observation.robotTitle + (observation.missLimit ? ' · Misses ' + observation.missedRecoveries + '/' + observation.missLimit : '') : '';
-$('cargo').textContent=observation.floorLabel ? observation.floorLabel + (observation.total ? ' · Cargo ' + Number(p.carrying) + '/1 · Delivered ' + observation.delivered + '/' + observation.total : '') : 'VICTIM '+(p.carrying?'1':'0')+'/1';$('status').textContent=notices[p.notice];$('hint').textContent=p.carrying?'Return to the green deployment zone.':observation.recoveryAvailable?'Target in reach — press Recover / E':'Search for the rescue target.';if(observation.floorLabel){
-  const hint = observation.inTransit ? 'Elevator in transit' :
-    observation.liftAvailable ? 'On elevator pad · Press F to ride' :
-    observation.recoveryAvailable ? (p.carrying ? 'Press E to deliver cargo.' : 'Press E to recover the target.') :
-    p.carrying ? 'Carry the target to the green zone.' : !observation.total && observation.trackVisit ? 'Drive into the green mission zone.' :
-    !observation.total && observation.trackTime ? 'Stay active until the objective time is reached.' :
-    observation.hasElevators ? 'Drive through the purple frame onto the elevator pad.' : 'Find the rescue target.';
-  $('hint').textContent = hint;
-}
+$('cargo').textContent=observation.floorLabel ? observation.floorLabel + (observation.total ? ' · Cargo ' + Number(p.carrying) + '/1 · Delivered ' + observation.delivered + '/' + observation.total : '') : 'VICTIM '+(p.carrying?'1':'0')+'/1';
+renderMissionFeedback(observation);
 const lift = $('lift');
 const liftReady = Boolean(observation.liftAvailable);
 const liftTravel = Boolean(observation.inTransit);
 $('hint').setAttribute('data-ready', String(liftReady));
-if (liftReady && p.notice !== 'lift-arrived') {
-  $('status').textContent = 'Elevator ready. Press F or tap Ride to ' + observation.liftDestination + '.';
-}
 lift.textContent = liftTravel ? 'Elevator in transit' :
   liftReady ? 'Ride to ' + observation.liftDestination + ' / F' : 'Elevator / F';
 lift.setAttribute('data-ready', String(liftReady));
@@ -175,5 +207,6 @@ if (['complete', 'failed'].includes(p.phase) && $('overlay').hidden) {
       clockText(Math.floor(p.elapsed)) + '. Try again and improve your time.';
   $('start').textContent = failed ? 'Try again' : 'Play again';
   $('overlay').hidden = false;
+  $('start').focus();
 }
 }

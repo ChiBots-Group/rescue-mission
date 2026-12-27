@@ -27,8 +27,16 @@ body[data-skin=night]{--console:#1b2034;--panel:#303a58;--panel-edge:#717fa2}
 #map-panel figcaption{font-weight:650;font-size:.85rem;margin-bottom:4px}
 #map-panel #map{position:static;width:min(100%,144px);height:auto;margin:auto;aspect-ratio:1}
 #control-deck{grid-area:controls;min-width:0}
-#control-deck #status{margin:6px 0;min-height:0;padding:7px 9px;background:var(--panel);border-left-color:var(--panel-accent)}
-#control-deck #hint{width:auto;margin:0 0 6px;padding:4px 0;line-height:1.3}
+#operator-panel:focus-visible{outline:2px solid #ffcd70;outline-offset:2px}
+.mission-feedback{background:var(--panel);border-left:3px solid var(--panel-accent);border-radius:5px;margin:0 0 8px;padding:6px 9px;font-size:.85rem;line-height:1.35}
+.mission-feedback div{display:grid;grid-template-columns:36px minmax(0,1fr);gap:8px}
+.mission-feedback div+div{margin-top:4px}
+.mission-feedback dt{font-weight:700}
+.mission-feedback dd{margin:0;overflow-wrap:anywhere}
+#control-deck #hint,#control-deck #status{width:auto;min-height:0;margin:0;padding:0;background:none;border:0;color:inherit;font:inherit}
+#objective{max-height:4.5em;overflow:auto}
+#map-assist{display:none}
+body[data-display=classic] #map-assist{display:inline;font-weight:400}
 #operator-panel .bottom button{background-color:var(--panel);border-color:var(--panel-edge);overflow-wrap:anywhere}
 #operator-panel .bottom button:active{outline:2px solid var(--panel-accent)}
 #operator-panel #grab{background-color:#73521c;border-color:#d3a34e}
@@ -47,12 +55,12 @@ body[data-display=classic] #operator-panel.no-map{grid-template-areas:"camera ca
 .play-bar button{min-height:44px;padding:6px 10px}
 #test-artwork-status{flex-basis:100%;margin:0}
 @media(min-width:1000px) and (min-height:650px) and (pointer:fine){
-  #operator-panel{--camera-budget:max(210px,calc(100dvh - 405px));grid-template:"telemetry telemetry" "camera map" "controls controls" / minmax(0,1fr) 156px}
+  #operator-panel{--camera-budget:max(210px,calc(100dvh - 435px));grid-template:"telemetry telemetry" "camera map" "controls controls" / minmax(0,1fr) 156px}
   #operator-panel #view{width:min(100%,calc(var(--camera-budget) * 16 / 9))}
   #operator-panel .bottom{justify-content:center}
   #operator-panel .action{max-width:440px;display:grid;grid-template-columns:1fr 1fr}
   body[data-display=classic] #operator-panel{grid-template-areas:"camera map" "controls controls"}
-  body[data-display=console] #operator-panel{--camera-budget:max(240px,calc(100dvh - 232px));grid-template:"camera telemetry" auto "camera map" auto "camera controls" 1fr / minmax(0,1fr) minmax(300px,34%)}
+  body[data-display=console] #operator-panel{--camera-budget:max(240px,calc(100dvh - 255px));grid-template:"camera telemetry" auto "camera map" auto "camera controls" 1fr / minmax(0,1fr) minmax(300px,34%)}
   body[data-display=console] #operator-panel #view{align-self:center}
   body[data-display=console] #operator-panel.no-map{grid-template-areas:"camera telemetry" "camera controls" "camera controls"}
   body[data-display=console] #operator-panel .bottom{flex-wrap:wrap}
@@ -137,7 +145,7 @@ body[data-display=classic] #operator-panel.no-map{grid-template-areas:"camera ca
     <small><a class="site-link" href="https://chicagobots.org" target="_blank" rel="noopener noreferrer">CHIBOTS - CHICAGO AREA ROBOTICS GROUP</a></small>
     <h1><a class="site-link" href="https://chicagobots.org/2026/12/05/chibots-rescue-mission-intro/" target="_blank" rel="noopener noreferrer">ChiBots: RESCUE MISSION</a></h1>
   </div>
-  <small><a href="https://github.com/ChiBots-Group/rescue-mission" target="_blank" rel="noopener noreferrer">V0.2 STAGE 6B</a></small>
+  <small><a href="https://github.com/ChiBots-Group/rescue-mission" target="_blank" rel="noopener noreferrer">V0.2 STAGE 6C</a></small>
 </header>
 <nav class="app-nav" aria-label="Main navigation">
   <button id="nav-play" type="button" aria-current="page">Play</button>
@@ -432,17 +440,20 @@ body[data-display=classic] #operator-panel.no-map{grid-template-areas:"camera ca
   <h2 id="active-mission" tabindex="-1"></h2>
   <p id="test-artwork-status" role="status" hidden></p>
 </div>
-<div id="operator-panel">
+<div id="operator-panel" role="region" aria-label="Driving console" tabindex="-1">
   <div id="telemetry"><div id="hud">
     <div class="hud-left"><span id="timer">TIME 00:00</span><span id="active-robot" hidden></span></div>
     <span id="cargo">VICTIM 0/1</span>
   </div></div>
   <div id="view"><canvas id="screen" width="800" height="450" aria-label="Robot camera view"></canvas><div id="lift-doors" hidden aria-hidden="true"><span></span><span></span></div><div id="overlay"><div><h2 id="headline">Robot Search &amp; Rescue</h2><p id="intro">A baby is trapped inside a building. Drive the robot, find the rescue target, pick it up and return to the green deployment zone.</p><button id="start">Start mission</button></div></div></div>
-  <figure id="map-panel"><figcaption>Minimap</figcaption><canvas id="map" width="160" height="160" aria-label="Building map"></canvas></figure>
+  <figure id="map-panel"><figcaption>Minimap <span id="map-assist">(assist)</span></figcaption><canvas id="map" width="160" height="160" aria-label="Building map"></canvas></figure>
   <div id="control-deck">
-    <p id="hint">Ready for deployment.</p>
-    <div id="status" role="status" aria-live="polite">Ready for deployment.</div>
-    <div class="bottom"><div class="controls"><span></span><button data-key="forward" aria-label="Drive forward">▲ Forward</button><span></span><button data-key="left">◀ Left</button><button data-key="back">▼ Reverse</button><button data-key="right">Right ▶</button></div><div class="action"><button id="grab">Recover / E</button><button id="lift" hidden>Elevator / F</button><button id="toggle">Toggle map / M</button><button id="reset">Restart / R</button></div></div>
+    <dl class="mission-feedback">
+      <div><dt>Goal</dt><dd id="objective" tabindex="0"></dd></div>
+      <div><dt>Action</dt><dd id="hint"></dd></div>
+      <div><dt>Event</dt><dd id="status" role="status" aria-atomic="true"></dd></div>
+    </dl>
+    <div class="bottom"><div class="controls"><span></span><button data-key="forward" aria-label="Drive forward">▲ Forward</button><span></span><button data-key="left">◀ Left</button><button data-key="back">▼ Reverse</button><button data-key="right">Right ▶</button></div><div class="action"><button id="grab">Recover / E</button><button id="lift" hidden>Elevator / F</button><button id="toggle" aria-pressed="true">Minimap / M</button><button id="reset">Restart / R</button></div></div>
   </div>
 </div>
 </div>
