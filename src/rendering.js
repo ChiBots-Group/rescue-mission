@@ -124,6 +124,9 @@ for (let x = 0; x < W; x += 2) {
   const variant = variants?.length ? variants[((ray.mx * 73856093 ^ ray.my * 19349663) >>> 0) % variants.length] : null;
   const material = obstacle ? images.get(world.obstacleArt?.get(cell)) : (images.get(variant) ?? wallPicture);
   if (material) {
+    // Wall surfaces are opaque even when an imported texture has alpha.
+    ctx.fillStyle = '#465359';
+    ctx.fillRect(x, top, 2, height);
     const u = Math.floor((ray.u - Math.floor(ray.u)) * material.naturalWidth);
     ctx.drawImage(material, u, 0, 1, material.naturalHeight, x, top, 2, height);
     ctx.fillStyle = 'rgba(0,0,0,' + (1 - shade) + ')';
@@ -133,40 +136,30 @@ for (let x = 0; x < W; x += 2) {
     ctx.fillStyle = 'rgb(' + base.map(value => Math.floor(value * shade * stripe)).join(',') + ')';
   }
   ctx.fillRect(x, top, 2, height);
+  const face = ray.side === 0 ? (Math.cos(angle) > 0 ? 'west' : 'east') :
+    (Math.sin(angle) > 0 ? 'north' : 'south');
+  const feature = world.wallSurfaces?.get(cell + ':' + face);
+  const picture = feature && images.get(feature.artworkRef);
+  const fraction = ray.u - Math.floor(ray.u);
+  if (feature && fraction >= .12 && fraction < .88) {
+    if (picture) {
+      const source = Math.min(picture.naturalWidth - 1, Math.floor((fraction - .12) / .76 * picture.naturalWidth));
+      ctx.drawImage(picture, source, 0, 1, picture.naturalHeight,
+        x, top + height * .13, 2, height * .74);
+    } else {
+      ctx.fillStyle = feature.type === 'window' ? '#56859a' : '#65777d';
+      ctx.fillRect(x, top + height * .13, 2, height * .74);
+      ctx.fillStyle = '#ad9563';
+      ctx.fillRect(x, top + height * .13, 2, height * .04);
+      ctx.fillRect(x, top + height * .83, 2, height * .04);
+    }
+    ctx.fillStyle = 'rgba(0,0,0,' + (1 - shade) + ')';
+    ctx.fillRect(x, top + height * .13, 2, height * .74);
+  }
   ctx.fillStyle = 'rgba(18,26,28,' + (.45 * shade) + ')';
   ctx.fillRect(x, top + height * .84, 2, height * .035);
   depth[x] = depth[x + 1] = distance;
 }
-// Project an open elevator frame onto its approach pad, with wall occlusion.
-function drawFrame(elevator, color) {
-  if (!elevator) return;
-  const dx = elevator.x - p.x;
-  const dy = elevator.y - p.y;
-  const z = dx * Math.cos(p.heading) + dy * Math.sin(p.heading);
-  if (z < .45) return;
-  const lateral = -dx * Math.sin(p.heading) + dy * Math.cos(p.heading);
-  const center = W / 2 + proj * lateral / z;
-  const width = Math.min(W * .75, proj * 1.35 / z);
-  const height = Math.min(H * .7, proj * .9 / z);
-  const bottom = horizon + Math.min(H * .35, proj * .5 / z);
-  const top = bottom - height;
-  const left = center - width / 2;
-  const thickness = Math.max(3, width * .08);
-  const picture = images.get(elevator.artworkRef);
-  ctx.fillStyle = color;
-  for (let x = Math.max(0, Math.floor(left)); x < Math.min(W, left + width); x++) {
-    if (depth[x] < z) continue;
-    if (picture) {
-      const u = Math.min(picture.naturalWidth - 1, Math.floor((x - left) * picture.naturalWidth / width));
-      if (u >= 0) ctx.drawImage(picture, u, 0, 1, picture.naturalHeight, x, top, 1, height);
-      continue;
-    }
-    const edge = x < left + thickness || x > left + width - thickness;
-    ctx.fillRect(x, top, 1, edge ? height : thickness);
-  }
-}
-for (const elevator of elevators) drawFrame(elevator, '#c5abff');
-for (const door of scene.doors ?? []) drawFrame(door, '#cf9858');
 // Billboard target with per-column wall occlusion.
 const sprites = (scene.sprites ?? (p.carrying ? [] : [{ ...VICTIM, asset }])).slice();
 const forwardDepth = sprite => (sprite.x - p.x) * Math.cos(p.heading) + (sprite.y - p.y) * Math.sin(p.heading);
@@ -203,9 +196,45 @@ let dx=sprite.x-p.x,dy=sprite.y-p.y,z=dx*Math.cos(p.heading)+dy*Math.sin(p.headi
 const robotPicture = images.get(scene.robotArtRef);
 if (robotPicture) ctx.drawImage(robotPicture, W * .23, H * .63, W * .54, H * .37);
 else {
-ctx.fillStyle='#b69b42';ctx.beginPath();ctx.moveTo(W*.29,H);ctx.lineTo(W*.37,H*.9);ctx.lineTo(W*.63,H*.9);ctx.lineTo(W*.71,H);ctx.fill();ctx.strokeStyle='#a8b9bd';ctx.lineWidth=9;ctx.beginPath();ctx.moveTo(W*.36,H*.96);ctx.lineTo(W*.29,H*.84);ctx.lineTo(W*.32,H*.8);ctx.moveTo(W*.64,H*.96);ctx.lineTo(W*.71,H*.84);ctx.lineTo(W*.68,H*.8);ctx.stroke();}
-if(p.carrying&&!scene.artworkImages?.has(asset.artworkId)){ctx.fillStyle=bodyColor;ctx.fillRect(W*.44,H*.82,W*.12,H*.12);ctx.fillStyle=faceColor;ctx.beginPath();ctx.arc(W*.5,H*.82,18,0,Math.PI*2);ctx.fill()}const carriedPicture = p.carrying && scene.artworkImages?.get(asset.artworkId);
-if (carriedPicture) ctx.drawImage(carriedPicture, W * .44, H * .82, W * .12, H * .12);
+  ctx.fillStyle = '#b69b42';
+  ctx.beginPath(); ctx.moveTo(W*.29,H); ctx.lineTo(W*.37,H*.9);
+  ctx.lineTo(W*.63,H*.9); ctx.lineTo(W*.71,H); ctx.fill();
+}
+// Draw the carried target before the jaws so the fingers frame the cargo.
+if (p.carrying) {
+  const carriedPicture = images.get(asset.artworkId);
+  if (carriedPicture) {
+    ctx.drawImage(carriedPicture, W * .43, H * .68, W * .14, H * .20);
+  } else {
+    const colors = asset.colors ?? ['#b69b42', '#e7ad78', '#79a0ac'];
+    ctx.fillStyle = colors[0]; ctx.fillRect(W * .445, H * .77, W * .11, H * .12);
+    ctx.fillStyle = colors[1]; ctx.beginPath();
+    ctx.arc(W * .5, H * .745, Math.min(W * .036, H * .065), 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = colors[2]; ctx.fillRect(W * .465, H * .81, W * .07, H * .045);
+  }
+}
+// Two mechanical jaws move inward around the cargo when it is secured.
+if (observation.hasGripper !== false) {
+  const closed = Boolean(p.carrying);
+  function jaw(mirror) {
+    ctx.save();
+    ctx.translate(W / 2, H);
+    ctx.scale(mirror * W / 640, H / 360);
+    const tip = closed ? 38 : 60;
+    function plate(points, color) {
+      ctx.beginPath(); ctx.moveTo(...points[0]);
+      for (const point of points.slice(1)) ctx.lineTo(...point);
+      ctx.closePath(); ctx.fillStyle = color; ctx.fill();
+      ctx.strokeStyle = '#26383d'; ctx.lineWidth = 2; ctx.stroke();
+    }
+    plate([[-115,0],[-100,-39],[-75,-55],[-60,-42],[-83,-24],[-87,0]], '#84979d');
+    plate([[-81,-52],[-64,-65],[-tip-8,-72],[-tip,-63],[-tip-8,-54],[-67,-42]], '#bac8c9');
+    plate([[-tip-10,-65],[-tip+2,-63],[-tip+2,-48],[-tip-7,-48]], '#52666c');
+    ctx.beginPath(); ctx.arc(-78,-48,7,0,Math.PI*2); ctx.fillStyle='#d2b55e'; ctx.fill();
+    ctx.restore();
+  }
+  jaw(1); jaw(-1);
+}
 ctx.strokeStyle=observation.recoveryAvailable?'#86ffbe':'#d2e0de88';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(W/2-10,horizon);ctx.lineTo(W/2+10,horizon);ctx.moveTo(W/2,horizon-10);ctx.lineTo(W/2,horizon+10);ctx.stroke();
 if (!mc.hidden) drawMinimap(world, elevators, p);
 function clockText(seconds) {
