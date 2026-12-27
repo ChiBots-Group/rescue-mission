@@ -171,7 +171,7 @@ test('license selection writes a standard identifier or explicit permission term
   assert.throws(() => artworkLicenseValue('other', ''), /Enter/);
 });
 
-test('both built-in libraries contain sized PNGs with artwork and provenance metadata', () => {
+test('built-in libraries contain sized PNGs with artwork and provenance metadata', () => {
   const { builtInArtwork, getLibraryArtwork } = require('../../src/artwork-library.js');
   for (const library of builtInArtwork.libraries) {
     for (const usage of ['wall', 'floor', 'target', 'elevator', 'obstacle', 'door', 'zone', 'robot']) {
@@ -179,7 +179,8 @@ test('both built-in libraries contain sized PNGs with artwork and provenance met
       assert.equal(art.library, library.id);
       assert.ok(art.creator && art.license && art.provenance);
       const header = inspectArtwork(Uint8Array.from(Buffer.from(art.data, 'base64')));
-      assert.deepEqual([header.width, header.height], [16, 16]);
+      assert.deepEqual([header.width, header.height], [art.width, art.height]);
+      if (library.id !== 'generic-starter') assert.deepEqual([header.width, header.height], [128, 128]);
     }
   }
   assert.throws(() => getLibraryArtwork('generic-starter/target', 'floor'), /incompatible/);
