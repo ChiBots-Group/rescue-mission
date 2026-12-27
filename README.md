@@ -4,7 +4,7 @@
 
 *An open community project from [ChiBots — Chicago Area Robotics Group](https://chicagobots.org/).*
 
-[**Play the Prototype**](https://chibots-group.github.io/rescue-mission/) · [**Share an Idea or Report a Bug**](https://github.com/ChiBots-Group/rescue-mission/issues) · [**Contribute**](CONTRIBUTING.md)
+[**Play the v0.2 Development Preview**](https://chibots-group.github.io/rescue-mission/) · [**Play v0.1**](https://chibots-group.github.io/rescue-mission/legacy/v0.1/) · [**Share an Idea or Report a Bug**](https://github.com/ChiBots-Group/rescue-mission/issues) · [**Contribute**](CONTRIBUTING.md)
 
 ## What Is ChiBots: Rescue Mission?
 
@@ -23,22 +23,15 @@ Our goal is a project that can grow with the creativity of the ChiBots community
 
 ## Play the Game
 
-### [Launch Rescue Mission v0.1](https://chibots-group.github.io/rescue-mission/)
+### [Open the v0.2 development preview](https://chibots-group.github.io/rescue-mission/)
 
-The first playable prototype is available now.
+Play the two-floor training rescue or Navigation Challenge from the mission
+picker. Select **Create Mission → New Mission** to design and test a level,
+add built-in or imported artwork, save a draft, or export a playable mission ZIP.
+Use **Open mission ZIP** to play a shared package.
 
-Your mission is simple: drive a robot through a building, find the yellow rescue target, pick it up with your gripper, and return to the green rescue zone.
-
-**Current features:**
-
-- First-person, robot-camera-style 2.5D view
-- Navigable building with walls and corridors
-- Robot driving and collision detection
-- Rescue target detection and pickup
-- Gripper visualization
-- Optional minimap
-- Mission timer and completion screen
-- Keyboard, touch, and gamepad controls
+The [original v0.1 prototype](https://chibots-group.github.io/rescue-mission/legacy/v0.1/)
+is available as a separate game.
 
 ### Controls
 
@@ -48,13 +41,15 @@ Your mission is simple: drive a robot through a building, find the yellow rescue
 | Reverse | S or ↓ |
 | Turn left | A or ← |
 | Turn right | D or → |
-| Recover target | E |
+| Recover or deliver a target | E |
+| Use the elevator | F |
 | Toggle minimap | M |
 | Restart mission | R |
 
 Touch controls are available on supported devices. A physical gamepad can also be used for driving and recovery.
 
-**This is an early prototype.** It currently contains a single floor, one rescue target, and simplified graphics. It is not yet a complete recreation of the historical attraction.
+The current two-floor mission is a training layout. The evidence-based Classic
+mission and exhibition mode are under development.
 
 ### Play Offline
 
@@ -90,7 +85,7 @@ Rather than building a single fixed game, we're developing the foundation of a *
 
 Our target is a playable prototype that also lets nonprogrammers begin creating and sharing their own content.
 
-### Planned v0.2 Capabilities
+### v0.2 Capabilities
 
 **A richer rescue experience**
 
@@ -121,7 +116,9 @@ Our target is a playable prototype that also lets nonprogrammers begin creating 
 - Import packages created by other members
 - Play and edit without requiring an online account or backend service
 
-These are **development goals, not features already available in v0.1**. The v0.2 design and implementation are evolving, and individual features will be marked complete as they are delivered and tested.
+The development preview includes the editor, built-in and custom artwork, and
+mission package exchange. The evidence-based Classic mission, event mode,
+and final offline release checks remain open.
 
 See the [Architecture and Content Specification](docs/architecture/RESCUE_MISSION_SPEC.md) for technical details.
 
@@ -140,7 +137,7 @@ There are many ways to help:
 | Game design | Invent missions, obstacles, and objectives |
 | Art and graphics | Create textures, sprites, and robot artwork |
 | History | Share memories or records of the original attraction |
-| Level design | Build and share environments when the editor becomes available |
+| Level design | Build and share environments with the mission editor |
 | Software development | Help with the engine, tools, tests, and documentation |
 
 We're interested in what the community wants to create. New missions don't have to recreate the historical attraction. They could involve warehouse navigation, maze solving, object collection, disaster response, or entirely original robotics challenges.
@@ -161,9 +158,12 @@ For artwork and other contributions, please review [CONTRIBUTING.md](CONTRIBUTIN
 |---|---|
 | v0.1 — First playable rescue game | Complete |
 | Stage 1 — Baseline preservation and offline artwork experiments | Complete |
-| Stage 2 — Data-driven game foundation | In development |
-| v0.2 — Community creation prototype | Planned / in development |
-| Historical reconstruction and artwork | Research and development |
+| Stage 2 — Data-driven game foundation | Merged |
+| Stage 3 — Two-floor rescue and elevator | Merged |
+| Stage 4 — Guided mission editor | Merged |
+| Stage 5 — Artwork and mission packages | Merged and deployed to Pages |
+| Stage 6 — Classic and event mode | Next |
+| v0.2 public release | Pending Classic, event mode, and release checks |
 
 ### Stage 1: Preserving What Works
 
@@ -191,7 +191,12 @@ The project is designed around a few important principles:
 ### Repository Structure
 
 ```text
-index.html                  Current playable game
+index.html                  Generated Pages entry point
+legacy/v0.1/index.html      Original playable v0.1 prototype
+src/                       Application, simulation, editor, and renderer
+content/                   Built-in missions, artwork, and schemas
+tools/                     Build scripts
+preview/                   Staged Pages builds
 tests/fixtures/             Preserved v0.1 baseline and test data
 tests/unit/                 Automated regression tests
 tests/portable/             Offline artwork portability experiment
@@ -202,19 +207,24 @@ CONTRIBUTING.md             Contribution guidelines
 CODE_OF_CONDUCT.md          Community conduct guidelines
 ```
 
-The source structure will evolve as Stage 2 introduces the data-driven engine.
+See the [mission package format](docs/content-format/MISSION_PACKAGE_V1.md)
+for the published schema and dependency rules.
 
 ### Running the Tests
 
-Node.js 22 or later is required for the existing automated tests.
+Use Node.js 22 or later. No package installation is required.
 
 From the repository root:
 
 ```bash
-node --test tests/unit/*.test.*
+node tools/build-foundation.mjs
+node --test tests/unit/*.test.* tests/stage-2/*.test.cjs tests/stage-3/*.test.cjs tests/stage-4/*.test.cjs tests/stage-5/*.test.cjs
 ```
 
-No package installation is required for these baseline tests.
+The portable build is generated at `dist/foundation/index.html`. To rebuild
+the Pages root and archived v0.1 together, run
+`node tools/build-foundation.mjs --pages-root`. The outputs are
+`dist/pages/index.html` and `dist/pages/legacy/v0.1/index.html`.
 
 To generate the offline artwork experiment:
 
@@ -275,6 +285,6 @@ We're rebuilding a piece of ChiBots history while creating something new.
 
 Whether you want to drive a rescue robot, design an impossible maze, build a virtual robot, contribute artwork, or help preserve the original attraction's story, there's a place for your ideas.
 
-**[Play the Prototype](https://chibots-group.github.io/rescue-mission/) · [Explore the Repository](https://github.com/ChiBots-Group/rescue-mission) · [Get Involved](CONTRIBUTING.md)**
+**[Play the Development Preview](https://chibots-group.github.io/rescue-mission/) · [Explore the Repository](https://github.com/ChiBots-Group/rescue-mission) · [Get Involved](CONTRIBUTING.md)**
 
 *Built by ChiBots, inspired by Robot Search & Rescue, and designed for whatever our community dreams up next.*

@@ -1,7 +1,8 @@
-import { readFile, mkdir, writeFile } from 'node:fs/promises';
+import { copyFile, readFile, mkdir, writeFile } from 'node:fs/promises';
 
 const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
-const output = new URL('../dist/foundation/', import.meta.url);
+const pagesRoot = process.argv.includes('--pages-root');
+const output = new URL(pagesRoot ? '../dist/pages/' : '../dist/foundation/', import.meta.url);
 const [template, records, twoFloor, navigation, artworkLibrary, packageSchema, missionSchema, ...scripts] = await Promise.all([
   read('src/foundation.template.html'),
   read('content/foundation.json'),
@@ -22,5 +23,15 @@ const bundle = [
   embed('publicMissionSchema', missionSchema),
   ...scripts
 ].join('\n');
+let page = template.replace('/* BUNDLE */', () => bundle);
+if (pagesRoot) {
+  page = page.replace('<title>ChiBots | Rescue Mission Foundation</title>',
+    '<title>ChiBots: Rescue Mission — Development Preview</title>');
+  page = page.replace('</header>', '</header>\n<p class="muted">v0.2 development preview · ' +
+    '<a style="color:inherit" href="./legacy/v0.1/">Play the original v0.1 prototype</a></p>');
+  const legacy = new URL('legacy/v0.1/', output);
+  await mkdir(legacy, { recursive: true });
+  await copyFile(new URL('../tests/fixtures/prototype-0.1.html', import.meta.url), new URL('index.html', legacy));
+}
 await mkdir(output, { recursive: true });
-await writeFile(new URL('index.html', output), template.replace('/* BUNDLE */', () => bundle));
+await writeFile(new URL('index.html', output), page);

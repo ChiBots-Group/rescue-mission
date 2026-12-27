@@ -1,6 +1,6 @@
 # Contributing to ChiBots: Rescue Mission
 
-**You do not need to code.** Help by playing, reporting bugs, sharing memories of Robot Search & Rescue, suggesting missions, making artwork, or building a level with **Create Your First Mission**. Codex may be the only software implementer; contributions are welcome, not a delivery dependency.
+**You do not need to code.** Help by playing, reporting bugs, sharing memories of Robot Search & Rescue, suggesting missions, making artwork, or building a level with **Create Mission → New Mission**. Codex may be the only software implementer; contributions are welcome, not a delivery dependency.
 
 ## How to participate
 - **Ideas and bugs:** open a GitHub Issue; describe what happened, expected result, game version, browser and reproduction steps.
@@ -16,4 +16,4 @@ Please include: (1) your preferred credit; (2) whether the work is original, gen
 All packages are validated, scanned for unsafe paths and size limits, and tested offline before curated publication. Canonical historical missions require evidence review; remixes must use new IDs. See `docs/policies/CONTENT_REVIEW.md` and `docs/policies/LICENSING_AND_ASSETS.md`.
 
 ## Code contributions
-Use documented build/test commands once established; do not add runtime CDNs or mandatory backends. Never commit tokens or private media. Keep changes reviewable and add tests for behavior changes.
+Use the [build and test commands](README.md#running-the-tests); do not add runtime CDNs or mandatory backends. Never commit tokens or private media. Keep changes reviewable and add tests for behavior changes.
