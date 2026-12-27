@@ -182,6 +182,25 @@ body[data-display=dashboard] #lift[data-travel=true]{background:#4b3d64;border-c
     <fieldset id="objective-prerequisites"><legend>Prerequisite objectives</legend></fieldset>
     <button id="apply-objective" type="button">Apply Objective</button>
   </details>
+  <details id="mission-settings">
+    <summary>Robots, timer, and failure rules</summary>
+    <fieldset id="allowed-robots"><legend>Allowed robots</legend></fieldset>
+    <div class="options">
+      <label>Default robot <select id="default-robot"></select></label>
+      <label>Test robot <select id="test-robot"></select></label>
+    </div>
+    <p id="robot-warning" role="status"></p>
+    <div class="options">
+      <label>Timer <select id="mission-timer">
+        <option value="hidden">Hidden</option><option value="count-up">Count up</option><option value="countdown">Countdown</option>
+      </select></label>
+      <label id="countdown-field">Countdown seconds <input id="countdown-seconds" type="number" min="5" max="3600" value="60"></label>
+      <label id="timeout-field"><input id="fail-on-timeout" type="checkbox"> Fail at zero</label>
+      <label>Missed recovery limit (0 = off) <input id="miss-limit" type="number" min="0" max="99" value="0"></label>
+    </div>
+    <button id="apply-mission-settings" type="button">Apply Mission Settings</button>
+    <p>The test robot comes from the saved allowed list. A missed recovery is an unsuccessful attempt to pick up a target.</p>
+  </details>
   <p id="edit-dirty"></p>
   <div class="options">
     <button id="edit-undo" type="button">Undo</button>
@@ -216,9 +235,9 @@ body[data-display=dashboard] #lift[data-travel=true]{background:#4b3d64;border-c
   <label>Accent <input type="color" id="dashboard-accent" value="#f1ac48"></label>
   <button id="reset-skin" type="button">Reset accent</button>
 </div>
-<main id="operator-panel"><div id="hud"><div class="hud-left"><span id="timer">TIME 00:00</span><span id="hint">Ready for deployment.</span></div><span id="cargo">VICTIM 0/1</span></div><div id="view"><canvas id="screen" width="800" height="450" aria-label="Robot camera view"></canvas><div id="lift-doors" hidden aria-hidden="true"><span></span><span></span></div><canvas id="map" width="160" height="160" aria-label="Building map"></canvas><div id="overlay"><div><h2 id="headline">Robot Search &amp; Rescue</h2><p id="intro">A baby is trapped inside a building. Drive the robot, find the rescue target, pick it up and return to the green deployment zone.</p><button id="start">Start mission</button></div></div></div><div id="status" role="status" aria-live="polite">Ready for deployment.</div><div class="bottom"><div class="controls"><span></span><button data-key="forward" aria-label="Drive forward">▲ Forward</button><span></span><button data-key="left">◀ Left</button><button data-key="back">▼ Reverse</button><button data-key="right">Right ▶</button></div><div class="action"><button id="grab">Recover / E</button><button id="lift" hidden>Elevator / F</button><button id="toggle">Toggle map / M</button><button id="reset">Restart / R</button></div></div><footer id="instructions"></footer></main></div>
+<main id="operator-panel"><div id="hud"><div class="hud-left"><span id="timer">TIME 00:00</span><span id="hint">Ready for deployment.</span><span id="active-robot" hidden></span></div><span id="cargo">VICTIM 0/1</span></div><div id="view"><canvas id="screen" width="800" height="450" aria-label="Robot camera view"></canvas><div id="lift-doors" hidden aria-hidden="true"><span></span><span></span></div><canvas id="map" width="160" height="160" aria-label="Building map"></canvas><div id="overlay"><div><h2 id="headline">Robot Search &amp; Rescue</h2><p id="intro">A baby is trapped inside a building. Drive the robot, find the rescue target, pick it up and return to the green deployment zone.</p><button id="start">Start mission</button></div></div></div><div id="status" role="status" aria-live="polite">Ready for deployment.</div><div class="bottom"><div class="controls"><span></span><button data-key="forward" aria-label="Drive forward">▲ Forward</button><span></span><button data-key="left">◀ Left</button><button data-key="back">▼ Reverse</button><button data-key="right">Right ▶</button></div><div class="action"><button id="grab">Recover / E</button><button id="lift" hidden>Elevator / F</button><button id="toggle">Toggle map / M</button><button id="reset">Restart / R</button></div></div><footer id="instructions"></footer></main></div>
 <script>
-const builtInRecords = [{"formatVersion":1,"kind":"asset","id":"core/person","source":"procedural","colors":["#e7a82b","#f5d8a4","#fff0ac"]},{"formatVersion":1,"kind":"asset","id":"core/marker","source":"procedural","colors":["#559fe7","#cceeff","#f4faff"]},{"formatVersion":1,"kind":"target","id":"core/victim","assetRef":"core/person","reach":1.15,"facing":0.55},{"formatVersion":1,"kind":"target","id":"core/marker-target","assetRef":"core/marker","reach":0.8,"facing":0.55},{"formatVersion":1,"kind":"robot","id":"core/prototype-rover","radius":0.19,"speed":1.8,"turnSpeed":2.25},{"formatVersion":1,"kind":"world","id":"prototype/world","tiles":["1111111111111","1000001000001","1000001000001","1000000000001","1110111110111","1000001000001","1000001000001","1000000000001","1011111111101","1000000000001","1000000000001","1111111111111"],"home":{"x":2.5,"y":10.2},"spawn":{"x":2.5,"y":10.2,"heading":-1.5707963267948966},"target":{"x":10.5,"y":1.7,"definitionRef":"core/victim"}},{"formatVersion":1,"kind":"mission","id":"prototype/rescue","title":"Prototype 0.1 compatibility mission","worldRef":"prototype/world","robotRef":"core/prototype-rover","deliveryRadius":0.85},{"formatVersion":1,"kind":"world","id":"training/world","tiles":["1111111","1000001","1000001","1000001","1111111"],"home":{"x":1.5,"y":2.5},"spawn":{"x":1.5,"y":2.5,"heading":0},"target":{"x":4.5,"y":2.5,"definitionRef":"core/marker-target"}},{"formatVersion":1,"kind":"mission","id":"training/recovery","title":"Training Room","worldRef":"training/world","robotRef":"core/prototype-rover","deliveryRadius":0.7},{"formatVersion":1,"kind":"manifest","id":"core/foundation","packageVersion":"0.2.0","entryMissionRefs":["prototype/rescue","training/recovery"]},{"formatVersion":1,"kind":"draft","id":"training/example-draft","missionRef":"training/recovery"}];
+const builtInRecords = [{"formatVersion":1,"kind":"asset","id":"core/person","source":"procedural","colors":["#e7a82b","#f5d8a4","#fff0ac"]},{"formatVersion":1,"kind":"asset","id":"core/marker","source":"procedural","colors":["#559fe7","#cceeff","#f4faff"]},{"formatVersion":1,"kind":"target","id":"core/victim","assetRef":"core/person","reach":1.15,"facing":0.55},{"formatVersion":1,"kind":"target","id":"core/marker-target","assetRef":"core/marker","reach":0.8,"facing":0.55},{"formatVersion":1,"kind":"robot","id":"core/prototype-rover","radius":0.19,"speed":1.8,"turnSpeed":2.25,"title":"Prototype Rover","gripperReach":1.15},{"formatVersion":1,"kind":"robot","id":"core/compact-rover","title":"Compact Rover","radius":0.15,"speed":1.55,"turnSpeed":2.75,"gripperReach":0.75},{"formatVersion":1,"kind":"robot","id":"core/scout-rover","title":"Scout Rover","radius":0.13,"speed":2.1,"turnSpeed":2.5,"gripperReach":0},{"formatVersion":1,"kind":"world","id":"prototype/world","tiles":["1111111111111","1000001000001","1000001000001","1000000000001","1110111110111","1000001000001","1000001000001","1000000000001","1011111111101","1000000000001","1000000000001","1111111111111"],"home":{"x":2.5,"y":10.2},"spawn":{"x":2.5,"y":10.2,"heading":-1.5707963267948966},"target":{"x":10.5,"y":1.7,"definitionRef":"core/victim"}},{"formatVersion":1,"kind":"mission","id":"prototype/rescue","title":"Prototype 0.1 compatibility mission","worldRef":"prototype/world","robotRef":"core/prototype-rover","deliveryRadius":0.85},{"formatVersion":1,"kind":"world","id":"training/world","tiles":["1111111","1000001","1000001","1000001","1111111"],"home":{"x":1.5,"y":2.5},"spawn":{"x":1.5,"y":2.5,"heading":0},"target":{"x":4.5,"y":2.5,"definitionRef":"core/marker-target"}},{"formatVersion":1,"kind":"mission","id":"training/recovery","title":"Training Room","worldRef":"training/world","robotRef":"core/prototype-rover","deliveryRadius":0.7},{"formatVersion":1,"kind":"manifest","id":"core/foundation","packageVersion":"0.2.0","entryMissionRefs":["prototype/rescue","training/recovery"]},{"formatVersion":1,"kind":"draft","id":"training/example-draft","missionRef":"training/recovery"}];
 const twoFloorData = {"title":"Two-Floor Rescue","robotRef":"core/prototype-rover","capacityUnits":1,"elevatorTiming":{"doorSeconds":0.3,"travelSeconds":0.9},"spawn":{"floorId":"ground","x":1.5,"y":2.5,"heading":0},"floors":[{"id":"ground","label":"Ground Floor","tiles":["1111111","1000001","1000001","1000001","1111111"]},{"id":"upper","label":"Upper Floor","tiles":["1111111","1000001","1000001","1000001","1111111"]}],"endpoints":[{"id":"ground-lift","floorId":"ground","destinationId":"upper-lift","bidirectional":true,"capacity":1,"range":0.9,"x":4.5,"y":2.5,"arrivalHeading":0},{"id":"upper-lift","floorId":"upper","destinationId":"ground-lift","bidirectional":true,"capacity":1,"range":0.9,"x":4.5,"y":2.5,"arrivalHeading":3.141592653589793}],"zone":{"id":"home","floorId":"ground","x":1.5,"y":2.5,"radius":0.75},"targets":[{"id":"blue","floorId":"upper","x":2.9,"y":2.5,"units":1,"definitionRef":"core/marker-target"},{"id":"gold","floorId":"upper","x":1.5,"y":2.5,"units":1,"definitionRef":"core/victim"}],"objectives":[{"id":"deliver-both","targets":["blue","gold"],"countState":"delivered","requiredCount":2,"zoneId":"home"}]};
 'use strict';
 
@@ -271,6 +290,10 @@ function validateRecord(record) {
     case 'robot':
       requireFields([record.radius, record.speed, record.turnSpeed].every(value => finite(value) && value > 0),
         'invalid robot radius or movement parameters');
+      requireFields(record.title === undefined || (typeof record.title === 'string' && record.title.trim()),
+        'robot name must be a nonempty string');
+      requireFields(record.gripperReach === undefined || (finite(record.gripperReach) && record.gripperReach >= 0),
+        'invalid gripper reach');
       break;
     case 'target':
       requireFields(validId(record.assetRef), 'invalid asset reference');
@@ -624,10 +647,39 @@ const definePortals = typeof module === 'object' ? require('./floor-transitions.
 const defineCustody = typeof module === 'object' ? require('./rescue-custody.js').createCustody : createCustody;
 const rescueObjectives = typeof module === 'object' ? require('./rescue-events.js') : { validateObjectives, resolveObjectives };
 
-function createTwoFloorMission(input, registry) {
+function resolveMissionRobots(mission, registry) {
+  const allowed = mission.allowedRobotRefs ?? [mission.robotRef];
+  if (!Array.isArray(allowed) || !allowed.length || new Set(allowed).size !== allowed.length ||
+      !allowed.includes(mission.robotRef)) throw Error('The default robot must be among the allowed robots.');
+  return allowed.map(id => registry.get(id, 'robot'));
+}
+
+function resolveMissionRules(mission) {
+  const mode = mission.rules?.timerMode ?? 'count-up';
+  const seconds = mission.rules?.timeLimitSeconds ?? 60;
+  const failOnTimeout = mission.rules?.failOnTimeout ?? false;
+  const missLimit = mission.rules?.missLimit ?? 0;
+  if (!['hidden', 'count-up', 'countdown'].includes(mode)) throw Error('Choose a supported timer mode.');
+  if (!Number.isInteger(seconds) || seconds < 5 || seconds > 3600) {
+    throw Error('Countdown length must be a whole number from 5 to 3600 seconds.');
+  }
+  if (typeof failOnTimeout !== 'boolean' || (failOnTimeout && mode !== 'countdown')) {
+    throw Error('Time-out failure requires a countdown timer.');
+  }
+  if (!Number.isInteger(missLimit) || missLimit < 0 || missLimit > 99) {
+    throw Error('Missed recovery limit must be a whole number from 0 to 99.');
+  }
+  return { mode, seconds, failOnTimeout, missLimit };
+}
+
+function createTwoFloorMission(input, registry, selectedRobotRef = input.robotRef) {
   const mission = structuredClone(input);
   const { spawn, zone, endpoints, targets, objectives } = mission;
-  const robot = registry.get(mission.robotRef, 'robot');
+  const allowedRobots = resolveMissionRobots(mission, registry);
+  const robot = allowedRobots.find(entry => entry.id === selectedRobotRef);
+  if (!robot) throw Error('Choose a robot allowed by this mission.');
+  const gripperReach = robot.gripperReach ?? Infinity;
+  const rules = resolveMissionRules(mission);
   const floors = new Map();
   for (const floor of mission.floors) {
     const { id, tiles } = floor;
@@ -660,11 +712,14 @@ function createTwoFloorMission(input, registry) {
       floor.tiles[row] = floor.tiles[row].slice(0, column) + '1' + floor.tiles[row].slice(column + 1);
     }
   }
-  if (!traversable(spawn, robot.radius) || !Number.isFinite(spawn.heading) ||
+  if (!Number.isFinite(spawn.heading) ||
       !traversable(zone) || !Number.isFinite(zone.radius) || zone.radius <= 0) {
     throw Error('Invalid rescue spawn or delivery zone.');
   }
-  const portal = definePortals(floors, endpoints, robot.radius);
+  for (const allowed of allowedRobots) {
+    if (!traversable(spawn, allowed.radius)) throw Error('Robot spawn is blocked for ' + (allowed.title ?? allowed.id) + '.');
+  }
+  const portal = definePortals(floors, endpoints, Math.max(...allowedRobots.map(entry => entry.radius)));
   const definitions = new Map();
   for (const target of targets) {
     if (!target.id || definitions.has(target.id) || !traversable(target)) {
@@ -682,12 +737,13 @@ function createTwoFloorMission(input, registry) {
   }
   const doorTicks = Math.ceil(doorSeconds / rescueCore.fixedDt);
   const travelTicks = Math.ceil(travelSeconds / rescueCore.fixedDt);
-  let pose, custody, events, phase, notice, tick, progress, transit;
+  let pose, custody, events, phase, notice, tick, progress, transit, missedRecoveries;
   const deliveries = () => events.filter(event => event.type === 'targetDelivered').length;
   function reset() {
     pose = { ...spawn };
     events = [];
     tick = 0;
+    missedRecoveries = 0;
     transit = null;
     phase = 'ready';
     notice = 'ready';
@@ -707,6 +763,7 @@ function createTwoFloorMission(input, registry) {
     return pose.floorId === zone.floorId && Math.hypot(zone.x - pose.x, zone.y - pose.y) < zone.radius;
   }
   function targetInReach() {
+    if (gripperReach === 0) return null;
     const floor = floors.get(pose.floorId);
     return custody.snapshot().find(target => {
       if (target.floorId !== pose.floorId || !['unlocated', 'located'].includes(target.custody)) return false;
@@ -714,7 +771,7 @@ function createTwoFloorMission(input, registry) {
       const angle = Math.atan2(dy, dx), distance = Math.hypot(dx, dy);
       const delta = angle - pose.heading;
       const definition = definitions.get(target.id).definition;
-      return distance <= definition.reach && Math.abs(Math.atan2(Math.sin(delta), Math.cos(delta))) < definition.facing &&
+      return distance <= Math.min(definition.reach, gripperReach) && Math.abs(Math.atan2(Math.sin(delta), Math.cos(delta))) < definition.facing &&
         rescueCore.castRay(floor, pose.x, pose.y, angle).d > distance;
     });
   }
@@ -753,6 +810,13 @@ function createTwoFloorMission(input, registry) {
     if (dt !== rescueCore.fixedDt) throw RangeError('Simulation requires the fixed timestep.');
     if (phase !== 'running') return;
     tick++;
+    // The deadline wins over a command on the same tick, including delivery.
+    if (rules.failOnTimeout && tick >= rules.seconds / rescueCore.fixedDt) {
+      phase = 'failed';
+      notice = 'time-expired';
+      transit = null;
+      return;
+    }
     if (transit) {
       transit.elapsed++;
       if (transit.elapsed === doorTicks + travelTicks) {
@@ -788,8 +852,17 @@ function createTwoFloorMission(input, registry) {
       finishIfComplete();
     } else {
       const target = targetInReach();
-      notice = target && custody.grasp(target.id, true).ok ? 'secured' : 'out-of-reach';
-      if (notice === 'secured') finishIfComplete();
+      if (target && custody.grasp(target.id, true).ok) {
+        notice = 'secured';
+        finishIfComplete();
+      } else {
+        notice = gripperReach === 0 ? 'no-gripper' : 'out-of-reach';
+        missedRecoveries++;
+        if (rules.missLimit && missedRecoveries >= rules.missLimit) {
+          phase = 'failed';
+          notice = 'miss-limit';
+        }
+      }
     }
   }
   function observe() {
@@ -799,7 +872,11 @@ function createTwoFloorMission(input, registry) {
     const endpoint = !transit && nearbyElevator();
     const nextFloor = endpoint && endpoints.find(entry => entry.id === endpoint.destinationId);
     return {
-      phase, carrying, notice, hasElevators: endpoints.length > 0, floorLabel: floors.get(pose.floorId).label,
+      phase, carrying, notice,
+      robotTitle: robot.title ?? robot.id, timerMode: rules.mode,
+      remainingSeconds: Math.max(0, rules.seconds - tick * rescueCore.fixedDt),
+      missedRecoveries, missLimit: rules.missLimit,
+      hasElevators: endpoints.length > 0, floorLabel: floors.get(pose.floorId).label,
       delivered: deliveries(), total: targets.length, liftAvailable: phase === 'running' && Boolean(endpoint),
       liftDestination: nextFloor ? floors.get(nextFloor.floorId).label : null,
       inTransit: Boolean(transit), doorClosure,
@@ -828,7 +905,7 @@ function createTwoFloorMission(input, registry) {
   return Object.freeze({ start, reset, step, observe, snapshot, cameraScene });
 }
 
-if (typeof module === 'object') module.exports = { createTwoFloorMission };
+if (typeof module === 'object') module.exports = { createTwoFloorMission, resolveMissionRobots, resolveMissionRules };
 
 'use strict';
 
@@ -1157,6 +1234,15 @@ function createMissionDraft(template) {
     });
   }
 
+  function setMissionSettings(settings, validate) {
+    return edit(next => {
+      next.robotRef = settings.robotRef;
+      next.allowedRobotRefs = [...settings.allowedRobotRefs];
+      next.rules = { ...next.rules, ...settings.rules };
+      validate(next);
+    });
+  }
+
   function title(value) {
     return edit(next => { next.title = value.trim().slice(0, 80); });
   }
@@ -1195,7 +1281,7 @@ function createMissionDraft(template) {
 
   return Object.freeze({
     snapshot, dirty, paint, paintStroke, renameFloor, moveFloor, title, addFloor, assessResize, resizeFloor, place, placePair, remove,
-    setEntity, duplicateEntity, addObjective, setObjective, removeObjective, newDraft, exportDraft, replaceDraft,
+    setEntity, duplicateEntity, setMissionSettings, addObjective, setObjective, removeObjective, newDraft, exportDraft, replaceDraft,
     undo: () => moveHistory(undo, redo),
     redo: () => moveHistory(redo, undo),
     canUndo: () => Boolean(undo.length),
@@ -1325,7 +1411,7 @@ if (typeof module === 'object') module.exports = { wallLine };
 
 'use strict';
 
-function setupMissionEditor({ template, validate, testPlay, exitTest }) {
+function setupMissionEditor({ template, robots, validate, validateSettings, testPlay, exitTest }) {
   const editor = $('editor');
   const draft = createMissionDraft(template);
   const floorPicker = $('edit-floor');
@@ -1409,13 +1495,13 @@ function setupMissionEditor({ template, validate, testPlay, exitTest }) {
     draw();
   }
 
-  function validateDraft() {
+  function validateDraft(robotRef) {
     const mission = draft.snapshot();
     if (!mission.title) throw Error('Enter a mission title.');
     if (guide?.steps.includes('elevator') && !mission.endpoints.length) {
       throw Error('Place a linked elevator pair before testing this two-floor mission.');
     }
-    return validate(mission);
+    return validate(mission, robotRef);
   }
 
   function syncFloors(selection = floorPicker.value) {
@@ -1518,6 +1604,42 @@ function setupMissionEditor({ template, validate, testPlay, exitTest }) {
     return [...$(id).querySelectorAll('input:checked')].map(input => input.value);
   }
 
+  function syncTimerFields() {
+    const countdown = $('mission-timer').value === 'countdown';
+    $('countdown-field').hidden = !countdown;
+    $('timeout-field').hidden = !countdown;
+  }
+
+  function syncRobotWarning() {
+    const allowed = checkedValues('allowed-robots');
+    const selected = robots.find(robot => robot.id === $('default-robot').value);
+    const noGripper = robots.filter(robot => allowed.includes(robot.id) && robot.gripperReach === 0);
+    const warning = $('robot-warning');
+    if (!allowed.includes(selected?.id)) {
+      warning.textContent = 'Choose an allowed robot as the default.';
+    } else if (selected.gripperReach === 0) {
+      warning.textContent = 'The default robot has no gripper and cannot complete a rescue.';
+    } else if (noGripper.length) {
+      warning.textContent = noGripper.map(robot => robot.title).join(', ') + ': no gripper for rescue objectives.';
+    } else {
+      warning.textContent = '';
+    }
+  }
+
+  function syncMissionSettings(mission) {
+    const allowed = mission.allowedRobotRefs ?? [mission.robotRef];
+    fillChecks('allowed-robots', 'Allowed robots', robots.map(robot => [robot.id, robot.title ?? robot.id]), allowed);
+    fillPicker($('default-robot'), robots.map(robot => [robot.id, robot.title ?? robot.id]), mission.robotRef);
+    fillPicker($('test-robot'), robots.filter(robot => allowed.includes(robot.id))
+      .map(robot => [robot.id, robot.title ?? robot.id]), mission.robotRef);
+    $('mission-timer').value = mission.rules?.timerMode ?? 'count-up';
+    $('countdown-seconds').value = mission.rules?.timeLimitSeconds ?? 60;
+    $('fail-on-timeout').checked = mission.rules?.failOnTimeout ?? false;
+    $('miss-limit').value = mission.rules?.missLimit ?? 0;
+    syncTimerFields();
+    syncRobotWarning();
+  }
+
   function draw(options = {}) {
     const mission = draft.snapshot();
     const floor = activeFloor(mission);
@@ -1531,6 +1653,7 @@ function setupMissionEditor({ template, validate, testPlay, exitTest }) {
     $('resize-height').value = floor.tiles.length;
     syncInspector(mission, floor, options.entity);
     syncObjective(mission, options.objective);
+    syncMissionSettings(mission);
     $('edit-undo').disabled = !draft.canUndo();
     $('edit-redo').disabled = !draft.canRedo();
     $('edit-dirty').textContent = draft.dirty() ? 'Unsaved edits' : '';
@@ -1736,6 +1859,25 @@ function setupMissionEditor({ template, validate, testPlay, exitTest }) {
     draw();
     status.textContent = 'Objective updated.';
   });
+  $('mission-timer').onchange = syncTimerFields;
+  $('default-robot').onchange = syncRobotWarning;
+  $('allowed-robots').addEventListener('change', syncRobotWarning);
+  $('apply-mission-settings').onclick = () => applyEdit(() => {
+    const timerMode = $('mission-timer').value;
+    draft.setMissionSettings({
+      robotRef: $('default-robot').value,
+      allowedRobotRefs: checkedValues('allowed-robots'),
+      rules: {
+        timerMode,
+        timeLimitSeconds: timerMode === 'countdown' ? Number($('countdown-seconds').value)
+          : draft.snapshot().rules?.timeLimitSeconds ?? 60,
+        failOnTimeout: timerMode === 'countdown' && $('fail-on-timeout').checked,
+        missLimit: Number($('miss-limit').value)
+      }
+    }, validateSettings);
+    draw();
+    status.textContent = 'Mission settings updated.';
+  });
   $('edit-validate').onclick = () => {
     try {
       validateDraft();
@@ -1746,7 +1888,7 @@ function setupMissionEditor({ template, validate, testPlay, exitTest }) {
   };
   $('edit-test').onclick = () => {
     try {
-      const simulation = validateDraft();
+      const simulation = validateDraft($('test-robot').value || undefined);
       testPlay(simulation);
       testing = true;
       editor.hidden = true;
@@ -1817,6 +1959,9 @@ const notices = {
   'lift-arrived': 'Elevator arrived. Cargo stays with the robot.',
   'lift-unavailable': 'Drive onto the purple elevator pad before using the elevator.',
   'one-delivered': 'Target delivered. Take the elevator back for the remaining target.',
+  'no-gripper': 'This robot has no gripper and cannot pick up a target.',
+  'time-expired': 'Time ran out.',
+  'miss-limit': 'The missed recovery limit was reached.',
   'all-delivered': 'Mission complete! Rescue objective achieved.'
 };
 function render(scene, p, observation){const { world, definition, asset } = scene;
@@ -1862,7 +2007,19 @@ let dx=sprite.x-p.x,dy=sprite.y-p.y,z=dx*Math.cos(p.heading)+dy*Math.sin(p.headi
 ctx.fillStyle='#b69b42';ctx.beginPath();ctx.moveTo(W*.29,H);ctx.lineTo(W*.37,H*.9);ctx.lineTo(W*.63,H*.9);ctx.lineTo(W*.71,H);ctx.fill();ctx.strokeStyle='#a8b9bd';ctx.lineWidth=9;ctx.beginPath();ctx.moveTo(W*.36,H*.96);ctx.lineTo(W*.29,H*.84);ctx.lineTo(W*.32,H*.8);ctx.moveTo(W*.64,H*.96);ctx.lineTo(W*.71,H*.84);ctx.lineTo(W*.68,H*.8);ctx.stroke();if(p.carrying){ctx.fillStyle=bodyColor;ctx.fillRect(W*.44,H*.82,W*.12,H*.12);ctx.fillStyle=faceColor;ctx.beginPath();ctx.arc(W*.5,H*.82,18,0,Math.PI*2);ctx.fill()}ctx.strokeStyle=observation.recoveryAvailable?'#86ffbe':'#d2e0de88';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(W/2-10,horizon);ctx.lineTo(W/2+10,horizon);ctx.moveTo(W/2,horizon-10);ctx.lineTo(W/2,horizon+10);ctx.stroke();
 if(!mc.hidden){m.fillStyle='#111b1e';m.fillRect(0,0,160,160);const s=Math.min(150/LEVEL[0].length,138/LEVEL.length),ox=5,oy=11;LEVEL.forEach((row,y)=>[...row].forEach((v,x)=>{m.fillStyle=world.obstacleTiles?.has(x+':'+y)?'#a6693a':v==='1'?'#748380':'#26373a';m.fillRect(ox+x*s,oy+y*s,s-.6,s-.6)}));if(HOME){m.fillStyle='#62d197';m.fillRect(ox+(HOME.x-.65)*s,oy+(HOME.y-.65)*s,1.3*s,1.3*s);}
 for(const elevator of elevators){m.fillStyle='#aa8af9';m.fillRect(ox+(elevator.x-.4)*s,oy+(elevator.y-.4)*s,.8*s,.8*s);}m.save();m.translate(ox+p.x*s,oy+p.y*s);m.rotate(p.heading);m.fillStyle='#f6d36b';m.beginPath();m.moveTo(7,0);m.lineTo(-5,-4);m.lineTo(-5,4);m.closePath();m.fill();m.restore()}
-let sec=Math.floor(p.elapsed);$('timer').textContent='TIME '+String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');$('cargo').textContent=observation.floorLabel ? observation.floorLabel + ' · Cargo ' + Number(p.carrying) + '/1 · Delivered ' + observation.delivered + '/' + observation.total : 'VICTIM '+(p.carrying?'1':'0')+'/1';$('status').textContent=notices[p.notice];$('hint').textContent=p.carrying?'Return to the green deployment zone.':observation.recoveryAvailable?'Target in reach — press Recover / E':'Search for the rescue target.';if(observation.floorLabel){
+function clockText(seconds) {
+  return String(Math.floor(seconds / 60)).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0');
+}
+const timer = $('timer');
+timer.hidden = observation.timerMode === 'hidden';
+timer.textContent = observation.timerMode === 'countdown'
+  ? 'TIME LEFT ' + clockText(Math.ceil(observation.remainingSeconds))
+  : 'TIME ' + clockText(Math.floor(p.elapsed));
+const robotInfo = $('active-robot');
+robotInfo.hidden = !observation.robotTitle;
+robotInfo.textContent = observation.robotTitle ?
+  observation.robotTitle + (observation.missLimit ? ' · Misses ' + observation.missedRecoveries + '/' + observation.missLimit : '') : '';
+$('cargo').textContent=observation.floorLabel ? observation.floorLabel + ' · Cargo ' + Number(p.carrying) + '/1 · Delivered ' + observation.delivered + '/' + observation.total : 'VICTIM '+(p.carrying?'1':'0')+'/1';$('status').textContent=notices[p.notice];$('hint').textContent=p.carrying?'Return to the green deployment zone.':observation.recoveryAvailable?'Target in reach — press Recover / E':'Search for the rescue target.';if(observation.floorLabel){
   const hint = observation.inTransit ? 'Elevator in transit' :
     observation.liftAvailable ? 'On elevator pad · Press F to ride' :
     observation.recoveryAvailable ? (p.carrying ? 'Press E to deliver cargo.' : 'Press E to recover the target.') :
@@ -1889,7 +2046,16 @@ if (observation.inTransit) {
   doorOverlay.children[1].style.transform = 'translateX(' + offset + '%)';
 }
 $('grab').style.background=observation.recoveryAvailable?'#246349':'';
-if(p.phase==='complete'&&$('overlay').hidden){$('headline').textContent='Mission successful!';$('intro').textContent=(observation.floorLabel ? 'Rescue objective completed in ' : 'Victim rescued in ')+$('timer').textContent.slice(5)+'. Try again and improve your time.';$('start').textContent='Play again';$('overlay').hidden=false}}
+if (['complete', 'failed'].includes(p.phase) && $('overlay').hidden) {
+  const failed = p.phase === 'failed';
+  $('headline').textContent = failed ? 'Mission failed' : 'Mission successful!';
+  $('intro').textContent = failed ? notices[p.notice]
+    : (observation.floorLabel ? 'Rescue objective completed in ' : 'Victim rescued in ') +
+      clockText(Math.floor(p.elapsed)) + '. Try again and improve your time.';
+  $('start').textContent = failed ? 'Try again' : 'Play again';
+  $('overlay').hidden = false;
+}
+}
 
 'use strict';
 
@@ -2092,7 +2258,12 @@ requestAnimationFrame(frame);
 
 setupMissionEditor({
   template: { ...twoFloorData, title: 'My rescue mission' },
-  validate: mission => createTwoFloorMission(mission, registry),
+  robots: builtInRecords.filter(record => record.kind === 'robot'),
+  validate: (mission, robotRef) => createTwoFloorMission(mission, registry, robotRef),
+  validateSettings: mission => {
+    resolveMissionRobots(mission, registry);
+    resolveMissionRules(mission);
+  },
   testPlay: draftSimulation => {
     testingDraft = true;
     clearControls();
