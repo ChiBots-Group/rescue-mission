@@ -34,7 +34,7 @@ function resolveMissionRules(mission) {
 }
 
 function createTwoFloorMission(input, registry, selectedRobotRef = input.robotRef) {
-  const mission = structuredClone(input);
+  const mission = (typeof module === 'object' ? require('./artwork-library.js').resolveMissionArtwork : resolveMissionArtwork)(input);
   const { spawn, zone, endpoints, targets } = mission;
   const allowedRobots = resolveMissionRobots(mission, registry);
   const robot = allowedRobots.find(entry => entry.id === selectedRobotRef);
@@ -48,6 +48,7 @@ function createTwoFloorMission(input, registry, selectedRobotRef = input.robotRe
         !tiles.every(row => typeof row === 'string' && /^[01]+$/.test(row) && row.length === tiles[0].length)) {
       throw Error('Invalid mission floor: ' + id);
     }
+    floor.renderTiles = floor.tiles.slice();
     floors.set(id, floor);
   }
   function traversable(point, radius = 0) {
@@ -60,12 +61,12 @@ function createTwoFloorMission(input, registry, selectedRobotRef = input.robotRe
   const fixtureIds = new Set();
   for (const fixture of fixtures) {
     if (!fixture || typeof fixture.id !== 'string' || !fixture.id || fixtureIds.has(fixture.id) ||
-        !['obstacle', 'door'].includes(fixture.type) || !traversable(fixture)) {
+        !['obstacle', 'door', 'closed-door', 'window', 'furniture', 'object'].includes(fixture.type) || !traversable(fixture)) {
       throw Error('Invalid obstacle or decorative door: ' + (fixture?.id ?? 'unknown'));
     }
     fixtureIds.add(fixture.id);
     const floor = floors.get(fixture.floorId);
-    if (fixture.type === 'obstacle') {
+    if (['obstacle', 'closed-door', 'furniture', 'object'].includes(fixture.type)) {
       const row = Math.floor(fixture.y);
       const column = Math.floor(fixture.x);
       floor.obstacleTiles ??= new Set();
@@ -75,6 +76,9 @@ function createTwoFloorMission(input, registry, selectedRobotRef = input.robotRe
         floor.obstacleArt.set(column + ':' + row, fixture.artworkRef);
       }
       floor.tiles[row] = floor.tiles[row].slice(0, column) + '1' + floor.tiles[row].slice(column + 1);
+      if (['obstacle', 'closed-door'].includes(fixture.type)) {
+        floor.renderTiles[row] = floor.renderTiles[row].slice(0, column) + '1' + floor.renderTiles[row].slice(column + 1);
+      }
     }
   }
   if (!Number.isFinite(spawn.heading) ||
@@ -289,18 +293,21 @@ function createTwoFloorMission(input, registry, selectedRobotRef = input.robotRe
     const floor = floors.get(pose.floorId);
     const cargo = carried();
     return {
-      world: { tiles: floor.tiles, obstacleTiles: floor.obstacleTiles, obstacleArt: floor.obstacleArt, home: zone.floorId === floor.id ? { x: zone.x, y: zone.y } : null },
+      world: { tiles: floor.tiles, renderTiles: floor.renderTiles, obstacleTiles: floor.obstacleTiles, obstacleArt: floor.obstacleArt, home: zone.floorId === floor.id ? { x: zone.x, y: zone.y } : null },
       definition: { title: mission.title, deliveryRadius: zone.radius },
       wallArtRef: floor.wallArtRef,
       floorArtRef: floor.floorArtRef,
       zoneArtRef: zone.artworkRef,
       robotArtRef: mission.robotArtRef,
       asset: cargo ? definitions.get(cargo.id).asset : defaultAsset,
-      doors: fixtures.filter(fixture => fixture.type === 'door' && fixture.floorId === floor.id),
+      doors: fixtures.filter(fixture => ['door', 'window'].includes(fixture.type) && fixture.floorId === floor.id),
       elevators: endpoints.filter(endpoint => endpoint.floorId === floor.id),
       sprites: custody.snapshot().filter(target => target.floorId === floor.id &&
         ['unlocated', 'located'].includes(target.custody))
         .map(target => ({ x: target.x, y: target.y, asset: definitions.get(target.id).asset }))
+        .concat(fixtures.filter(fixture => ['furniture', 'object'].includes(fixture.type) && fixture.floorId === floor.id)
+          .map(fixture => ({ x: fixture.x, y: fixture.y, artworkRef: fixture.artworkRef,
+            scale: fixture.type === 'furniture' ? .85 : .5 })))
     };
   }
   if (mission.capacityUnits !== 1) throw Error('The preview requires a one-slot robot.');
