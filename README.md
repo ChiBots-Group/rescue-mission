@@ -162,7 +162,7 @@ For artwork and other contributions, please review [CONTRIBUTING.md](CONTRIBUTIN
 | Stage 3 — Two-floor rescue and elevator | Merged |
 | Stage 4 — Guided mission editor | Merged |
 | Stage 5 — Artwork and mission packages | Merged and deployed to Pages |
-| Stage 6 — Classic and event mode | Next |
+| [Stage 6 — Public experience and release readiness](docs/architecture/STAGE_6_PUBLIC_EXPERIENCE.md) | Roadmap in review |
 | v0.2 public release | Pending Classic, event mode, and release checks |
 
 ### Stage 1: Preserving What Works
