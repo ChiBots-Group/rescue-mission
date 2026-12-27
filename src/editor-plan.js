@@ -1,5 +1,19 @@
 'use strict';
 
+const planSymbols = Object.freeze({
+  spawn: { symbol: 'S', label: 'Robot start', color: '#f6d36b' },
+  zone: { symbol: 'D', label: 'Delivery or goal zone', color: '#83e2ae' },
+  elevator: { symbol: 'E', label: 'Elevator', color: '#c9afff' },
+  target: { symbol: 'T', label: 'Target', color: '#b8deff' },
+  obstacle: { symbol: 'X', label: 'Solid obstacle', color: '#ffc28e' },
+  door: { symbol: 'P', label: 'Decorative doorway', color: '#e8eeeb' }
+});
+
+const planLegend = types => types.map(type => {
+  const { symbol, label } = planSymbols[type];
+  return symbol + ' · ' + label;
+}).join('   /   ');
+
 function wallLine(start, end) {
   const points = [];
   let { x, y } = start;

@@ -11,6 +11,8 @@ function setupMissionEditor({ template, robots, references, validate, validateSe
   let testing = false;
   let firstEndpoint = null;
   let guide = null;
+  let planCursor;
+  $('plan-legend').textContent = planLegend(Object.keys(planSymbols));
 
   function activeFloor(mission = draft.snapshot()) {
     return mission.floors.find(floor => floor.id === floorPicker.value) ?? mission.floors[0];
@@ -92,7 +94,12 @@ function setupMissionEditor({ template, robots, references, validate, validateSe
     const index = cell !== undefined ? issue.y * floor.tiles[0].length + issue.x : undefined;
     draw({ focus: index, issueCell: index, entity: issue.entityKey, objective: issue.objectiveId, keepDiagnostics: true });
     if (issue.panel) $(issue.panel).open = true;
-    if (issue.field) $(issue.field).focus();
+    if (issue.field) {
+      const field = $(issue.field);
+      for (let details = field.closest('details'); details?.tagName === 'DETAILS';
+        details = details.parentElement?.closest('details')) details.open = true;
+      field.focus();
+    }
     else if (issue.entityKey) {
       $('entity-panel').open = true;
       if (index === undefined || grid.children[index]?.disabled) $('inspect-x').focus();
@@ -176,7 +183,7 @@ function setupMissionEditor({ template, robots, references, validate, validateSe
   }
 
   function describeEntity({ key, type, entity }) {
-    const label = { spawn: 'Robot start', zone: 'Delivery zone', target: 'Target', elevator: 'Elevator', obstacle: 'Obstacle', door: 'Decorative door' }[type];
+    const label = planSymbols[type].label;
     return [key, entity.id && type !== 'zone' ? label + ' ' + entity.id : label];
   }
 
@@ -193,6 +200,7 @@ function setupMissionEditor({ template, robots, references, validate, validateSe
     $('inspect-heading-field').hidden = !['spawn', 'elevator'].includes(record?.type);
     $('inspect-radius-field').hidden = !['zone', 'elevator'].includes(record?.type);
     $('inspect-art-field').hidden = record?.type !== 'target';
+    $('inspect-selection').textContent = record ? 'Selected: ' + describeEntity(record)[1] : 'No entity selected';
     const entity = record?.entity;
     $('inspect-x').value = entity ? Math.floor(entity.x) + 1 : '';
     $('inspect-y').value = entity ? Math.floor(entity.y) + 1 : '';
@@ -341,17 +349,16 @@ function setupMissionEditor({ template, robots, references, validate, validateSe
     renderGuide();
     grid.replaceChildren();
     grid.style.gridTemplateColumns = 'repeat(' + floor.tiles[0].length + ', minmax(0, 1fr))';
-    const markers = [
-      { ...mission.spawn, label: 'Start', symbol: 'S' },
-      { ...mission.zone, label: 'Delivery zone', symbol: 'D' },
-      ...mission.endpoints.map(endpoint => ({ ...endpoint, label: 'Elevator', symbol: 'E' })),
-      ...mission.targets.map(target => ({ ...target, label: 'Target ' + target.id, symbol: 'T' })),
-      ...(mission.fixtures ?? []).map(fixture => ({
-        ...fixture,
-        label: fixture.type === 'obstacle' ? 'Solid obstacle' : 'Decorative door',
-        symbol: fixture.type === 'obstacle' ? 'X' : 'P'
-      }))
-    ];
+    const markers = entitiesOf(mission).map(record => ({
+      ...record.entity, ...planSymbols[record.type], key: record.key, label: describeEntity(record)[1]
+    }));
+    const width = floor.tiles[0].length;
+    const cursor = options.focus === undefined ? planCursor : { floorId: floor.id, index: options.focus };
+    const col = cursor?.index % width;
+    const row = Math.floor(cursor?.index / width);
+    const anchor = cursor?.floorId === floor.id && col > 0 && col < width - 1 &&
+      row > 0 && row < floor.tiles.length - 1 ? cursor.index : width + 1;
+    planCursor = { floorId: floor.id, index: anchor };
     const tiles = [];
     floor.tiles.forEach((row, y) => [...row].forEach((value, x) => {
       const button = document.createElement('button');
@@ -367,12 +374,31 @@ function setupMissionEditor({ template, robots, references, validate, validateSe
       button.className = value === '1' ? 'wall-tile' : 'floor-tile';
       if (options.issueCell === y * row.length + x) button.dataset.issue = 'true';
       button.disabled = boundary;
+      button.tabIndex = y * width + x === anchor ? 0 : -1;
+      const marker = cellMarkers[0];
+      if (marker?.color) {
+        button.dataset.marker = 'true';
+        button.style.setProperty('--marker-color', marker.color);
+      }
+      if (cellMarkers.some(entry => entry.key && entry.key === $('inspect-entity').value)) {
+        button.dataset.inspected = 'true';
+      }
       button.textContent = cellMarkers.map(marker => marker.symbol).join('/') || (value === '1' ? '■' : '·');
       button.setAttribute('aria-label', [...cellMarkers.map(marker => marker.label), value === '1' ? 'Wall' : 'Open floor',
         'column ' + (x + 1), 'row ' + (y + 1)].filter(Boolean).join(', '));
       button.onclick = event => {
         if (event?.detail > 0 && ['wall', 'erase', 'pan'].includes(toolPicker.value)) return;
         try {
+          if (toolPicker.value === 'inspect') {
+            if (!marker?.key) {
+              status.textContent = 'There is no entity on this tile.';
+              return;
+            }
+            $('entity-panel').open = true;
+            draw({ focus: y * width + x, entity: marker.key });
+            status.textContent = $('inspect-selection').textContent;
+            return;
+          }
           const message = editTile(floor.id, x, y);
           if (!message) return;
           draw({ focus: y * row.length + x });
@@ -384,8 +410,28 @@ function setupMissionEditor({ template, robots, references, validate, validateSe
       tiles.push(button);
       grid.append(button);
     }));
-    tiles[options.focus]?.focus();
+    if (options.focus !== undefined) tiles[anchor]?.focus();
   }
+
+  grid.addEventListener('keydown', event => {
+    const tile = event.target;
+    const offsets = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+        !grid.contains(tile) || tile.dataset.cellX === undefined || !Object.hasOwn(offsets, event.key)) return;
+    event.preventDefault();
+    const floor = activeFloor();
+    const width = floor.tiles[0].length;
+    const [dx, dy] = offsets[event.key];
+    const x = Number(tile.dataset.cellX) + dx;
+    const y = Number(tile.dataset.cellY) + dy;
+    if (x <= 0 || x >= width - 1 || y <= 0 || y >= floor.tiles.length - 1) return;
+    const index = y * width + x;
+    grid.children[planCursor.index].tabIndex = -1;
+    planCursor = { floorId: floor.id, index };
+    const next = grid.children[index];
+    next.tabIndex = 0;
+    next.focus();
+  });
 
   function show() {
     showView('editor');
@@ -490,8 +536,8 @@ function setupMissionEditor({ template, robots, references, validate, validateSe
     status.textContent = 'Floor resized.';
   });
   $('inspect-entity').onchange = () => {
-    const mission = draft.snapshot();
-    syncInspector(mission, mission.floors.find(floor => floor.id === floorPicker.value));
+    draw({ entity: $('inspect-entity').value });
+    $('inspect-entity').focus();
   };
   function inspectionLocation() {
     return { floorId: $('inspect-floor').value,

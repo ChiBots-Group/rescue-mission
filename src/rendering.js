@@ -62,6 +62,43 @@ function renderMissionFeedback(observation) {
   setFeedbackText('status', event);
 }
 
+function drawMinimap(world, elevators, pose) {
+  const { tiles, home, obstacleTiles } = world;
+  const scale = Math.min(150 / tiles[0].length, 138 / tiles.length);
+  const originX = 5;
+  const originY = 11;
+  m.fillStyle = '#111b1e';
+  m.fillRect(0, 0, 160, 160);
+  tiles.forEach((row, y) => [...row].forEach((tile, x) => {
+    m.fillStyle = obstacleTiles?.has(x + ':' + y) ? '#a6693a' : tile === '1' ? '#748380' : '#26373a';
+    m.fillRect(originX + x * scale, originY + y * scale, scale - .6, scale - .6);
+  }));
+  function marker(type, point, size) {
+    const { color, symbol } = planSymbols[type];
+    const x = originX + point.x * scale;
+    const y = originY + point.y * scale;
+    m.fillStyle = color;
+    m.fillRect(x - size * scale / 2, y - size * scale / 2, size * scale, size * scale);
+    m.fillStyle = '#111b1e';
+    m.textAlign = 'center';
+    m.textBaseline = 'middle';
+    m.font = 'bold ' + Math.max(7, Math.min(12, size * scale - 1)) + 'px sans-serif';
+    m.fillText(symbol, x, y);
+  }
+  if (home) marker('zone', home, 1.3);
+  for (const elevator of elevators) marker('elevator', elevator, .85);
+  m.save();
+  m.translate(originX + pose.x * scale, originY + pose.y * scale);
+  m.rotate(pose.heading);
+  m.fillStyle = planSymbols.spawn.color;
+  m.beginPath();
+  m.moveTo(7, 0);
+  m.lineTo(-5, -4);
+  m.lineTo(-5, 4);
+  m.closePath();
+  m.fill();
+  m.restore();
+}
 function render(scene, p, observation){const { world, definition, asset } = scene;
 const elevators = scene.elevators ?? [];
 const images = scene.artworkImages ?? new Map();
@@ -166,8 +203,7 @@ ctx.fillStyle='#b69b42';ctx.beginPath();ctx.moveTo(W*.29,H);ctx.lineTo(W*.37,H*.
 if(p.carrying&&!scene.artworkImages?.has(asset.artworkId)){ctx.fillStyle=bodyColor;ctx.fillRect(W*.44,H*.82,W*.12,H*.12);ctx.fillStyle=faceColor;ctx.beginPath();ctx.arc(W*.5,H*.82,18,0,Math.PI*2);ctx.fill()}const carriedPicture = p.carrying && scene.artworkImages?.get(asset.artworkId);
 if (carriedPicture) ctx.drawImage(carriedPicture, W * .44, H * .82, W * .12, H * .12);
 ctx.strokeStyle=observation.recoveryAvailable?'#86ffbe':'#d2e0de88';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(W/2-10,horizon);ctx.lineTo(W/2+10,horizon);ctx.moveTo(W/2,horizon-10);ctx.lineTo(W/2,horizon+10);ctx.stroke();
-if(!mc.hidden){m.fillStyle='#111b1e';m.fillRect(0,0,160,160);const s=Math.min(150/LEVEL[0].length,138/LEVEL.length),ox=5,oy=11;LEVEL.forEach((row,y)=>[...row].forEach((v,x)=>{m.fillStyle=world.obstacleTiles?.has(x+':'+y)?'#a6693a':v==='1'?'#748380':'#26373a';m.fillRect(ox+x*s,oy+y*s,s-.6,s-.6)}));if(HOME){m.fillStyle='#62d197';m.fillRect(ox+(HOME.x-.65)*s,oy+(HOME.y-.65)*s,1.3*s,1.3*s);}
-for(const elevator of elevators){m.fillStyle='#aa8af9';m.fillRect(ox+(elevator.x-.4)*s,oy+(elevator.y-.4)*s,.8*s,.8*s);}m.save();m.translate(ox+p.x*s,oy+p.y*s);m.rotate(p.heading);m.fillStyle='#f6d36b';m.beginPath();m.moveTo(7,0);m.lineTo(-5,-4);m.lineTo(-5,4);m.closePath();m.fill();m.restore()}
+if (!mc.hidden) drawMinimap(world, elevators, p);
 function clockText(seconds) {
   return String(Math.floor(seconds / 60)).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0');
 }
