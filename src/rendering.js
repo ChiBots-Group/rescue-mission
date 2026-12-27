@@ -119,7 +119,10 @@ for (let x = 0; x < W; x += 2) {
   const shade = Math.max(.22, 1 / (1 + distance * .15)) * (ray.side ? .75 : 1);
   const cell = ray.mx + ':' + ray.my;
   const obstacle = world.obstacleTiles?.has(cell);
-  const material = obstacle ? images.get(world.obstacleArt?.get(cell)) : wallPicture;
+  const variants = scene.wallArtVariants;
+  // A stable cell hash keeps the same panel visible from every viewpoint.
+  const variant = variants?.length ? variants[((ray.mx * 73856093 ^ ray.my * 19349663) >>> 0) % variants.length] : null;
+  const material = obstacle ? images.get(world.obstacleArt?.get(cell)) : (images.get(variant) ?? wallPicture);
   if (material) {
     const u = Math.floor((ray.u - Math.floor(ray.u)) * material.naturalWidth);
     ctx.drawImage(material, u, 0, 1, material.naturalHeight, x, top, 2, height);
