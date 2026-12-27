@@ -296,6 +296,7 @@ function createTwoFloorMission(input, registry, selectedRobotRef = input.robotRe
       world: { tiles: floor.tiles, renderTiles: floor.renderTiles, obstacleTiles: floor.obstacleTiles, obstacleArt: floor.obstacleArt, home: zone.floorId === floor.id ? { x: zone.x, y: zone.y } : null },
       definition: { title: mission.title, deliveryRadius: zone.radius },
       wallArtRef: floor.wallArtRef,
+      wallArtVariants: floor.wallArtVariants,
       floorArtRef: floor.floorArtRef,
       zoneArtRef: zone.artworkRef,
       robotArtRef: mission.robotArtRef,
