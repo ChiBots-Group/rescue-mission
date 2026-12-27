@@ -85,7 +85,7 @@ test('portable entry point briefs, pauses, resumes and completes Training Room',
   const canvas = {
     createLinearGradient: () => gradient,
     fillRect() { rectangles++; },
-    beginPath() {}, closePath() {}, moveTo() {}, lineTo() {}, arc() {}, fill() {}, stroke() {},
+    fillText() {}, beginPath() {}, closePath() {}, moveTo() {}, lineTo() {}, arc() {}, fill() {}, stroke() {},
     save() {}, translate() {}, rotate() {}, restore() {}
   };
   function makeNode(id) {

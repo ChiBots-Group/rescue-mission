@@ -211,6 +211,7 @@ $('briefing-start').onclick = () => {
 
 function describeControls(explicitDelivery, hasElevators = explicitDelivery, hasTargets = true) {
   $('lift').hidden = !hasElevators;
+  $('map-key').textContent = planLegend(hasElevators ? ['zone', 'elevator'] : ['zone']);
   $('grab').hidden = !hasTargets;
   $('grab').textContent = explicitDelivery ? 'Recover / Deliver / E' : 'Recover / E';
   const recover = explicitDelivery ? 'recover or deliver' : 'recover';

@@ -71,7 +71,7 @@ test('the generated HTML starts the two-floor scenario and preserves live state 
   const gamepad = { axes: [0, 0], buttons: [] };
   const canvas = {
     createLinearGradient: () => ({ addColorStop() {} }),
-    fillRect() {}, beginPath() {}, closePath() {}, moveTo() {}, lineTo() {}, arc() {},
+    fillText() {}, fillRect() {}, beginPath() {}, closePath() {}, moveTo() {}, lineTo() {}, arc() {},
     fill() {}, stroke() {}, save() {}, translate() {}, rotate() {}, restore() {}
   };
   function makeNode(id) {

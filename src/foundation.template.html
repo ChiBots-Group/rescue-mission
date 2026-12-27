@@ -71,7 +71,8 @@ body[data-display=classic] #operator-panel.no-map{grid-template-areas:"camera ca
   body[data-display=touch] #operator-panel:not(.no-map){grid-template-areas:"telemetry map" "camera camera" "controls controls"}
   #operator-panel.no-map{grid-template-areas:"telemetry telemetry" "camera camera" "controls controls"}
   body[data-display=classic] #operator-panel.no-map{grid-template-areas:"camera camera" "controls controls"}
-  #map-panel{display:flex;align-items:center;gap:8px;justify-self:end}
+  #map-panel{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px;justify-self:end}
+  #map-key{grid-column:1/-1}
   #map-panel #map{width:72px}
   #control-deck .controls button,#control-deck .action button{min-height:44px;padding-inline:4px}
   #control-deck .controls{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -92,7 +93,7 @@ body[data-display=classic] #operator-panel.no-map{grid-template-areas:"camera ca
 #mission-guide h3,#new-mission-options h3{margin:0 0 6px}
 #mission-guide .options,#new-mission-options .options{margin-bottom:0}
 #editor .options input:not([type=file]){padding:6px;border-radius:5px;border:1px solid #698086;background:#25383c;color:inherit;font:inherit;max-width:100%}
-#edit-plan{overflow:auto;max-width:540px;max-height:65vh;border:1px solid #54686e;border-radius:6px}
+#edit-plan{overflow:auto;max-height:65vh;border:1px solid #54686e;border-radius:6px}
 #edit-grid{display:grid;gap:3px;width:100%}
 #edit-grid[data-tool=wall],#edit-grid[data-tool=erase],#edit-grid[data-tool=pan]{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #edit-grid[data-tool=pan]{cursor:grab}
@@ -121,6 +122,53 @@ body[data-display=classic] #operator-panel.no-map{grid-template-areas:"camera ca
 #artwork-license-guide h4{margin:0}
 #artwork-license-guide a{color:#a1e5d1}
 #artwork-license-details-field[hidden]{display:none}
+
+.editor-toolbar{position:sticky;top:0;z-index:3;background:#1a282c;border-bottom:1px solid #638086;padding:4px 0}
+#editor .compact-options{gap:6px 10px;margin:6px 0}
+#editor .compact-options button{min-height:44px;touch-action:manipulation;padding:6px 10px}
+#edit-test{background:#285948;border-color:#80d2ae}
+.editor-workspace{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(265px,1fr);gap:16px;margin-top:14px}
+.editor-workspace h3{margin:0 0 8px}
+.editor-plan-pane,.editor-inspector{min-width:0}
+.editor-inspector{padding:12px;background:#142328;border:1px solid #54686e;border-radius:8px}
+#editor #inspect-selection{overflow-wrap:anywhere;font-weight:650}
+.editor-files input[type=file]{max-width:100%}
+#edit-dirty{margin:8px 0;color:#ffd38a}
+.map-key{display:block;margin-top:4px;font-size:.72rem}
+#edit-dirty:empty{display:none}
+.plan-help{font-size:.85rem;margin:8px 0;color:#becfca}
+#edit-grid button[data-marker]{color:var(--marker-color)}
+#edit-grid button[data-inspected=true]{box-shadow:inset 0 0 0 2px #ffcd70}
+#edit-grid button{scroll-margin-top:160px;font-size:clamp(9px,1.6vw,14px)}
+#editor details{scroll-margin-top:160px}
+@media(max-width:760px){
+  .editor-workspace{grid-template-columns:minmax(0,1fr)}
+  .editor-toolbar label:first-child{flex-basis:100%}
+  #editor .compact-options select{width:auto;max-width:min(235px,65vw)}
+}
+@media(max-height:530px){.editor-toolbar{position:static}}
+
+
+.editor-workspace{grid-template-columns:124px minmax(0,1fr) minmax(230px,30%);gap:12px}
+.editor-palette{position:sticky;top:124px;align-self:start;padding:9px;background:#142328;border:1px solid #54686e;border-radius:8px}
+.editor-palette h3{font-size:.95rem}
+.palette-group{display:grid;gap:4px}
+.palette-group+.palette-group{border-top:1px solid #54686e;margin-top:8px;padding-top:8px}
+.palette-group button{display:flex;align-items:center;gap:7px;min-width:0;min-height:44px;padding:4px 6px;text-align:left;touch-action:manipulation;font-size:.85rem}
+.palette-group button span{display:grid;place-items:center;width:1.6rem;flex-shrink:0;min-height:1.45rem;border-radius:4px;background:#142328;font-weight:750}
+.palette-group button[aria-pressed=true]{color:#182126;background:#ffd38a;border-color:#ffd38a}
+.palette-group button[aria-pressed=true] span{color:#ffd38a}
+#tool-help{font-size:.88rem;margin:0 0 6px;color:#ddede6}
+#editor-quick-start ol{padding-inline-start:1.4rem}
+#editor-quick-start li+li{margin-top:5px}
+#edit-plan{background:#101c21;padding:5px}
+@media(max-width:900px){
+  .editor-workspace{grid-template-columns:minmax(0,1fr)}
+  .editor-palette{position:static}
+  .palette-group{grid-template-columns:repeat(auto-fit,minmax(53px,1fr))}
+  .palette-group button{flex-direction:column;justify-content:center;gap:2px;text-align:center;font-size:.73rem}
+}
+
 #package-status:empty{display:none}
 
 [hidden]{display:none!important}
@@ -145,7 +193,7 @@ body[data-display=classic] #operator-panel.no-map{grid-template-areas:"camera ca
     <small><a class="site-link" href="https://chicagobots.org" target="_blank" rel="noopener noreferrer">CHIBOTS - CHICAGO AREA ROBOTICS GROUP</a></small>
     <h1><a class="site-link" href="https://chicagobots.org/2026/12/05/chibots-rescue-mission-intro/" target="_blank" rel="noopener noreferrer">ChiBots: RESCUE MISSION</a></h1>
   </div>
-  <small><a href="https://github.com/ChiBots-Group/rescue-mission" target="_blank" rel="noopener noreferrer">V0.2 STAGE 6C</a></small>
+  <small><a href="https://github.com/ChiBots-Group/rescue-mission" target="_blank" rel="noopener noreferrer">V0.2 STAGE 6D</a></small>
 </header>
 <nav class="app-nav" aria-label="Main navigation">
   <button id="nav-play" type="button" aria-current="page">Play</button>
@@ -172,7 +220,21 @@ body[data-display=classic] #operator-panel.no-map{grid-template-areas:"camera ca
 <p id="package-status" role="status" hidden></p>
 <section id="editor" hidden aria-labelledby="editor-heading">
   <h2 id="editor-heading">Mission Editor</h2>
-  <button id="new-mission" type="button">New Mission</button>
+  <div class="options editor-entry">
+    <button id="new-mission" type="button">New Mission</button>
+    <button id="open-my-artwork" type="button">My Artwork</button>
+    <button id="open-editor-help" type="button">Editor help</button>
+  </div>
+  <details id="editor-quick-start" open>
+    <summary id="editor-help-heading">Quick start</summary>
+    <ol>
+      <li>Choose <strong>New Mission</strong> for a starter and a guide, or use <strong>Open draft</strong> to continue saved work.</li>
+      <li>Pick a floor, then pick a tool. Try <strong>Wall</strong> and drag across open tiles. <strong>Undo</strong> reverses the stroke.</li>
+      <li>Use <strong>Inspect</strong> and select a marked tile. Edit its properties in the Inspector and choose <strong>Apply Properties</strong>.</li>
+      <li><strong>Validate</strong> lists issues you can jump to. <strong>Test play</strong> runs your draft. End the test to return to editing.</li>
+      <li><strong>Download draft</strong> saves editable work. <strong>Export playable mission ZIP</strong> creates a file other players can open from Play.</li>
+    </ol>
+  </details>
   <section id="new-mission-options" hidden aria-labelledby="new-mission-heading">
     <h3 id="new-mission-heading">Choose a mission starter</h3>
     <div class="options">
@@ -191,206 +253,243 @@ body[data-display=classic] #operator-panel.no-map{grid-template-areas:"camera ca
       <button id="guide-close" type="button">Close guide</button>
     </div>
   </section>
-  <div class="options">
-    <label>Mission title <input id="edit-title" maxlength="80"></label>
-    <label>Floor <select id="edit-floor"></select></label>
-    <label>Tool <select id="edit-tool">
-      <option value="wall">Paint wall</option>
-      <option value="erase">Erase wall</option>
-      <option value="pan">Pan floor plan</option>
-      <option value="spawn">Place robot start</option>
-      <option value="zone">Place delivery zone</option>
-      <option value="target">Add rescue target</option>
-      <option value="obstacle">Add solid obstacle</option>
-      <option value="door">Add decorative door</option>
-      <option value="elevator">Place linked elevator pair</option>
-      <option value="remove">Remove target, fixture, or elevator pair</option>
-    </select></label>
-  </div>
-  <div class="options">
-    <label>New floor name <input id="edit-floor-name" maxlength="40"></label>
-    <label>Width <input id="edit-floor-width" type="number" min="5" max="16" value="7"></label>
-    <label>Height <input id="edit-floor-height" type="number" min="5" max="16" value="5"></label>
-    <button id="edit-add-floor" type="button">Add Floor</button>
-    <label>Start or arrival heading <select id="edit-heading">
-      <option value="0">East</option>
-      <option value="1.5707963267948966">South</option>
-      <option value="3.141592653589793">West</option>
-      <option value="-1.5707963267948966">North</option>
-    </select></label>
-  </div>
-  <p>Tap a tile or drag a wall stroke. To look around a zoomed plan, choose Pan and drag. S = start, E = elevator, T = target, D = delivery zone, X = solid obstacle, P = decorative doorway. For an elevator pair, choose a tile on each of two floors.</p>
-  <div class="options">
-    <label>Zoom <input id="edit-zoom" type="range" min="100" max="250" value="100" step="25"></label>
-    <output id="edit-zoom-value" for="edit-zoom">100%</output>
-    <button id="edit-fit" type="button">Fit plan</button>
-  </div>
-  <div id="edit-plan" tabindex="0" aria-label="Floor plan viewport. Use arrow keys to pan when zoomed.">
-    <div id="edit-grid" aria-label="Floor plan"></div>
-  </div>
-  <details>
-    <summary>Rename or reorder floors</summary>
-    <div class="options">
-      <label>Current floor name <input id="edit-rename-floor" maxlength="40"></label>
-      <button id="apply-floor-name" type="button">Rename Floor</button>
-      <button id="move-floor-up" type="button">Move Earlier</button>
-      <button id="move-floor-down" type="button">Move Later</button>
+  <div class="editor-toolbar" role="group" aria-label="Plan tools">
+    <div class="options compact-options">
+      <label>Mission title <input id="edit-title" maxlength="80"></label>
+      <label>Floor <select id="edit-floor"></select></label>
+
     </div>
-  </details>
-  <details>
-    <summary>Resize current floor</summary>
-    <div class="options">
-      <label>New width <input id="resize-width" type="number" min="5" max="16"></label>
-      <label>New height <input id="resize-height" type="number" min="5" max="16"></label>
-      <button id="apply-resize" type="button">Resize Floor</button>
+    <div class="options compact-options">
+      <button id="edit-undo" type="button">Undo</button>
+      <button id="edit-redo" type="button">Redo</button>
+      <button id="edit-validate" type="button">Validate</button>
+      <button id="edit-test" type="button">Test play</button>
     </div>
-  </details>
-  <details id="entity-panel">
-    <summary>Entity properties</summary>
-    <div class="options">
-      <label>Entity <select id="inspect-entity"></select></label>
-      <label>Destination floor <select id="inspect-floor"></select></label>
-      <label>Column <input id="inspect-x" type="number" min="2"></label>
-      <label>Row <input id="inspect-y" type="number" min="2"></label>
-      <label id="inspect-heading-field">Heading <select id="inspect-heading">
-        <option value="0">East</option><option value="1.5707963267948966">South</option>
-        <option value="3.141592653589793">West</option><option value="-1.5707963267948966">North</option>
-      </select></label>
-      <label id="inspect-radius-field">Interaction radius <input id="inspect-radius" type="number" min="0.25" max="1.5" step="any"></label>
-      <label id="inspect-art-field">Target appearance <select id="inspect-art">
-        <option value="core/person">Gold target</option><option value="core/marker">Blue target</option>
-      </select></label>
-      <button id="apply-entity" type="button">Apply Properties</button>
-      <button id="duplicate-entity" type="button" hidden>Duplicate to Location</button>
+  </div>
+  <div class="editor-files">
+    <p id="edit-dirty"></p>
+    <div class="options compact-options">
+      <button id="edit-save" type="button">Download draft</button>
+      <button id="edit-export-pack" type="button">Export playable mission ZIP</button>
+      <label>Open draft <input id="edit-open" type="file" accept=".json,.zip,application/json,application/zip"></label>
+      <button id="edit-close" type="button">Return to game</button>
     </div>
-    <p id="inspect-info"></p>
-    <fieldset id="custom-artwork" hidden>
-      <legend>Import target artwork</legend>
-      <div class="options">
-        <label>Title <input id="artwork-title" maxlength="100"></label>
-        <label>Creator <input id="artwork-creator" maxlength="100"></label>
-        <label>Artwork license
-          <select id="artwork-license" required>
-            <option value="">Choose a license</option>
-            <option value="CC0-1.0">CC0 1.0</option>
-            <option value="CC-BY-4.0">CC BY 4.0</option>
-            <option value="CC-BY-SA-4.0">CC BY-SA 4.0</option>
-            <option value="other">Other license or permission</option>
-          </select>
-        </label>
-        <button id="artwork-license-help" type="button" aria-controls="artwork-license-guide" aria-expanded="false">Explain licenses</button>
-        <label id="artwork-license-details-field" hidden>License name or permission terms
-          <input id="artwork-license-details" maxlength="100">
-        </label>
-        <label>PNG or WebP <input id="artwork-file" type="file" accept="image/png,image/webp"></label>
+  </div>
+  <div class="editor-workspace">
+    <section class="editor-palette" aria-labelledby="palette-heading">
+      <h3 id="palette-heading">Tools</h3>
+      <div class="palette-group" role="group" aria-label="Edit">
+        <button id="tool-inspect" type="button" aria-pressed="true" aria-describedby="tool-help"><span aria-hidden="true">↖</span>Inspect</button>
+        <button id="tool-pan" type="button" aria-pressed="false" aria-describedby="tool-help"><span aria-hidden="true">✥</span>Pan</button>
+        <button id="tool-wall" type="button" aria-pressed="false" aria-describedby="tool-help"><span aria-hidden="true">▦</span>Wall</button>
+        <button id="tool-erase" type="button" aria-pressed="false" aria-describedby="tool-help"><span aria-hidden="true">▧</span>Erase</button>
+        <button id="tool-remove" type="button" aria-pressed="false" aria-describedby="tool-help"><span aria-hidden="true">×</span>Remove</button>
       </div>
-      <section id="artwork-license-guide" hidden aria-labelledby="artwork-license-guide-title">
-        <h4 id="artwork-license-guide-title">Artwork licenses</h4>
-        <ul>
-          <li><a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener noreferrer">CC0 1.0</a> allows reuse and adaptation without a license requirement to give credit.</li>
-          <li><a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a> allows reuse and adaptation, including commercial use, with attribution.</li>
-          <li><a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a> adds a share-alike requirement for adaptations. ChiBots reviews compatibility before bundling.</li>
-          <li><strong>Other license or permission</strong> records the license name or permission terms that actually apply to the artwork.</li>
-        </ul>
-        <p>Choose the terms that apply to your image. See the <a href="https://github.com/ChiBots-Group/rescue-mission/blob/main/docs/policies/LICENSING_AND_ASSETS.md" target="_blank" rel="noopener noreferrer">ChiBots asset policy</a>.</p>
+      <div class="palette-group" role="group" aria-label="Place">
+        <button id="tool-spawn" type="button" aria-pressed="false" aria-describedby="tool-help"><span aria-hidden="true">S</span>Start</button>
+        <button id="tool-zone" type="button" aria-pressed="false" aria-describedby="tool-help"><span aria-hidden="true">D</span>Zone</button>
+        <button id="tool-target" type="button" aria-pressed="false" aria-describedby="tool-help"><span aria-hidden="true">T</span>Target</button>
+        <button id="tool-elevator" type="button" aria-pressed="false" aria-describedby="tool-help"><span aria-hidden="true">E</span>Elevator</button>
+        <button id="tool-obstacle" type="button" aria-pressed="false" aria-describedby="tool-help"><span aria-hidden="true">X</span>Obstacle</button>
+        <button id="tool-door" type="button" aria-pressed="false" aria-describedby="tool-help"><span aria-hidden="true">P</span>Door</button>
+      </div>
+    </section>
+    <section class="editor-plan-pane" aria-labelledby="plan-heading">
+      <h3 id="plan-heading">Floor plan</h3>
+      <p id="tool-help"></p>
+      <div class="options compact-options"><label id="edit-heading-field" hidden>Start or arrival heading <select id="edit-heading">
+          <option value="0">East</option>
+          <option value="1.5707963267948966">South</option>
+          <option value="3.141592653589793">West</option>
+          <option value="-1.5707963267948966">North</option>
+        </select></label></div>
+      <div class="options compact-options">
+        <label>Zoom <input id="edit-zoom" type="range" min="100" max="250" value="100" step="25"></label>
+        <output id="edit-zoom-value" for="edit-zoom">100%</output>
+        <button id="edit-fit" type="button">Fit plan</button>
+      </div>
+      <div id="edit-plan" tabindex="0" aria-label="Floor plan viewport. Arrow keys pan here, or move between tiles when a tile has focus.">
+        <div id="edit-grid" role="group" aria-label="Floor plan tiles"></div>
+      </div>
+      <p class="plan-help">Keyboard: Tab to the plan, then use arrow keys to move and Enter or Space to apply the tool.</p>
+      <p class="plan-help" id="plan-legend"></p>
+      <a href="#entity-panel">Go to entity properties</a>
+      <p id="edit-status" role="status" aria-live="polite"></p>
+      <section id="draft-diagnostics" aria-labelledby="draft-diagnostics-title" hidden>
+        <h3 id="draft-diagnostics-title">Draft validation</h3>
+        <ul id="draft-issues"></ul>
       </section>
-      <img id="artwork-preview" alt="Selected custom target artwork" hidden>
-      <p id="artwork-credit"></p><p>Use artwork you have permission to share and include its credit.</p>
-    </fieldset>
-  </details>
-  <details id="asset-library-panel">
-    <summary>Built-in artwork library</summary>
-    <div class="options">
-      <label>Library <select id="asset-library"></select></label>
-      <label>Use for <select id="asset-usage">
-        <option value="wall">Walls on current floor</option>
-        <option value="floor">Current floor surface</option>
-        <option value="target">Selected rescue target</option>
-        <option value="elevator">Selected elevator endpoint</option>
-        <option value="obstacle">Selected obstacle</option>
-        <option value="door">Selected decorative doorway</option>
-        <option value="zone">Selected mission zone</option>
-        <option value="robot">Mission robot overlay</option>
-      </select></label>
-      <label>Artwork <select id="asset-pick"></select></label>
-      <button id="apply-library-art" type="button">Apply Artwork</button>
-      <button id="reset-library-art" type="button">Restore Default Artwork</button>
-    </div>
-    <img id="library-art-preview" alt="Preview of the selected built-in artwork">
-    <p id="library-art-credit"></p>
-    <p>For entity artwork, first choose the entity under Entity properties.</p>
-  </details>
-  <details id="target-group-panel">
-    <summary>Target groups</summary>
-    <div class="options">
-      <label>Group <select id="edit-target-group"></select></label>
-      <label>Group name <input id="group-title" maxlength="80"></label>
-      <button id="add-target-group" type="button">Add Group</button>
-      <button id="remove-target-group" type="button">Remove Group</button>
-    </div>
-    <fieldset id="group-targets"><legend>Group members</legend></fieldset>
-    <button id="apply-target-group" type="button">Apply Group</button>
-  </details>
-  <details id="objective-panel">
-    <summary>Mission objectives</summary>
-    <div class="options">
-      <label>Objective <select id="edit-objective"></select></label>
-      <button id="add-objective" type="button">Add Objective</button>
-      <button id="remove-objective" type="button">Remove Objective</button>
-    </div>
-    <div class="options">
-      <label>Name <input id="objective-title" maxlength="80"></label>
-      <label>Objective type <select id="objective-type">
-        <option value="rescue">Rescue targets</option><option value="visit-zone">Reach the zone</option>
-        <option value="survive">Stay active for a duration</option>
-      </select></label>
-      <label id="objective-progress-field">Count when <select id="objective-state">
-        <option value="located">Discovered on recovery</option><option value="secured">Recovered</option><option value="delivered">Delivered</option>
-      </select></label>
-      <label id="objective-count-field">Required count <input id="objective-count" type="number" min="0"></label>
-      <label id="objective-group-field">Target group <select id="objective-group"></select></label>
-      <label id="objective-duration-field">Duration in seconds <input id="objective-duration" type="number" min="1" max="3600"></label>
-    </div>
-    <p id="objective-zone-note" hidden>Use the delivery-zone tile as the destination. Move it away from the robot start to make a navigation challenge.</p>
-    <fieldset id="objective-targets"><legend>Eligible targets</legend></fieldset>
-    <fieldset id="objective-prerequisites"><legend>Prerequisite objectives</legend></fieldset>
-    <button id="apply-objective" type="button">Apply Objective</button>
-  </details>
-  <details id="mission-settings">
-    <summary>Robots, timer, and failure rules</summary>
-    <fieldset id="allowed-robots"><legend>Allowed robots</legend></fieldset>
-    <div class="options">
-      <label>Default robot <select id="default-robot"></select></label>
-      <label>Test robot <select id="test-robot"></select></label>
-    </div>
-    <p id="robot-warning" role="status"></p>
-    <div class="options">
-      <label>Timer <select id="mission-timer">
-        <option value="hidden">Hidden</option><option value="count-up">Count up</option><option value="countdown">Countdown</option>
-      </select></label>
-      <label id="countdown-field">Countdown seconds <input id="countdown-seconds" type="number" min="5" max="3600" value="60"></label>
-      <label id="timeout-field"><input id="fail-on-timeout" type="checkbox"> Fail at zero</label>
-      <label>Missed recovery limit (0 = off) <input id="miss-limit" type="number" min="0" max="99" value="0"></label>
-    </div>
-    <button id="apply-mission-settings" type="button">Apply Mission Settings</button>
-    <p>The test robot comes from the saved allowed list. A missed recovery is an unsuccessful attempt to pick up a target.</p>
-  </details>
-  <p id="edit-dirty"></p>
-  <div class="options">
-    <button id="edit-undo" type="button">Undo</button>
-    <button id="edit-redo" type="button">Redo</button>
-    <button id="edit-validate" type="button">Validate</button>
-    <button id="edit-test" type="button">Test play</button>
-    <button id="edit-save" type="button">Download draft</button>
-    <button id="edit-export-pack" type="button">Export playable mission ZIP</button>
-    <label>Open draft <input id="edit-open" type="file" accept=".json,.zip,application/json,application/zip"></label>
-    <button id="edit-close" type="button">Return to game</button>
+      <details id="manage-floors"><summary>Manage floors</summary>
+        <div class="options">
+          <label>New floor name <input id="edit-floor-name" maxlength="40"></label>
+          <label>Width <input id="edit-floor-width" type="number" min="5" max="16" value="7"></label>
+          <label>Height <input id="edit-floor-height" type="number" min="5" max="16" value="5"></label>
+          <button id="edit-add-floor" type="button">Add Floor</button>
+        </div>
+        <details>
+          <summary>Rename or reorder floors</summary>
+          <div class="options">
+            <label>Current floor name <input id="edit-rename-floor" maxlength="40"></label>
+            <button id="apply-floor-name" type="button">Rename Floor</button>
+            <button id="move-floor-up" type="button">Move Earlier</button>
+            <button id="move-floor-down" type="button">Move Later</button>
+          </div>
+        </details>
+        <details>
+          <summary>Resize current floor</summary>
+          <div class="options">
+            <label>New width <input id="resize-width" type="number" min="5" max="16"></label>
+            <label>New height <input id="resize-height" type="number" min="5" max="16"></label>
+            <button id="apply-resize" type="button">Resize Floor</button>
+          </div>
+        </details>
+      </details>
+    </section>
+    <aside class="editor-inspector" aria-labelledby="inspector-heading">
+      <h3 id="inspector-heading">Inspector</h3>
+      <details id="entity-panel" open>
+        <summary>Entity properties</summary>
+        <p id="inspect-selection"></p>
+        <div class="options">
+          <label>Entity <select id="inspect-entity"></select></label>
+          <label>Destination floor <select id="inspect-floor"></select></label>
+          <label>Column <input id="inspect-x" type="number" min="2"></label>
+          <label>Row <input id="inspect-y" type="number" min="2"></label>
+          <label id="inspect-heading-field">Heading <select id="inspect-heading">
+              <option value="0">East</option><option value="1.5707963267948966">South</option>
+              <option value="3.141592653589793">West</option><option value="-1.5707963267948966">North</option>
+            </select></label>
+          <label id="inspect-radius-field">Interaction radius <input id="inspect-radius" type="number" min="0.25" max="1.5" step="any"></label>
+          <label id="inspect-art-field">Target appearance <select id="inspect-art">
+              <option value="core/person">Gold target</option><option value="core/marker">Blue target</option>
+            </select></label>
+          <button id="apply-entity" type="button">Apply Properties</button>
+          <button id="duplicate-entity" type="button" hidden>Duplicate to Location</button>
+        </div>
+        <p id="inspect-info"></p>
+      </details>
+      <details id="my-artwork">
+        <summary>My Artwork</summary>
+        <p>Images belong to this mission. Enter credits and add a PNG or WebP, or choose an existing image to edit its credits. Select a target in the Inspector to apply an image.</p>
+        <div class="options">
+          <label>Mission images <select id="mission-artwork-picker"></select></label>
+          <button id="apply-mission-artwork" type="button">Apply to selected target</button>
+        </div>
+        <fieldset>
+          <legend>Image and credits</legend>
+          <div class="options">
+            <label>Title <input id="artwork-title" maxlength="100"></label>
+            <label>Creator <input id="artwork-creator" maxlength="100"></label>
+            <label>Artwork license
+              <select id="artwork-license" required>
+                <option value="">Choose a license</option>
+                <option value="CC0-1.0">CC0 1.0</option>
+                <option value="CC-BY-4.0">CC BY 4.0</option>
+                <option value="CC-BY-SA-4.0">CC BY-SA 4.0</option>
+                <option value="other">Other license or permission</option>
+              </select>
+            </label>
+            <button id="artwork-license-help" type="button" aria-controls="artwork-license-guide" aria-expanded="false">Explain licenses</button>
+            <label id="artwork-license-details-field" hidden>License name or permission terms
+              <input id="artwork-license-details" maxlength="100">
+            </label>
+            <label>Add new PNG or WebP <input id="artwork-file" type="file" accept="image/png,image/webp"></label>
+          </div>
+          <section id="artwork-license-guide" hidden aria-labelledby="artwork-license-guide-title">
+            <h4 id="artwork-license-guide-title">Artwork licenses</h4>
+            <ul>
+              <li><a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener noreferrer">CC0 1.0</a> allows reuse and adaptation without a license requirement to give credit.</li>
+              <li><a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a> allows reuse and adaptation, including commercial use, with attribution.</li>
+              <li><a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a> adds a share-alike requirement for adaptations. ChiBots reviews compatibility before bundling.</li>
+              <li><strong>Other license or permission</strong> records the license name or permission terms that actually apply to the artwork.</li>
+            </ul>
+            <p>Choose the terms that apply to your image. See the <a href="https://github.com/ChiBots-Group/rescue-mission/blob/main/docs/policies/LICENSING_AND_ASSETS.md" target="_blank" rel="noopener noreferrer">ChiBots asset policy</a>.</p>
+          </section>
+          <img id="artwork-preview" alt="Selected custom image" hidden>
+          <button id="save-artwork-credits" type="button" disabled>Save credits</button>
+          <p id="artwork-credit"></p>
+          <p id="my-artwork-status" role="status"></p><p>Use artwork you have permission to share and include its credit.</p>
+        </fieldset>
+      </details>
+      <details id="asset-library-panel">
+        <summary>Built-in artwork library</summary>
+        <div class="options">
+          <label>Library <select id="asset-library"></select></label>
+          <label>Use for <select id="asset-usage">
+              <option value="wall">Walls on current floor</option>
+              <option value="floor">Current floor surface</option>
+              <option value="target">Selected rescue target</option>
+              <option value="elevator">Selected elevator endpoint</option>
+              <option value="obstacle">Selected obstacle</option>
+              <option value="door">Selected decorative doorway</option>
+              <option value="zone">Selected mission zone</option>
+              <option value="robot">Mission robot overlay</option>
+            </select></label>
+          <label>Artwork <select id="asset-pick"></select></label>
+          <button id="apply-library-art" type="button">Apply Artwork</button>
+          <button id="reset-library-art" type="button">Restore Default Artwork</button>
+        </div>
+        <img id="library-art-preview" alt="Preview of the selected built-in artwork">
+        <p id="library-art-credit"></p>
+        <p>For entity artwork, first choose the entity under Entity properties.</p>
+      </details>
+      <details id="target-group-panel">
+        <summary>Target groups</summary>
+        <div class="options">
+          <label>Group <select id="edit-target-group"></select></label>
+          <label>Group name <input id="group-title" maxlength="80"></label>
+          <button id="add-target-group" type="button">Add Group</button>
+          <button id="remove-target-group" type="button">Remove Group</button>
+        </div>
+        <fieldset id="group-targets"><legend>Group members</legend></fieldset>
+        <button id="apply-target-group" type="button">Apply Group</button>
+      </details>
+      <details id="objective-panel">
+        <summary>Mission objectives</summary>
+        <div class="options">
+          <label>Objective <select id="edit-objective"></select></label>
+          <button id="add-objective" type="button">Add Objective</button>
+          <button id="remove-objective" type="button">Remove Objective</button>
+        </div>
+        <div class="options">
+          <label>Name <input id="objective-title" maxlength="80"></label>
+          <label>Objective type <select id="objective-type">
+              <option value="rescue">Rescue targets</option><option value="visit-zone">Reach the zone</option>
+              <option value="survive">Stay active for a duration</option>
+            </select></label>
+          <label id="objective-progress-field">Count when <select id="objective-state">
+              <option value="located">Discovered on recovery</option><option value="secured">Recovered</option><option value="delivered">Delivered</option>
+            </select></label>
+          <label id="objective-count-field">Required count <input id="objective-count" type="number" min="0"></label>
+          <label id="objective-group-field">Target group <select id="objective-group"></select></label>
+          <label id="objective-duration-field">Duration in seconds <input id="objective-duration" type="number" min="1" max="3600"></label>
+        </div>
+        <p id="objective-zone-note" hidden>Use the delivery-zone tile as the destination. Move it away from the robot start to make a navigation challenge.</p>
+        <fieldset id="objective-targets"><legend>Eligible targets</legend></fieldset>
+        <fieldset id="objective-prerequisites"><legend>Prerequisite objectives</legend></fieldset>
+        <button id="apply-objective" type="button">Apply Objective</button>
+      </details>
+      <details id="mission-settings">
+        <summary>Robots, timer, and failure rules</summary>
+        <fieldset id="allowed-robots"><legend>Allowed robots</legend></fieldset>
+        <div class="options">
+          <label>Default robot <select id="default-robot"></select></label>
+          <label>Test robot <select id="test-robot"></select></label>
+        </div>
+        <p id="robot-warning" role="status"></p>
+        <div class="options">
+          <label>Timer <select id="mission-timer">
+              <option value="hidden">Hidden</option><option value="count-up">Count up</option><option value="countdown">Countdown</option>
+            </select></label>
+          <label id="countdown-field">Countdown seconds <input id="countdown-seconds" type="number" min="5" max="3600" value="60"></label>
+          <label id="timeout-field"><input id="fail-on-timeout" type="checkbox"> Fail at zero</label>
+          <label>Missed recovery limit (0 = off) <input id="miss-limit" type="number" min="0" max="99" value="0"></label>
+        </div>
+        <button id="apply-mission-settings" type="button">Apply Mission Settings</button>
+        <p>The test robot comes from the saved allowed list. A missed recovery is an unsuccessful attempt to pick up a target.</p>
+      </details>
+    </aside>
   </div>
-  <p id="edit-status" role="status" aria-live="polite"></p>
-  <section id="draft-diagnostics" aria-labelledby="draft-diagnostics-title" hidden>
-    <h3 id="draft-diagnostics-title">Draft validation</h3>
-    <ul id="draft-issues"></ul>
-  </section>
 </section>
 <section id="settings" hidden aria-labelledby="settings-heading">
 <h2 id="settings-heading" tabindex="-1">Settings</h2>
@@ -446,7 +545,7 @@ body[data-display=classic] #operator-panel.no-map{grid-template-areas:"camera ca
     <span id="cargo">VICTIM 0/1</span>
   </div></div>
   <div id="view"><canvas id="screen" width="800" height="450" aria-label="Robot camera view"></canvas><div id="lift-doors" hidden aria-hidden="true"><span></span><span></span></div><div id="overlay"><div><h2 id="headline">Robot Search &amp; Rescue</h2><p id="intro">A baby is trapped inside a building. Drive the robot, find the rescue target, pick it up and return to the green deployment zone.</p><button id="start">Start mission</button></div></div></div>
-  <figure id="map-panel"><figcaption>Minimap <span id="map-assist">(assist)</span></figcaption><canvas id="map" width="160" height="160" aria-label="Building map"></canvas></figure>
+  <figure id="map-panel"><figcaption>Minimap <span id="map-assist">(assist)</span></figcaption><canvas id="map" width="160" height="160" aria-label="Building map" aria-describedby="map-key"></canvas><span id="map-key" class="map-key"></span></figure>
   <div id="control-deck">
     <dl class="mission-feedback">
       <div><dt>Goal</dt><dd id="objective" tabindex="0"></dd></div>
