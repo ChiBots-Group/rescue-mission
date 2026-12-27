@@ -91,7 +91,15 @@ def draw(theme, kind):
                 r((y * 3 + 19) % 126, y + 2, 2, 14, dark)
         for _ in range(700):
             x, y = rng.randrange(128), rng.randrange(128)
-            r(x, y, rng.randrange(1, 12), 1, shade(floor, rng.uniform(.8, 1.13)))
+            r(x, y, rng.randrange(1, 12 if theme == "classic-inspired" else 4), 1,
+              shade(floor, rng.uniform(.8, 1.13)))
+        if theme == "warehouse":
+            r(0, 57, 128, 5, accent)
+            for x in range(0, 128, 20):
+                r(x, 57, 8, 5, dark)
+        elif theme == "garage":
+            r(62, 0, 3, 128, shade(floor, .7))
+            e(28, 91, 12, 5, shade(floor, .78))
     elif kind == "target":
         if theme != "classic-inspired":
             r(20, 48, 88, 66, dark)
@@ -126,9 +134,14 @@ def draw(theme, kind):
         r(16, 17, 96, 103, dark)
         if kind == "door":
             r(20, 21, 88, 99, base, .25)
-            r(28, 29, 72, 38, light, .25)
-            r(28, 73, 72, 37, light, .25)
-            r(88, 66, 12, 4, metal)
+            if theme in ("warehouse", "garage"):
+                for y in range(26, 114, 10):
+                    r(23, y, 82, 2, dark)
+                    r(23, y + 2, 82, 2, metal)
+            else:
+                r(28, 29, 72, 38, light, .25)
+                r(28, 73, 72, 37, light, .25)
+                r(88, 66, 12, 4, metal)
         elif kind == "window":
             r(20, 21, 88, 91, "#446d83", .4)
             poly([(22, 55), (49, 23), (62, 23), (22, 73)], "#86b6c5")
@@ -139,6 +152,15 @@ def draw(theme, kind):
             r(18, 99, 92, 18, accent, .2)
         r(7, 118, 114, 8, metal, .3)
     elif kind == "furniture":
+        if theme == "warehouse":
+            r(8, 15, 7, 111, dark); r(113, 15, 7, 111, dark)
+            for y in (27, 67, 107):
+                r(12, y, 104, 6, accent)
+            for y in (34, 74):
+                for x in (20, 55, 90):
+                    r(x, y, 26, 31, "#ad8354", .2)
+                    r(x + 10, y, 5, 30, "#d3ae78")
+            return c.rows
         r(9, 101, 13, 24, dark); r(106, 101, 13, 24, dark)
         r(5, 46, 118, 59, base, .25)
         r(2, 38, 124, 13, light, .25)
@@ -146,6 +168,14 @@ def draw(theme, kind):
             r(13, y, 102, 16, dark); r(16, y + 2, 96, 12, base, .2)
             r(53, y + 5, 22, 3, metal)
     elif kind == "object":
+        if theme == "garage":
+            e(64, 111, 31, 10, dark)
+            r(34, 35, 60, 75, base, .25)
+            e(64, 35, 30, 9, metal)
+            for y in (54, 91):
+                r(33, y, 62, 5, dark)
+            r(48, 68, 32, 16, accent)
+            return c.rows
         r(25, 33, 78, 82, dark)
         r(29, 37, 70, 74, base, .3)
         r(25, 31, 78, 12, light, .25)
