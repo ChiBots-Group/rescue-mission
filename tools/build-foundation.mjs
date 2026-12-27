@@ -1,6 +1,7 @@
 import { copyFile, readFile, mkdir, writeFile } from 'node:fs/promises';
 
 const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
+const logo = (await read('assets/chibots-logo.base64')).trim();
 const pagesRoot = process.argv.includes('--pages-root');
 const output = new URL(pagesRoot ? '../dist/pages/' : '../dist/foundation/', import.meta.url);
 const [template, records, twoFloor, navigation, classic, artworkLibrary, packageSchema, missionSchema, cardArt, ...scripts] = await Promise.all([
@@ -13,7 +14,7 @@ const [template, records, twoFloor, navigation, classic, artworkLibrary, package
   read('content/schemas/mission-package-v1.schema.json'),
   read('content/schemas/mission-definition-v1.schema.json'),
   read('src/mission-card-art.css'),
-  ...['content', 'simulation', 'floor-transitions', 'rescue-custody', 'rescue-events', 'mission-artwork', 'artwork-library', 'mission-zip', 'two-floor-session', 'mission-draft', 'package-dependencies', 'mission-package', 'draft-validation', 'editor-plan', 'browser-artwork', 'editor', 'rendering', 'browser'].map(name => read('src/' + name + '.js'))
+  ...['content', 'simulation', 'floor-transitions', 'rescue-custody', 'rescue-events', 'mission-artwork', 'artwork-library', 'mission-zip', 'robot-library', 'two-floor-session', 'mission-draft', 'package-dependencies', 'mission-package', 'draft-validation', 'editor-plan', 'browser-artwork', 'editor', 'rendering', 'browser'].map(name => read('src/' + name + '.js'))
 ]);
 const embed = (name, source) => 'const ' + name + ' = ' + JSON.stringify(JSON.parse(source)).replaceAll('<', '\\u003c') + ';';
 const bundle = [
@@ -26,7 +27,7 @@ const bundle = [
   embed('publicMissionSchema', missionSchema),
   ...scripts
 ].join('\n');
-let page = template.replaceAll('\r\n', '\n').replace('/* BUNDLE */', () => bundle).replace('/* MISSION_CARD_ART */', () => cardArt);
+let page = template.replace('/* CHIBOTS_LOGO */', logo).replaceAll('\r\n', '\n').replace('/* BUNDLE */', () => bundle).replace('/* MISSION_CARD_ART */', () => cardArt);
 if (pagesRoot) {
   page = page.replace('<title>ChiBots | Rescue Mission Foundation</title>',
     '<title>ChiBots: Rescue Mission — Development Preview</title>');
