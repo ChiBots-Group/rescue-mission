@@ -45,6 +45,12 @@ body[data-display=dashboard] #lift[data-travel=true]{background:#4b3d64;border-c
 #edit-grid .floor-tile{background:#263b40}
 #edit-grid button:disabled{opacity:.55}
 #edit-status{min-height:1.5em}
+#editor details{margin-top:12px;border:1px solid #54686e;border-radius:6px;padding:8px 10px}
+#editor summary{cursor:pointer;font-weight:650}
+#editor details label[hidden]{display:none}
+#editor fieldset{margin:8px 0;border:1px solid #54686e;border-radius:5px}
+#editor fieldset label{display:inline-flex;gap:6px;align-items:center;margin:4px 10px 4px 0}
+#editor input[type=number]{width:5em}
 </style></head><body data-display="mobile" data-skin="ems"><header>
   <div>
     <small><a class="site-link" href="https://chicagobots.org" target="_blank" rel="noopener noreferrer">CHIBOTS - CHICAGO AREA ROBOTICS GROUP</a></small>
@@ -83,6 +89,50 @@ body[data-display=dashboard] #lift[data-travel=true]{background:#4b3d64;border-c
   </div>
   <p>Choose a tool, then a tile. S = start, E = elevator, T = target, D = delivery zone. For an elevator pair, choose a tile on each of two floors.</p>
   <div id="edit-grid" aria-label="Floor plan"></div>
+  <details>
+    <summary>Resize current floor</summary>
+    <div class="options">
+      <label>New width <input id="resize-width" type="number" min="5" max="16"></label>
+      <label>New height <input id="resize-height" type="number" min="5" max="16"></label>
+      <button id="apply-resize" type="button">Resize Floor</button>
+    </div>
+  </details>
+  <details>
+    <summary>Entity properties</summary>
+    <div class="options">
+      <label>Entity <select id="inspect-entity"></select></label>
+      <label>Column <input id="inspect-x" type="number" min="2"></label>
+      <label>Row <input id="inspect-y" type="number" min="2"></label>
+      <label id="inspect-heading-field">Heading <select id="inspect-heading">
+        <option value="0">East</option><option value="1.5707963267948966">South</option>
+        <option value="3.141592653589793">West</option><option value="-1.5707963267948966">North</option>
+      </select></label>
+      <label id="inspect-radius-field">Interaction radius <input id="inspect-radius" type="number" min="0.25" max="1.5" step="any"></label>
+      <label id="inspect-art-field">Target appearance <select id="inspect-art">
+        <option value="core/person">Gold target</option><option value="core/marker">Blue target</option>
+      </select></label>
+      <button id="apply-entity" type="button">Apply Properties</button>
+    </div>
+    <p id="inspect-info"></p>
+  </details>
+  <details>
+    <summary>Mission objectives</summary>
+    <div class="options">
+      <label>Objective <select id="edit-objective"></select></label>
+      <button id="add-objective" type="button">Add Objective</button>
+      <button id="remove-objective" type="button">Remove Objective</button>
+    </div>
+    <div class="options">
+      <label>Name <input id="objective-title" maxlength="80"></label>
+      <label>Count when <select id="objective-state">
+        <option value="located">Discovered on recovery</option><option value="secured">Recovered</option><option value="delivered">Delivered</option>
+      </select></label>
+      <label>Required count <input id="objective-count" type="number" min="0"></label>
+    </div>
+    <fieldset id="objective-targets"><legend>Eligible targets</legend></fieldset>
+    <fieldset id="objective-prerequisites"><legend>Prerequisite objectives</legend></fieldset>
+    <button id="apply-objective" type="button">Apply Objective</button>
+  </details>
   <p id="edit-dirty"></p>
   <div class="options">
     <button id="edit-undo" type="button">Undo</button>
@@ -554,8 +604,9 @@ function createTwoFloorMission(input, registry) {
       throw Error('Invalid rescue target: ' + target.id);
     }
     const definition = registry.get(target.definitionRef, 'target');
-    definitions.set(target.id, { definition, asset: registry.get(definition.assetRef, 'asset') });
+    definitions.set(target.id, { definition, asset: registry.get(target.appearanceRef ?? definition.assetRef, 'asset') });
   }
+  if (!Array.isArray(objectives) || !objectives.length) throw Error('Add at least one mission objective.');
   rescueObjectives.validateObjectives(objectives, new Set(definitions.keys()), new Set([zone.id]));
 
   const { doorSeconds, travelSeconds } = mission.elevatorTiming ?? {};
@@ -580,6 +631,7 @@ function createTwoFloorMission(input, registry) {
     reset();
     phase = 'running';
     notice = 'search';
+    finishIfComplete();
   }
   function carried() {
     return custody.snapshot().find(target => target.custody === 'secured');
@@ -623,6 +675,13 @@ function createTwoFloorMission(input, registry) {
     if (rescueClearAt(floor, x, pose.y, robot.radius)) pose.x = x;
     if (rescueClearAt(floor, pose.x, y, robot.radius)) pose.y = y;
   }
+  function finishIfComplete() {
+    progress = rescueObjectives.resolveObjectives(objectives, events);
+    if (Object.values(progress).every(objective => objective.complete)) {
+      phase = 'complete';
+      notice = 'all-delivered';
+    }
+  }
   function step(command = {}, dt = rescueCore.fixedDt) {
     if (dt !== rescueCore.fixedDt) throw RangeError('Simulation requires the fixed timestep.');
     if (phase !== 'running') return;
@@ -658,12 +717,12 @@ function createTwoFloorMission(input, registry) {
         return;
       }
       custody.deliver(cargo.id, zone.id, true);
-      progress = rescueObjectives.resolveObjectives(objectives, events);
-      phase = Object.values(progress).every(objective => objective.complete) ? 'complete' : 'running';
-      notice = phase === 'complete' ? 'all-delivered' : 'one-delivered';
+      notice = 'one-delivered';
+      finishIfComplete();
     } else {
       const target = targetInReach();
       notice = target && custody.grasp(target.id, true).ok ? 'secured' : 'out-of-reach';
+      if (notice === 'secured') finishIfComplete();
     }
   }
   function observe() {
@@ -708,6 +767,19 @@ if (typeof module === 'object') module.exports = { createTwoFloorMission };
 const draftFormatVersion = 1;
 const draftHistoryLimit = 100;
 const maxDraftFloors = 12;
+
+function validFloorSize(width, height) {
+  return [width, height].every(size => Number.isInteger(size) && size >= 5 && size <= 16);
+}
+
+function entitiesOf(mission) {
+  return [
+    { key: 'spawn', type: 'spawn', entity: mission.spawn },
+    { key: 'zone', type: 'zone', entity: mission.zone },
+    ...mission.targets.map(entity => ({ key: 'target:' + entity.id, type: 'target', entity })),
+    ...mission.endpoints.map(entity => ({ key: 'elevator:' + entity.id, type: 'elevator', entity }))
+  ];
+}
 
 function draftCell(mission, floorId, x, y) {
   const floor = mission.floors.find(entry => entry.id === floorId);
@@ -764,7 +836,7 @@ function createMissionDraft(template) {
 
   function allocateId(prefix) {
     const ids = new Set([world.spawn, world.zone, ...world.floors, ...world.targets,
-      ...world.endpoints].map(entity => entity.id));
+      ...world.endpoints, ...world.objectives].map(entity => entity.id));
     let id;
     do id = prefix + '-' + nextId++;
     while (ids.has(id));
@@ -775,7 +847,7 @@ function createMissionDraft(template) {
     if (world.floors.length >= maxDraftFloors) throw Error('This editor supports up to 12 floors.');
     const name = label.trim().slice(0, 40);
     if (!name) throw Error('Enter a name for the new floor.');
-    if (![width, height].every(size => Number.isInteger(size) && size >= 5 && size <= 16)) {
+    if (!validFloorSize(width, height)) {
       throw Error('Floor width and height must be whole numbers from 5 to 16.');
     }
     const id = allocateId('floor');
@@ -803,7 +875,7 @@ function createMissionDraft(template) {
         next.targets.push({ ...pose, id, units: 1, definitionRef: 'core/victim' });
         // Keep the starter objective's all-target delivery rule as targets are added.
         const objective = next.objectives.find(entry => entry.id === 'deliver-both');
-        if (objective?.countState === 'delivered' && objective.zoneId === next.zone.id) {
+        if (objective?.autoInclude !== false && objective?.countState === 'delivered' && objective.zoneId === next.zone.id) {
           const requiresAll = objective.requiredCount === objective.targets.length;
           objective.targets.push(id);
           if (requiresAll) objective.requiredCount++;
@@ -849,6 +921,100 @@ function createMissionDraft(template) {
     throw Error('Choose a target or elevator endpoint to remove. Use the placement tools to move the start or delivery zone.');
   }
 
+  function assessResize(floorId, width, height) {
+    if (!validFloorSize(width, height)) throw Error('Floor width and height must be whole numbers from 5 to 16.');
+    const floor = world.floors.find(entry => entry.id === floorId);
+    if (!floor) throw Error('Choose a floor to resize.');
+    const truncatedEntities = entitiesOf(world).filter(({ entity }) => entity.floorId === floorId &&
+      (entity.x >= width - 1 || entity.y >= height - 1));
+    if (truncatedEntities.length) {
+      throw Error('Move or remove these entities before resizing: ' + truncatedEntities.map(({ key }) => key).join(', ') + '.');
+    }
+    let removedWalls = 0;
+    for (let y = 1; y < floor.tiles.length - 1; y++) {
+      for (let x = 1; x < floor.tiles[y].length - 1; x++) {
+        if ((x >= width - 1 || y >= height - 1) && floor.tiles[y][x] === '1') removedWalls++;
+      }
+    }
+    const changed = width !== floor.tiles[0].length || height !== floor.tiles.length;
+    return { changed, removedWalls };
+  }
+
+  function resizeFloor(floorId, width, height) {
+    if (!assessResize(floorId, width, height).changed) return false;
+    return edit(next => {
+      const floor = next.floors.find(entry => entry.id === floorId);
+      const old = floor.tiles;
+      floor.tiles = Array.from({ length: height }, (_, y) => Array.from({ length: width }, (_, x) => {
+        if (x === 0 || y === 0 || x === width - 1 || y === height - 1) return '1';
+        return y < old.length - 1 && x < old[0].length - 1 ? old[y][x] : '0';
+      }).join(''));
+    });
+  }
+
+  function setEntity(key, properties) {
+    const record = entitiesOf(world).find(entry => entry.key === key);
+    if (!record) throw Error('Choose an entity.');
+    const { x, y } = properties;
+    const pose = requireOpenTile(record.entity.floorId, x, y);
+    const { angle, radius, appearance } = properties;
+    const allowedHeadings = [0, Math.PI / 2, Math.PI, -Math.PI / 2];
+    const updated = sameTile(record.entity, pose) ? {} : { ...pose };
+    if (record.type === 'spawn' || record.type === 'elevator') {
+      if (!allowedHeadings.includes(angle)) throw Error('Choose a heading.');
+      updated[record.type === 'spawn' ? 'heading' : 'arrivalHeading'] = angle;
+    }
+    if (record.type === 'zone' || record.type === 'elevator') {
+      if (!Number.isFinite(radius) || radius < .25 || radius > 1.5) throw Error('Radius must be from 0.25 to 1.5 tiles.');
+      updated[record.type === 'zone' ? 'radius' : 'range'] = radius;
+    }
+    if (record.type === 'target') {
+      if (!['core/person', 'core/marker'].includes(appearance)) throw Error('Choose a target appearance.');
+      if (world.targets.some(target => target.id !== record.entity.id && sameTile(target, pose))) {
+        throw Error('This tile already has a target.');
+      }
+      updated.appearanceRef = appearance;
+    }
+    if (record.type === 'elevator' && world.endpoints.some(endpoint =>
+      endpoint.id !== record.entity.id && sameTile(endpoint, pose))) {
+      throw Error('An elevator endpoint already occupies this tile.');
+    }
+    return edit(next => Object.assign(entitiesOf(next).find(entry => entry.key === key).entity, updated));
+  }
+
+  function addObjective() {
+    if (world.objectives.length >= 12) throw Error('This editor supports up to 12 objectives.');
+    const id = allocateId('objective');
+    edit(next => next.objectives.push({ id, title: 'New objective', targets: next.targets.map(target => target.id),
+      requiredCount: 1, countState: 'delivered', zoneId: next.zone.id }));
+    return id;
+  }
+
+  function setObjective(id, values, validate) {
+    const title = values.title.trim().slice(0, 80);
+    if (!title) throw Error('Enter an objective name.');
+    return edit(next => {
+      const index = next.objectives.findIndex(objective => objective.id === id);
+      if (index < 0) throw Error('Choose an objective.');
+      const objective = { ...next.objectives[index], ...values, id, title, autoInclude: false };
+      if (objective.countState === 'delivered') objective.zoneId = next.zone.id;
+      else delete objective.zoneId;
+      next.objectives[index] = objective;
+      validate(next.objectives, new Set(next.targets.map(target => target.id)), new Set([next.zone.id]));
+    });
+  }
+
+  function removeObjective(id) {
+    if (world.objectives.length <= 1) throw Error('Keep at least one objective.');
+    if (!world.objectives.some(objective => objective.id === id)) throw Error('Choose an objective.');
+    return edit(next => {
+      next.objectives = next.objectives.filter(objective => objective.id !== id);
+      for (const objective of next.objectives) {
+        if (objective.prerequisites) objective.prerequisites = objective.prerequisites.filter(parent => parent !== id);
+      }
+    });
+  }
+
   function title(value) {
     return edit(next => { next.title = value.trim().slice(0, 80); });
   }
@@ -879,7 +1045,8 @@ function createMissionDraft(template) {
   function dirty() { return JSON.stringify(world) !== saved; }
 
   return Object.freeze({
-    snapshot, dirty, paint, title, addFloor, place, placePair, remove, exportDraft, replaceDraft,
+    snapshot, dirty, paint, title, addFloor, assessResize, resizeFloor, place, placePair, remove,
+    setEntity, addObjective, setObjective, removeObjective, exportDraft, replaceDraft,
     undo: () => moveHistory(undo, redo),
     redo: () => moveHistory(redo, undo),
     canUndo: () => Boolean(undo.length),
@@ -938,10 +1105,79 @@ function setupMissionEditor({ template, validate, testPlay, exitTest }) {
     return 'Entity placed.';
   }
 
+  function fillPicker(picker, options, preferred = picker.value) {
+    picker.replaceChildren();
+    for (const [id, name] of options) picker.add(new Option(name, id));
+    if (options.some(([id]) => id === preferred)) picker.value = preferred;
+  }
+
+  function describeEntity({ key, type, entity }) {
+    const label = { spawn: 'Robot start', zone: 'Delivery zone', target: 'Target', elevator: 'Elevator' }[type];
+    return [key, entity.id && type !== 'zone' ? label + ' ' + entity.id : label];
+  }
+
+  function syncInspector(mission, floor) {
+    const picker = $('inspect-entity');
+    const records = entitiesOf(mission).filter(({ entity }) => entity.floorId === floor.id);
+    fillPicker(picker, records.map(describeEntity));
+    const record = records.find(entry => entry.key === picker.value);
+    for (const id of ['inspect-x', 'inspect-y', 'apply-entity']) $(id).disabled = !record;
+    $('inspect-heading-field').hidden = !['spawn', 'elevator'].includes(record?.type);
+    $('inspect-radius-field').hidden = !['zone', 'elevator'].includes(record?.type);
+    $('inspect-art-field').hidden = record?.type !== 'target';
+    const entity = record?.entity;
+    $('inspect-x').value = entity ? Math.floor(entity.x) + 1 : '';
+    $('inspect-y').value = entity ? Math.floor(entity.y) + 1 : '';
+    $('inspect-heading').value = String(entity?.heading ?? entity?.arrivalHeading ?? 0);
+    $('inspect-radius').value = entity?.radius ?? entity?.range ?? '';
+    $('inspect-art').value = entity?.appearanceRef ?? (entity?.definitionRef === 'core/marker-target' ? 'core/marker' : 'core/person');
+    const partner = mission.endpoints.find(endpoint => endpoint.id === entity?.destinationId);
+    const destination = mission.floors.find(entry => entry.id === partner?.floorId);
+    $('inspect-info').textContent = destination ? 'Connects to ' + destination.label + '.' :
+      record ? '' : 'Place an entity on this floor to inspect it.';
+  }
+
+  function fillChecks(id, legend, options, checked) {
+    const field = $(id);
+    const heading = document.createElement('legend');
+    heading.textContent = legend;
+    field.replaceChildren(heading);
+    for (const [value, name] of options) {
+      const input = document.createElement('input');
+      input.type = 'checkbox';
+      input.value = value;
+      input.checked = checked.includes(value);
+      const label = document.createElement('label');
+      label.append(input, document.createTextNode(name));
+      field.append(label);
+    }
+  }
+
+  function syncObjective(mission, preferred) {
+    const picker = $('edit-objective');
+    fillPicker(picker, mission.objectives.map(objective => [objective.id, objective.title ?? 'Deliver targets']), preferred);
+    const objective = mission.objectives.find(entry => entry.id === picker.value);
+    $('remove-objective').disabled = mission.objectives.length <= 1;
+    $('objective-title').value = objective.title ?? 'Deliver targets';
+    $('objective-count').value = objective.requiredCount;
+    $('objective-state').value = objective.countState;
+    fillChecks('objective-targets', 'Eligible targets', mission.targets.map(target => [target.id, target.id]), objective.targets);
+    fillChecks('objective-prerequisites', 'Prerequisite objectives', mission.objectives
+      .filter(entry => entry.id !== objective.id).map(entry => [entry.id, entry.title ?? entry.id]), objective.prerequisites ?? []);
+  }
+
+  function checkedValues(id) {
+    return [...$(id).querySelectorAll('input:checked')].map(input => input.value);
+  }
+
   function draw(options = {}) {
     const mission = draft.snapshot();
     const floor = mission.floors.find(floor => floor.id === floorPicker.value) ?? mission.floors[0];
     $('edit-title').value = mission.title;
+    $('resize-width').value = floor.tiles[0].length;
+    $('resize-height').value = floor.tiles.length;
+    syncInspector(mission, floor);
+    syncObjective(mission, options.objective);
     $('edit-undo').disabled = !draft.canUndo();
     $('edit-redo').disabled = !draft.canRedo();
     $('edit-dirty').textContent = draft.dirty() ? 'Unsaved edits' : '';
@@ -1033,6 +1269,57 @@ function setupMissionEditor({ template, validate, testPlay, exitTest }) {
   }
   $('edit-undo').onclick = () => changeHistory('undo');
   $('edit-redo').onclick = () => changeHistory('redo');
+  function applyEdit(action) {
+    try {
+      action();
+    } catch (error) {
+      status.textContent = error.message;
+    }
+  }
+
+  $('apply-resize').onclick = () => applyEdit(() => {
+    const width = Number($('resize-width').value);
+    const height = Number($('resize-height').value);
+    const assessment = draft.assessResize(floorPicker.value, width, height);
+    if (!assessment.changed) return;
+    if (assessment.removedWalls && !window.confirm('Resizing removes ' +
+        assessment.removedWalls + ' interior wall tile(s). Continue?')) return;
+    draft.resizeFloor(floorPicker.value, width, height);
+    draw();
+    status.textContent = 'Floor resized.';
+  });
+  $('inspect-entity').onchange = () => {
+    const mission = draft.snapshot();
+    syncInspector(mission, mission.floors.find(floor => floor.id === floorPicker.value));
+  };
+  $('apply-entity').onclick = () => applyEdit(() => {
+    draft.setEntity($('inspect-entity').value, {
+      x: Number($('inspect-x').value) - 1, y: Number($('inspect-y').value) - 1,
+      angle: Number($('inspect-heading').value), radius: Number($('inspect-radius').value),
+      appearance: $('inspect-art').value
+    });
+    draw();
+    status.textContent = 'Entity properties updated.';
+  });
+  $('edit-objective').onchange = () => syncObjective(draft.snapshot());
+  $('add-objective').onclick = () => applyEdit(() => {
+    draw({ objective: draft.addObjective() });
+    status.textContent = 'Objective added.';
+  });
+  $('remove-objective').onclick = () => applyEdit(() => {
+    draft.removeObjective($('edit-objective').value);
+    draw();
+    status.textContent = 'Objective removed.';
+  });
+  $('apply-objective').onclick = () => applyEdit(() => {
+    draft.setObjective($('edit-objective').value, {
+      title: $('objective-title').value, countState: $('objective-state').value,
+      requiredCount: $('objective-count').value === '' ? NaN : Number($('objective-count').value),
+      targets: checkedValues('objective-targets'), prerequisites: checkedValues('objective-prerequisites')
+    }, validateObjectives);
+    draw();
+    status.textContent = 'Objective updated.';
+  });
   $('edit-validate').onclick = () => {
     try {
       validateDraft();
