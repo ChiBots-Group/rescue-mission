@@ -55,6 +55,10 @@ body[data-display=dashboard] #lift[data-travel=true]{background:#4b3d64;border-c
 #edit-grid .floor-tile{background:#263b40}
 #edit-grid button:disabled{opacity:.55}
 #edit-status{min-height:1.5em}
+#draft-issues{padding-inline-start:1.3em}
+#draft-issues li{margin:8px 0}
+#draft-issues button{text-align:left}
+#edit-grid button[data-issue=true]{outline:3px solid #ffcd70;outline-offset:-3px}
 #editor details{margin-top:12px;border:1px solid #54686e;border-radius:6px;padding:8px 10px}
 #editor summary{cursor:pointer;font-weight:650}
 #editor details label[hidden],#editor fieldset[hidden]{display:none}
@@ -145,7 +149,7 @@ body[data-display=dashboard] #lift[data-travel=true]{background:#4b3d64;border-c
       <button id="apply-resize" type="button">Resize Floor</button>
     </div>
   </details>
-  <details>
+  <details id="entity-panel">
     <summary>Entity properties</summary>
     <div class="options">
       <label>Entity <select id="inspect-entity"></select></label>
@@ -231,6 +235,10 @@ body[data-display=dashboard] #lift[data-travel=true]{background:#4b3d64;border-c
     <button id="edit-close" type="button">Return to game</button>
   </div>
   <p id="edit-status" role="status" aria-live="polite"></p>
+  <section id="draft-diagnostics" aria-labelledby="draft-diagnostics-title" hidden>
+    <h3 id="draft-diagnostics-title">Draft validation</h3>
+    <ul id="draft-issues"></ul>
+  </section>
 </section>
 <div id="play-screen">
 <div class="options">
@@ -1048,6 +1056,42 @@ function createMissionStarter(template, mode) {
   return mission;
 }
 
+function assertEditableDraft(mission) {
+  const object = value => value && typeof value === 'object' && !Array.isArray(value);
+  const list = (value, limit) => Array.isArray(value) && value.length <= limit;
+  const id = value => typeof value === 'string' && value.length > 0 && value.length <= 120;
+  const point = value => object(value) && id(value.floorId) && [value.x, value.y].every(Number.isFinite);
+  const identifiers = (entries, optional = false) => {
+    const ids = entries.map(entry => entry.id).filter(value => !(optional && value === undefined));
+    return ids.every(id) && new Set(ids).size === ids.length;
+  };
+  if (!object(mission) || typeof mission.title !== 'string' || !list(mission.floors, maxDraftFloors) ||
+      !mission.floors.length || !mission.floors.every(floor => object(floor) && typeof floor.label === 'string' &&
+        list(floor.tiles, 32) && floor.tiles.length >= 3 &&
+        floor.tiles.every(row => typeof row === 'string' && /^[01]{3,32}$/.test(row) && row.length === floor.tiles[0].length)) ||
+      !identifiers(mission.floors)) {
+    throw Error('The draft needs 1–12 named floors with unique IDs and rectangular 3–32 tile grids.');
+  }
+  const fixtures = mission.fixtures ?? [];
+  const groups = mission.targetGroups ?? [];
+  if (!point(mission.spawn) || !point(mission.zone) || !id(mission.zone.id) ||
+      !list(mission.targets, 256) || !list(mission.endpoints, 128) || !list(fixtures, 256) ||
+      ![...mission.targets, ...mission.endpoints, ...fixtures].every(point) ||
+      !identifiers([...mission.targets, ...mission.endpoints, ...fixtures]) ||
+      !fixtures.every(entry => ['obstacle', 'door'].includes(entry.type))) {
+    throw Error('The draft needs editable spawn, zone and entity records with unique entity IDs.');
+  }
+  const idList = value => list(value, 256) && value.every(id);
+  if (!list(mission.objectives, 12) || !mission.objectives.every(entry => object(entry) &&
+      (entry.targets === undefined || idList(entry.targets)) &&
+      (entry.prerequisites === undefined || idList(entry.prerequisites))) || !identifiers(mission.objectives) ||
+      !list(groups, 12) || !groups.every(group => object(group) && typeof group.title === 'string' && idList(group.targets)) ||
+      !identifiers(groups) || (mission.allowedRobotRefs !== undefined && !idList(mission.allowedRobotRefs)) ||
+      (mission.rules !== undefined && !object(mission.rules))) {
+    throw Error('The draft contains unsupported objective, target group, or robot settings records.');
+  }
+}
+
 function createMissionDraft(template) {
   let world = structuredClone(template);
   let saved = JSON.stringify(world);
@@ -1392,18 +1436,13 @@ function createMissionDraft(template) {
     return JSON.stringify({ formatVersion: draftFormatVersion, kind: 'editorDraft', mission: world }, null, 2);
   }
 
-  function replaceDraft(source, validate) {
+  function replaceDraft(source) {
     const record = JSON.parse(source);
-    if (!record || record.kind !== 'editorDraft' || record.formatVersion !== draftFormatVersion ||
-        !record.mission || typeof record.mission.title !== 'string') {
+    if (!record || record.kind !== 'editorDraft' || record.formatVersion !== draftFormatVersion) {
       throw Error('Expected an editable mission draft with format version 1.');
     }
     const next = structuredClone(record.mission);
-    if (!Array.isArray(next.floors) || next.floors.length > maxDraftFloors || next.floors.some(floor =>
-      !floor || typeof floor.label !== 'string' || !Array.isArray(floor.tiles) ||
-      floor.tiles.length > 32 || floor.tiles.some(row => typeof row !== 'string' || row.length > 32)
-    )) throw Error('Draft must use at most 12 floors with at most 32 rows and columns each.');
-    validate(next);
+    assertEditableDraft(next);
     world = next;
     saved = JSON.stringify(world);
     undo.length = 0;
@@ -1430,7 +1469,111 @@ function createMissionDraft(template) {
   });
 }
 
-if (typeof module === 'object') module.exports = { createMissionDraft, createMissionStarter };
+if (typeof module === 'object') module.exports = { createMissionDraft, createMissionStarter, assertEditableDraft, entitiesOf };
+
+'use strict';
+
+const inspectDraftEntities = typeof module === 'object' ? require('./mission-draft.js').entitiesOf : entitiesOf;
+const inspectDraftObjectives = typeof module === 'object' ? require('./rescue-events.js').validateObjectives : validateObjectives;
+
+function collectDraftDiagnostics(mission, validate, robotRef, references = {}) {
+  const issues = [];
+  const report = (severity, code, message, location = {}) => issues.push({ severity, code, message, ...location });
+  const error = (code, message, location) => report('error', code, message, location);
+  const warning = (code, message, location) => report('warning', code, message, location);
+  const floors = new Map(mission.floors.map(floor => [floor.id, floor]));
+  const endpoints = new Map(mission.endpoints.map(endpoint => [endpoint.id, endpoint]));
+  const obstacles = new Set((mission.fixtures ?? []).filter(entry => entry.type === 'obstacle')
+    .map(entry => entry.floorId + ':' + Math.floor(entry.x) + ':' + Math.floor(entry.y)));
+  let simulation;
+
+  if (!mission.title.trim()) error('TITLE_REQUIRED', 'Enter a mission title.', { field: 'edit-title' });
+
+  for (const { key, type, entity } of inspectDraftEntities(mission)) {
+    const floor = floors.get(entity.floorId);
+    const x = Math.floor(entity.x);
+    const y = Math.floor(entity.y);
+    const label = { spawn: 'Robot start', zone: 'Mission zone', elevator: 'Elevator',
+      target: 'Target', obstacle: 'Obstacle', door: 'Decorative door' }[type];
+    const name = label + (entity.id ? ' ' + entity.id : '');
+    const location = { entityKey: key, floorId: floor?.id, x, y };
+    if (!floor || floor.tiles[y]?.[x] === undefined) {
+      error('ENTITY_OFF_MAP', name + ' is outside a floor plan. Move it to an open interior tile.', location);
+    } else if (floor.tiles[y][x] !== '0' ||
+        (type !== 'obstacle' && obstacles.has(floor.id + ':' + x + ':' + y))) {
+      error('ENTITY_BLOCKED', name + ' is on a wall or solid obstacle. Clear the tile or move the entity.', location);
+    }
+    if (type === 'elevator') {
+      const destination = endpoints.get(entity.destinationId);
+      if (!destination || destination.floorId === entity.floorId ||
+          (entity.bidirectional && destination.destinationId !== entity.id)) {
+        error('ELEVATOR_LINK', name + ' needs a valid endpoint on another floor. Remove the broken endpoint and place a linked pair.', location);
+      }
+    }
+    if (type === 'target' && ((references.targetIds && !references.targetIds.includes(entity.definitionRef)) ||
+        (entity.appearanceRef && references.assetIds && !references.assetIds.includes(entity.appearanceRef)))) {
+      error('TARGET_ASSET', name + ' references missing target content. Select a built-in appearance or replace the target.', location);
+    }
+  }
+
+  if (!mission.objectives.length) {
+    error('OBJECTIVE_REQUIRED', 'Add at least one mission objective.', { field: 'add-objective', panel: 'objective-panel' });
+  } else {
+    try {
+      inspectDraftObjectives(mission.objectives, new Set(mission.targets.map(target => target.id)),
+        new Set([mission.zone.id]), mission.targetGroups ?? []);
+    } catch (issue) {
+      const id = issue.message.split(':')[0];
+      const objective = mission.objectives.find(entry => entry.id === id);
+      error('OBJECTIVE_INVALID', issue.message, {
+        objectiveId: objective?.id,
+        panel: objective ? 'objective-panel' : 'target-group-panel',
+        field: objective ? (objective.type === 'survive' ? 'objective-duration' :
+          objective.type === 'visit-zone' ? 'objective-type' : 'objective-count') : 'edit-target-group'
+      });
+    }
+  }
+
+  const allowed = mission.allowedRobotRefs ?? [mission.robotRef];
+  if (!allowed.includes(mission.robotRef) || allowed.some(id => references.robotIds && !references.robotIds.includes(id))) {
+    error('ROBOT_SELECTION', 'Choose a built-in default robot and include it in the allowed list.',
+      { field: 'default-robot', panel: 'mission-settings' });
+  }
+
+  if (!issues.some(issue => issue.severity === 'error')) {
+    try {
+      simulation = validate(mission, robotRef);
+    } catch (issue) {
+      const settings = /timer|countdown|missed recovery|allowed robot/i.test(issue.message);
+      const floor = /spawn/i.test(issue.message) ? mission.spawn.floorId : undefined;
+      error('PLAY_RULES', issue.message, settings ? { field: 'mission-timer', panel: 'mission-settings' } :
+        floor ? { floorId: floor, entityKey: 'spawn', x: Math.floor(mission.spawn.x), y: Math.floor(mission.spawn.y) } : {});
+    }
+  }
+
+  if (floors.has(mission.spawn.floorId)) {
+    const reached = new Set([mission.spawn.floorId]);
+    const queue = [mission.spawn.floorId];
+    for (let index = 0; index < queue.length; index++) {
+      for (const endpoint of mission.endpoints) {
+        const destination = endpoints.get(endpoint.destinationId);
+        if (endpoint.floorId === queue[index] && destination && !reached.has(destination.floorId)) {
+          reached.add(destination.floorId);
+          queue.push(destination.floorId);
+        }
+      }
+    }
+    for (const floor of floors.values()) {
+      if (!reached.has(floor.id)) {
+        warning('UNLINKED_FLOOR', floor.label + ' has no elevator route from the robot start. Link it if the mission uses it.',
+          { floorId: floor.id });
+      }
+    }
+  }
+  return { issues, simulation };
+}
+
+if (typeof module === 'object') module.exports = { collectDraftDiagnostics };
 
 'use strict';
 
@@ -1552,7 +1695,7 @@ if (typeof module === 'object') module.exports = { wallLine };
 
 'use strict';
 
-function setupMissionEditor({ template, robots, validate, validateSettings, testPlay, exitTest }) {
+function setupMissionEditor({ template, robots, references, validate, validateSettings, testPlay, exitTest }) {
   const editor = $('editor');
   const draft = createMissionDraft(template);
   const floorPicker = $('edit-floor');
@@ -1636,13 +1779,56 @@ function setupMissionEditor({ template, robots, validate, validateSettings, test
     draw();
   }
 
-  function validateDraft(robotRef) {
+  function jumpToIssue(issue) {
     const mission = draft.snapshot();
-    if (!mission.title) throw Error('Enter a mission title.');
-    if (guide?.steps.includes('elevator') && !mission.endpoints.length) {
-      throw Error('Place a linked elevator pair before testing this two-floor mission.');
+    const floor = mission.floors.find(entry => entry.id === issue.floorId);
+    if (floor) floorPicker.value = floor.id;
+    const cell = floor?.tiles[issue.y]?.[issue.x];
+    const index = cell !== undefined ? issue.y * floor.tiles[0].length + issue.x : undefined;
+    draw({ focus: index, issueCell: index, entity: issue.entityKey, objective: issue.objectiveId, keepDiagnostics: true });
+    if (issue.panel) $(issue.panel).open = true;
+    if (issue.field) $(issue.field).focus();
+    else if (issue.entityKey) {
+      $('entity-panel').open = true;
+      if (index === undefined || grid.children[index]?.disabled) $('inspect-x').focus();
+    } else if (index === undefined && floor) floorPicker.focus();
+  }
+
+  function showDiagnostics(result) {
+    const list = $('draft-issues');
+    list.replaceChildren();
+    $('draft-diagnostics').hidden = result.issues.length === 0;
+    for (const issue of result.issues) {
+      const row = document.createElement('li');
+      const text = (issue.severity === 'error' ? 'Error: ' : 'Warning: ') + issue.message;
+      if (issue.floorId || issue.entityKey || issue.field) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = text;
+        button.onclick = () => jumpToIssue(issue);
+        row.append(button);
+      } else row.textContent = text;
+      list.append(row);
     }
-    return validate(mission, robotRef);
+  }
+
+  function inspectDraft(robotRef) {
+    const mission = draft.snapshot();
+    const result = collectDraftDiagnostics(mission, validate, robotRef, references);
+    if (guide?.steps.includes('elevator') && !mission.endpoints.length) {
+      result.issues.unshift({ severity: 'error', code: 'GUIDE_ELEVATOR_REQUIRED',
+        message: 'Place a linked elevator pair before testing this two-floor mission.', field: 'edit-tool' });
+      result.simulation = null;
+    }
+    showDiagnostics(result);
+    return result;
+  }
+
+  function validateDraft(robotRef) {
+    const result = inspectDraft(robotRef);
+    const first = result.issues.find(issue => issue.severity === 'error');
+    if (first) throw Error(first.message);
+    return result.simulation;
   }
 
   function syncFloors(selection = floorPicker.value) {
@@ -1691,10 +1877,12 @@ function setupMissionEditor({ template, robots, validate, validateSettings, test
 
   function syncInspector(mission, floor, preferred) {
     const picker = $('inspect-entity');
-    const records = entitiesOf(mission).filter(({ entity }) => entity.floorId === floor.id);
+    const records = entitiesOf(mission).filter(({ entity }) => entity.floorId === floor.id ||
+      !mission.floors.some(entry => entry.id === entity.floorId));
     fillPicker(picker, records.map(describeEntity), preferred);
     const record = records.find(entry => entry.key === picker.value);
-    fillPicker($('inspect-floor'), mission.floors.map(entry => [entry.id, entry.label]), record?.entity.floorId);
+    fillPicker($('inspect-floor'), mission.floors.map(entry => [entry.id, entry.label]),
+      mission.floors.some(entry => entry.id === record?.entity.floorId) ? record.entity.floorId : floor.id);
     $('duplicate-entity').hidden = !['target', 'obstacle', 'door'].includes(record?.type);
     for (const id of ['inspect-x', 'inspect-y', 'inspect-floor', 'apply-entity']) $(id).disabled = !record;
     $('inspect-heading-field').hidden = !['spawn', 'elevator'].includes(record?.type);
@@ -1709,6 +1897,7 @@ function setupMissionEditor({ template, robots, validate, validateSettings, test
     const partner = mission.endpoints.find(endpoint => endpoint.id === entity?.destinationId);
     const destination = mission.floors.find(entry => entry.id === partner?.floorId);
     $('inspect-info').textContent = destination ? 'Connects to ' + destination.label + '.' :
+      record && !mission.floors.some(entry => entry.id === entity.floorId) ? 'Location is missing. Choose a destination floor and an open tile.' :
       record ? '' : 'Place an entity on this floor to inspect it.';
   }
 
@@ -1753,16 +1942,17 @@ function setupMissionEditor({ template, robots, validate, validateSettings, test
     fillPicker(picker, mission.objectives.map(objective => [objective.id, objective.title ?? 'Deliver targets']), preferred);
     const objective = mission.objectives.find(entry => entry.id === picker.value);
     $('remove-objective').disabled = mission.objectives.length <= 1;
-    $('objective-title').value = objective.title ?? 'Deliver targets';
-    $('objective-type').value = objective.type ?? 'rescue';
-    $('objective-count').value = objective.requiredCount ?? 1;
-    $('objective-state').value = objective.countState ?? 'delivered';
-    $('objective-duration').value = objective.seconds ?? 10;
+    $('apply-objective').disabled = !objective;
+    $('objective-title').value = objective?.title ?? (objective ? 'Deliver targets' : '');
+    $('objective-type').value = objective?.type ?? 'rescue';
+    $('objective-count').value = objective?.requiredCount ?? 1;
+    $('objective-state').value = objective?.countState ?? 'delivered';
+    $('objective-duration').value = objective?.seconds ?? 10;
     fillPicker($('objective-group'), [['', 'Select targets individually'],
-      ...(mission.targetGroups ?? []).map(group => [group.id, group.title])], objective.groupId ?? '');
-    fillChecks('objective-targets', 'Eligible targets', mission.targets.map(target => [target.id, target.id]), objective.targets ?? []);
+      ...(mission.targetGroups ?? []).map(group => [group.id, group.title])], objective?.groupId ?? '');
+    fillChecks('objective-targets', 'Eligible targets', mission.targets.map(target => [target.id, target.id]), objective?.targets ?? []);
     fillChecks('objective-prerequisites', 'Prerequisite objectives', mission.objectives
-      .filter(entry => entry.id !== objective.id).map(entry => [entry.id, entry.title ?? entry.id]), objective.prerequisites ?? []);
+      .filter(entry => entry.id !== objective?.id).map(entry => [entry.id, entry.title ?? entry.id]), objective?.prerequisites ?? []);
     syncObjectiveFields();
   }
 
@@ -1810,6 +2000,7 @@ function setupMissionEditor({ template, robots, validate, validateSettings, test
 
   function draw(options = {}) {
     const mission = draft.snapshot();
+    if (!options.keepDiagnostics) $('draft-diagnostics').hidden = true;
     const floor = activeFloor(mission);
     const floorIndex = mission.floors.indexOf(floor);
     $('edit-rename-floor').value = floor.label;
@@ -1853,6 +2044,7 @@ function setupMissionEditor({ template, robots, validate, validateSettings, test
       button.dataset.cellX = String(x);
       button.dataset.cellY = String(y);
       button.className = value === '1' ? 'wall-tile' : 'floor-tile';
+      if (options.issueCell === y * row.length + x) button.dataset.issue = 'true';
       button.disabled = boundary;
       button.textContent = cellMarkers.map(marker => marker.symbol).join('/') || (value === '1' ? '■' : '·');
       button.setAttribute('aria-label', [...cellMarkers.map(marker => marker.label), value === '1' ? 'Wall' : 'Open floor',
@@ -2071,7 +2263,8 @@ function setupMissionEditor({ template, robots, validate, validateSettings, test
   $('edit-validate').onclick = () => {
     try {
       validateDraft();
-      status.textContent = 'Draft can be test-played.';
+      status.textContent = $('draft-diagnostics').hidden ? 'Draft can be test-played.' :
+        'Draft can be test-played. Review the warnings below.';
     } catch (error) {
       status.textContent = error.message;
     }
@@ -2116,13 +2309,16 @@ function setupMissionEditor({ template, robots, validate, validateSettings, test
     try {
       const source = await file.text();
       if (draft.dirty() && !window.confirm('Replace your unsaved draft with the selected file?')) return;
-      draft.replaceDraft(source, validate);
+      draft.replaceDraft(source);
       guide = null;
       $('new-mission-options').hidden = true;
       firstEndpoint = null;
       syncFloors();
       draw();
-      status.textContent = 'Draft opened.';
+      const result = inspectDraft();
+      status.textContent = result.issues.some(issue => issue.severity === 'error')
+        ? 'Draft opened for repair. Fix the errors below before test play.' :
+        result.issues.length ? 'Draft opened. Review the warnings below.' : 'Draft opened.';
     } catch (error) {
       status.textContent = 'Could not open draft. ' + error.message;
     }
@@ -2466,6 +2662,11 @@ requestAnimationFrame(frame);
 setupMissionEditor({
   template: { ...twoFloorData, title: 'My rescue mission' },
   robots: builtInRecords.filter(record => record.kind === 'robot'),
+  references: {
+    robotIds: builtInRecords.filter(record => record.kind === 'robot').map(record => record.id),
+    targetIds: builtInRecords.filter(record => record.kind === 'target').map(record => record.id),
+    assetIds: builtInRecords.filter(record => record.kind === 'asset').map(record => record.id)
+  },
   validate: (mission, robotRef) => createTwoFloorMission(mission, registry, robotRef),
   validateSettings: mission => {
     resolveMissionRobots(mission, registry);
