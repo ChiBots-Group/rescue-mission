@@ -113,7 +113,8 @@ function resetMission() {
 const trainingId = 'training/recovery';
 const builtInRescues = new Map([
   ['two-floor-preview', twoFloorData],
-  ['navigation-challenge', navigationData]
+  ['navigation-challenge', navigationData],
+  ['provisional-classic', classicData]
 ]);
 const missionIds = [trainingId, ...builtInRescues.keys(),
   ...manifest.entryMissionRefs.filter(id => id !== trainingId)];
@@ -121,6 +122,7 @@ const missionGoals = new Map([
   [trainingId, 'Practice driving, reading the minimap, and bringing one target home.'],
   ['two-floor-preview', 'Ride the elevator and deliver upstairs targets one at a time.'],
   ['navigation-challenge', 'Navigate around barriers to reach the green goal zone.'],
+  ['provisional-classic', 'Explore the provisional two-floor reconstruction and return the baby to safety.'],
   ['prototype/rescue', 'Find one rescue target in the original single-floor map and bring it home.']
 ]);
 
