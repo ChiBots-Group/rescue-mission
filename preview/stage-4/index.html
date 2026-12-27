@@ -38,6 +38,9 @@ body[data-display=dashboard] #lift[data-travel=true]{background:#4b3d64;border-c
 
 #editor{background:#1a282c;border:1px solid #54686e;border-radius:8px;padding:clamp(10px,3vw,24px)}
 #editor h2{margin-top:0}
+#mission-guide,#new-mission-options{margin:10px 0;padding:10px 12px;border-radius:6px;background:#24383e;border:1px solid #54767d}
+#mission-guide h3,#new-mission-options h3{margin:0 0 6px}
+#mission-guide .options,#new-mission-options .options{margin-bottom:0}
 #editor .options input:not([type=file]){padding:6px;border-radius:5px;border:1px solid #698086;background:#25383c;color:inherit;font:inherit;max-width:100%}
 #edit-grid{display:grid;gap:3px;max-width:520px}
 #edit-grid button{min-width:0;padding:4px;aspect-ratio:1;border-radius:3px}
@@ -62,6 +65,24 @@ body[data-display=dashboard] #lift[data-travel=true]{background:#4b3d64;border-c
 <button id="exit-test" type="button" hidden>End test and return to editor</button></p>
 <section id="editor" hidden aria-labelledby="editor-heading">
   <h2 id="editor-heading">Mission Editor</h2>
+  <button id="new-mission" type="button">New Mission</button>
+  <section id="new-mission-options" hidden aria-labelledby="new-mission-heading">
+    <h3 id="new-mission-heading">Choose a mission starter</h3>
+    <div class="options">
+      <button id="new-one-floor" type="button">One-floor rescue</button>
+      <button id="new-two-floor" type="button">Two-floor rescue</button>
+      <button id="new-mission-cancel" type="button">Cancel</button>
+    </div>
+  </section>
+  <section id="mission-guide" hidden aria-labelledby="guide-step">
+    <h3 id="guide-step"></h3>
+    <p id="guide-instructions"></p>
+    <div class="options">
+      <button id="guide-back" type="button">Back</button>
+      <button id="guide-next" type="button">Next</button>
+      <button id="guide-close" type="button">Close guide</button>
+    </div>
+  </section>
   <div class="options">
     <label>Mission title <input id="edit-title" maxlength="80"></label>
     <label>Floor <select id="edit-floor"></select></label>
@@ -115,7 +136,7 @@ body[data-display=dashboard] #lift[data-travel=true]{background:#4b3d64;border-c
     </div>
     <p id="inspect-info"></p>
   </details>
-  <details>
+  <details id="objective-panel">
     <summary>Mission objectives</summary>
     <div class="options">
       <label>Objective <select id="edit-objective"></select></label>
@@ -732,7 +753,7 @@ function createTwoFloorMission(input, registry) {
     const endpoint = !transit && nearbyElevator();
     const nextFloor = endpoint && endpoints.find(entry => entry.id === endpoint.destinationId);
     return {
-      phase, carrying, notice, floorLabel: floors.get(pose.floorId).label,
+      phase, carrying, notice, hasElevators: endpoints.length > 0, floorLabel: floors.get(pose.floorId).label,
       delivered: deliveries(), total: targets.length, liftAvailable: phase === 'running' && Boolean(endpoint),
       liftDestination: nextFloor ? floors.get(nextFloor.floorId).label : null,
       inTransit: Boolean(transit), doorClosure,
@@ -795,6 +816,25 @@ function tilePose(floorId, x, y) {
 function sameTile(entity, point) {
   return entity.floorId === point.floorId && Math.floor(entity.x) === Math.floor(point.x) &&
     Math.floor(entity.y) === Math.floor(point.y);
+}
+
+function createMissionStarter(template, mode) {
+  const mission = structuredClone(template);
+  if (mode === 'two-floor') {
+    mission.title = 'My two-floor rescue';
+    // The guide teaches the author to place a usable pair.
+    mission.endpoints = [];
+    return mission;
+  }
+  if (mode !== 'one-floor') throw Error('Choose a mission starter.');
+  mission.title = 'My one-floor rescue';
+  const startFloor = mission.spawn.floorId;
+  mission.floors = mission.floors.filter(floor => floor.id === startFloor);
+  mission.endpoints = [];
+  const target = { ...mission.targets[0], floorId: startFloor, x: 4.5, y: 2.5 };
+  mission.targets = [target];
+  mission.objectives = [{ ...mission.objectives[0], targets: [target.id], requiredCount: 1 }];
+  return mission;
 }
 
 function createMissionDraft(template) {
@@ -1041,12 +1081,19 @@ function createMissionDraft(template) {
     redo.length = 0;
   }
 
+  function newDraft(starter) {
+    world = structuredClone(starter);
+    saved = JSON.stringify(world);
+    undo.length = 0;
+    redo.length = 0;
+  }
+
   function snapshot() { return structuredClone(world); }
   function dirty() { return JSON.stringify(world) !== saved; }
 
   return Object.freeze({
     snapshot, dirty, paint, title, addFloor, assessResize, resizeFloor, place, placePair, remove,
-    setEntity, addObjective, setObjective, removeObjective, exportDraft, replaceDraft,
+    setEntity, addObjective, setObjective, removeObjective, newDraft, exportDraft, replaceDraft,
     undo: () => moveHistory(undo, redo),
     redo: () => moveHistory(redo, undo),
     canUndo: () => Boolean(undo.length),
@@ -1054,7 +1101,7 @@ function createMissionDraft(template) {
   });
 }
 
-if (typeof module === 'object') module.exports = { createMissionDraft };
+if (typeof module === 'object') module.exports = { createMissionDraft, createMissionStarter };
 
 'use strict';
 
@@ -1066,10 +1113,72 @@ function setupMissionEditor({ template, validate, testPlay, exitTest }) {
   const status = $('edit-status');
   let testing = false;
   let firstEndpoint = null;
+  let guide = null;
+
+  const steps = {
+    layout: ['Draw your floor plan', 'Use Paint wall or Erase wall to shape the room. Keep a clear route between the start, target, and delivery zone. You can undo any edit.'],
+    entities: ['Place the rescue entities', 'Place the robot start and delivery zone, and add rescue targets. Use Entity properties to adjust a position or appearance.'],
+    elevator: ['Connect the floors', 'Choose Place linked elevator pair. Try column 5, row 3 on both floors. Set the heading to East on Ground Floor and West on Upper Floor, then tap the tile on each floor.'],
+    objectives: ['Review objectives', 'Open Mission objectives to choose the targets and required count. Use Validate to check your mission.'],
+    test: ['Test and save', 'Select Test play to try the mission. End the test to return to this draft, then select Download draft. Open draft lets you reopen the saved file.']
+  };
+
+  function renderGuide() {
+    $('mission-guide').hidden = !guide;
+    if (!guide) return;
+    const [title, instructions] = steps[guide.steps[guide.index]];
+    $('guide-step').textContent = 'Step ' + (guide.index + 1) + ' of ' + guide.steps.length + ' · ' + title;
+    $('guide-instructions').textContent = instructions;
+    $('guide-back').disabled = guide.index === 0;
+    $('guide-next').textContent = guide.index === guide.steps.length - 1 ? 'Finish guide' : 'Next';
+  }
+
+  function prepareGuideStep() {
+    const step = guide.steps[guide.index];
+    const tool = { layout: 'wall', entities: 'spawn', elevator: 'elevator' }[step];
+    firstEndpoint = null;
+    if (tool) $('edit-tool').value = tool;
+    if (step === 'objectives') $('objective-panel').open = true;
+  }
+
+  function chooseStarter(mode) {
+    if (draft.dirty() && !window.confirm('Discard unsaved edits and start a new mission?')) return;
+    draft.newDraft(createMissionStarter(template, mode));
+    guide = { index: 0, steps: mode === 'two-floor'
+      ? ['layout', 'entities', 'elevator', 'objectives', 'test']
+      : ['layout', 'entities', 'objectives', 'test'] };
+    $('new-mission-options').hidden = true;
+    syncFloors(draft.snapshot().spawn.floorId);
+    prepareGuideStep();
+    draw();
+    status.textContent = 'New mission created.';
+    $('guide-next').focus();
+  }
+
+  function advanceGuide() {
+    if (!guide) return;
+    const step = guide.steps[guide.index];
+    if (step === 'elevator' && !draft.snapshot().endpoints.length) {
+      throw Error('Place a linked elevator pair before continuing.');
+    }
+    if (step === 'objectives') validateDraft();
+    if (guide.index === guide.steps.length - 1) {
+      guide = null;
+      renderGuide();
+      $('edit-test').focus();
+      return;
+    }
+    guide.index++;
+    prepareGuideStep();
+    draw();
+  }
 
   function validateDraft() {
     const mission = draft.snapshot();
     if (!mission.title) throw Error('Enter a mission title.');
+    if (guide?.steps.includes('elevator') && !mission.endpoints.length) {
+      throw Error('Place a linked elevator pair before testing this two-floor mission.');
+    }
     return validate(mission);
   }
 
@@ -1181,6 +1290,7 @@ function setupMissionEditor({ template, validate, testPlay, exitTest }) {
     $('edit-undo').disabled = !draft.canUndo();
     $('edit-redo').disabled = !draft.canRedo();
     $('edit-dirty').textContent = draft.dirty() ? 'Unsaved edits' : '';
+    renderGuide();
     grid.replaceChildren();
     grid.style.gridTemplateColumns = 'repeat(' + floor.tiles[0].length + ', minmax(0, 1fr))';
     const markers = [
@@ -1241,6 +1351,28 @@ function setupMissionEditor({ template, validate, testPlay, exitTest }) {
   }
 
   $('create-mission').onclick = show;
+  $('new-mission').onclick = () => {
+    $('new-mission-options').hidden = false;
+    $('new-one-floor').focus();
+  };
+  $('new-one-floor').onclick = () => applyEdit(() => chooseStarter('one-floor'));
+  $('new-two-floor').onclick = () => applyEdit(() => chooseStarter('two-floor'));
+  $('new-mission-cancel').onclick = () => {
+    $('new-mission-options').hidden = true;
+    $('new-mission').focus();
+  };
+  $('guide-next').onclick = () => applyEdit(advanceGuide);
+  $('guide-back').onclick = () => {
+    if (!guide || guide.index === 0) return;
+    guide.index--;
+    prepareGuideStep();
+    draw();
+  };
+  $('guide-close').onclick = () => {
+    guide = null;
+    renderGuide();
+    $('edit-tool').focus();
+  };
   $('edit-close').onclick = close;
   $('edit-title').addEventListener('change', event => {
     draft.title(event.target.value);
@@ -1369,6 +1501,8 @@ function setupMissionEditor({ template, validate, testPlay, exitTest }) {
       const source = await file.text();
       if (draft.dirty() && !window.confirm('Replace your unsaved draft with the selected file?')) return;
       draft.replaceDraft(source, validate);
+      guide = null;
+      $('new-mission-options').hidden = true;
       firstEndpoint = null;
       syncFloors();
       draw();
@@ -1447,7 +1581,7 @@ let sec=Math.floor(p.elapsed);$('timer').textContent='TIME '+String(Math.floor(s
   const hint = observation.inTransit ? 'Elevator in transit' :
     observation.liftAvailable ? 'On elevator pad · Press F to ride' :
     observation.recoveryAvailable ? (p.carrying ? 'Press E to deliver cargo.' : 'Press E to recover the target.') :
-    p.carrying ? 'Carry the target to the green zone.' : 'Drive through the purple frame onto the elevator pad.';
+    p.carrying ? 'Carry the target to the green zone.' : observation.hasElevators ? 'Drive through the purple frame onto the elevator pad.' : 'Find the rescue target.';
   $('hint').textContent = hint;
 }
 const lift = $('lift');
@@ -1557,12 +1691,17 @@ for (const id of manifest.entryMissionRefs) {
 picker.add(new Option(twoFloorData.title, 'two-floor-preview'));
 picker.value = 'two-floor-preview';
 
-function describeControls(multiFloor) {
-  $('lift').hidden = !multiFloor;
-  $('grab').textContent = multiFloor ? 'Recover / Deliver / E' : 'Recover / E';
-  $('instructions').textContent = multiFloor
-    ? 'Keyboard: W/S or ↑/↓ drive · A/D or ←/→ turn · E recover or deliver · F elevator · M map · R restart. Touch: hold the direction buttons and tap actions. Gamepad: left stick or D-pad to drive, A to recover or deliver, B for the elevator. Purple = elevator. Green = delivery zone.'
-    : 'Keyboard: W/S or ↑/↓ drive · A/D or ←/→ turn · E recover · M map · R restart. Touch: hold the direction buttons and tap actions. Gamepad: left stick or D-pad to drive, A to recover. Return to the green zone to deliver.';
+function describeControls(explicitDelivery, hasElevators = explicitDelivery) {
+  $('lift').hidden = !hasElevators;
+  $('grab').textContent = explicitDelivery ? 'Recover / Deliver / E' : 'Recover / E';
+  const recover = explicitDelivery ? 'recover or deliver' : 'recover';
+  $('instructions').textContent =
+    'Keyboard: W/S or ↑/↓ drive · A/D or ←/→ turn · E ' + recover +
+    (hasElevators ? ' · F elevator' : '') +
+    ' · M map · R restart. Touch: hold the direction buttons and tap actions. ' +
+    'Gamepad: left stick or D-pad to drive, A to ' + recover +
+    (hasElevators ? ', B for the elevator. Purple = elevator.' : '.') +
+    (explicitDelivery ? ' Green = delivery zone.' : ' Return to the green zone to deliver.');
 }
 
 function chooseMission() {
@@ -1624,7 +1763,7 @@ $('start').onclick = () => {
   $('overlay').hidden = true;
 };
 function requestElevator() {
-  if (simulation.cameraScene && simulation.observe().phase === 'running') elevator = true;
+  if (simulation.observe().hasElevators && simulation.observe().phase === 'running') elevator = true;
 }
 $('lift').onclick = requestElevator;
 $('grab').onclick = requestRecovery;
@@ -1677,7 +1816,7 @@ setupMissionEditor({
     picker.disabled = true;
     $('create-mission').hidden = true;
     $('exit-test').hidden = false;
-    describeControls(true);
+    describeControls(true, simulation.observe().hasElevators);
     simulation.start();
     $('overlay').hidden = true;
   },
