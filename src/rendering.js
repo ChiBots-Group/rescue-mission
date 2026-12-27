@@ -99,6 +99,7 @@ function drawMinimap(world, elevators, pose) {
   m.fill();
   m.restore();
 }
+const robotGripPictures = new Map();
 function render(scene, p, observation){const { world, definition, asset } = scene;
 const elevators = scene.elevators ?? [];
 const images = scene.artworkImages ?? new Map();
@@ -214,7 +215,20 @@ if (p.carrying) {
   }
 }
 // Two mechanical jaws move inward around the cargo when it is secured.
-if (observation.hasGripper !== false) {
+const gripperVisual = scene.robotPresentation;
+const gripImage = gripperVisual?.gripperImages?.[p.carrying ? 'closed' : 'open'];
+let gripPicture;
+if (gripImage && observation.hasGripper !== false && gripperVisual?.gripperStyle !== 'none' && typeof Image !== 'undefined') {
+  gripPicture = robotGripPictures.get(gripImage.data);
+  if (!gripPicture) {
+    gripPicture = new Image();
+    gripPicture.src = 'data:' + gripImage.mime + ';base64,' + gripImage.data;
+    robotGripPictures.set(gripImage.data, gripPicture);
+  }
+}
+if (gripPicture?.complete && gripPicture.naturalWidth) {
+  ctx.drawImage(gripPicture, W * .27, H * .65, W * .46, H * .35);
+} else if (observation.hasGripper !== false && gripperVisual?.gripperStyle !== 'none') {
   const closed = Boolean(p.carrying);
   function jaw(mirror) {
     ctx.save();
