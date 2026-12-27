@@ -27,8 +27,7 @@ let page = template.replace('/* BUNDLE */', () => bundle);
 if (pagesRoot) {
   page = page.replace('<title>ChiBots | Rescue Mission Foundation</title>',
     '<title>ChiBots: Rescue Mission — Development Preview</title>');
-  page = page.replace('</header>', '</header>\n<p class="muted">v0.2 development preview · ' +
-    '<a style="color:inherit" href="./legacy/v0.1/">Play the original v0.1 prototype</a></p>');
+  page = page.replace('https://chibots-group.github.io/rescue-mission/legacy/v0.1/', './legacy/v0.1/');
   const legacy = new URL('legacy/v0.1/', output);
   await mkdir(legacy, { recursive: true });
   await copyFile(new URL('../tests/fixtures/prototype-0.1.html', import.meta.url), new URL('index.html', legacy));

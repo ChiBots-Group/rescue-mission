@@ -2,7 +2,6 @@
 
 const registry = createRegistry(builtInRecords);
 const manifest = registry.get('core/foundation', 'manifest');
-const picker = $('mission');
 const modePicker = $('display-mode');
 const skinPicker = $('dashboard-skin');
 const accentPicker = $('dashboard-accent');
@@ -14,7 +13,6 @@ const customAccents = new Map();
 function applyDisplay() {
   const mode = modePicker.value;
   document.body.dataset.display = mode;
-  $('dashboard-options').hidden = mode !== 'dashboard';
   if (mode === 'onscreen') cameraView.insertBefore(hud, $('map'));
   else cameraView.before(hud);
 }
@@ -55,7 +53,24 @@ let padA = false;
 let testingDraft = false;
 let activeArtwork = new Map();
 let sharedMission;
-let sharedOption;
+let selectedMission;
+let playView = 'mission-selection';
+const viewNavigation = {
+  'mission-selection': 'nav-play', briefing: 'nav-play', 'play-screen': 'nav-play',
+  editor: 'create-mission', settings: 'nav-settings', about: 'nav-about'
+};
+
+function showView(view, focusId) {
+  clearControls();
+  for (const id of Object.keys(viewNavigation)) $(id).hidden = id !== view;
+  for (const id of new Set(Object.values(viewNavigation))) {
+    if (id === viewNavigation[view]) $(id).setAttribute('aria-current', 'page');
+    else $(id).removeAttribute('aria-current');
+  }
+  $('package-status').hidden = view !== 'mission-selection' && view !== 'briefing';
+  if (focusId) $(focusId).focus();
+}
+
 let previousTime = performance.now();
 let accumulator = 0;
 
@@ -86,16 +101,104 @@ function resetMission() {
   $('overlay').hidden = false;
 }
 
-for (const id of manifest.entryMissionRefs) {
-  picker.add(new Option(registry.get(id, 'mission').title, id));
-}
-
+const trainingId = 'training/recovery';
 const builtInRescues = new Map([
   ['two-floor-preview', twoFloorData],
   ['navigation-challenge', navigationData]
 ]);
-for (const [id, mission] of builtInRescues) picker.add(new Option(mission.title, id));
-picker.value = 'two-floor-preview';
+const missionIds = [trainingId, ...builtInRescues.keys(),
+  ...manifest.entryMissionRefs.filter(id => id !== trainingId)];
+const missionGoals = new Map([
+  [trainingId, 'Practice driving, reading the minimap, and bringing one target home.'],
+  ['two-floor-preview', 'Ride the elevator and deliver upstairs targets one at a time.'],
+  ['navigation-challenge', 'Navigate around barriers to reach the green goal zone.'],
+  ['prototype/rescue', 'Find one rescue target in the original single-floor map and bring it home.']
+]);
+
+function missionTitle(id) {
+  if (id === 'shared-mission') return sharedMission.data.title;
+  return (builtInRescues.get(id) ?? registry.get(id, 'mission')).title;
+}
+
+function renderCards() {
+  const cards = $('mission-cards');
+  cards.replaceChildren();
+  for (const id of sharedMission ? [...missionIds, 'shared-mission'] : missionIds) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'mission-card';
+    const title = document.createElement('strong');
+    title.textContent = missionTitle(id);
+    const goal = document.createElement('small');
+    goal.textContent = missionGoals.get(id) ?? 'Imported mission ZIP';
+    if (id === trainingId) {
+      const recommendation = document.createElement('span');
+      recommendation.className = 'start-here';
+      recommendation.textContent = 'Start here';
+      button.append(recommendation);
+    }
+    button.append(title, goal);
+    button.onclick = () => openBriefing(id);
+    cards.append(button);
+  }
+}
+
+function openBriefing(id) {
+  $('package-status').textContent = '';
+  selectedMission = id;
+  chooseMission(id);
+  const objective = simulation.observe();
+  $('briefing-title').textContent = missionTitle(id);
+  $('briefing-goal').textContent = missionGoals.get(id) ?? $('intro').textContent;
+  const steps = [
+    'Drive with W/S or ↑/↓ and turn with A/D or ←/→. On touch screens, hold the direction buttons. With a gamepad, use the left stick or D-pad.',
+    'Use the minimap to find your robot and plan a route. Press M or tap Toggle map to show it.'
+  ];
+  if (objective.hasElevators) steps.push('Center the robot on the purple pad. When the elevator is ready, press F, tap Ride, or press B on the gamepad.');
+  if ((objective.total ?? 1) > 0) {
+    steps.push('Approach and face the target. When it is in reach, press E, tap Recover, or press A on the gamepad.');
+    steps.push(simulation.cameraScene
+      ? 'Return to the green zone. Press E, tap Deliver, or press A on the gamepad to unload.'
+      : 'Drive back into the green zone to deliver the target automatically.');
+  } else if (objective.trackVisit) {
+    steps.push('Enter the green zone to complete the navigation objective.');
+  }
+  if (id === trainingId) {
+    steps[0] += ' The target starts straight ahead.';
+    steps[3] += ' Turn around after recovery and drive back to where you started.';
+  }
+  $('briefing-steps').replaceChildren(...steps.map(text => {
+    const li = document.createElement('li');
+    li.textContent = text;
+    return li;
+  }));
+  playView = 'briefing';
+  showView(playView, 'briefing-title');
+}
+
+function showMissionSelection() {
+  playView = 'mission-selection';
+  $('package-status').textContent = '';
+  showView(playView, 'play-heading');
+}
+
+renderCards();
+$('nav-play').onclick = () => showView(playView, {
+  'mission-selection': 'play-heading', briefing: 'briefing-title', 'play-screen': 'active-mission'
+}[playView]);
+$('nav-settings').onclick = () => showView('settings', 'settings-heading');
+$('nav-about').onclick = () => showView('about', 'about-heading');
+$('briefing-back').onclick = showMissionSelection;
+$('leave-mission').onclick = () => {
+  if (simulation.observe().phase === 'running' && !window.confirm('End this run and return to all missions?')) return;
+  showMissionSelection();
+};
+$('briefing-start').onclick = () => {
+  playView = 'play-screen';
+  $('active-mission').textContent = missionTitle(selectedMission);
+  showView(playView, 'active-mission');
+  startMission();
+};
 
 function describeControls(explicitDelivery, hasElevators = explicitDelivery, hasTargets = true) {
   $('lift').hidden = !hasElevators;
@@ -111,10 +214,10 @@ function describeControls(explicitDelivery, hasElevators = explicitDelivery, has
     (hasTargets ? (explicitDelivery ? ' Green = delivery zone.' : ' Return to the green zone to deliver.') : ' Green = mission zone.');
 }
 
-function chooseMission() {
-  const builtIn = builtInRescues.get(picker.value);
+function chooseMission(id) {
+  const builtIn = builtInRescues.get(id);
   activeArtwork = new Map();
-  if (picker.value === 'shared-mission' && sharedMission) {
+  if (id === 'shared-mission' && sharedMission) {
     simulation = createTwoFloorMission(sharedMission.data, registry);
     activeArtwork = sharedMission.images;
     scene = simulation.cameraScene();
@@ -122,26 +225,28 @@ function chooseMission() {
     simulation = createTwoFloorMission(builtIn, registry);
     scene = simulation.cameraScene();
   } else {
-    scene = registry.mission(picker.value);
+    scene = registry.mission(id);
     simulation = createSimulation(scene);
   }
   const observation = simulation.observe();
-  $('package-attribution').hidden = picker.value !== 'shared-mission' || !activeArtwork.size;
+  $('package-attribution').hidden = id !== 'shared-mission' || !activeArtwork.size;
   describeControls(Boolean(simulation.cameraScene), observation.hasElevators ?? false, observation.total !== 0);
   resetMission();
 }
-picker.addEventListener('change', chooseMission);
-chooseMission();
+
 
 function requestRecovery() {
   if (simulation.observe().phase === 'running') recover = true;
 }
 function toggleMap() {
-  mc.hidden = !mc.hidden;
+  $('show-map').checked = mc.hidden;
+  mc.hidden = !$('show-map').checked;
 }
 
+$('show-map').onchange = () => { mc.hidden = !$('show-map').checked; };
+
 window.addEventListener('keydown', event => {
-  if (!$('editor').hidden || ['SELECT', 'INPUT', 'TEXTAREA'].includes(event.target?.tagName)) return;
+  if ($('play-screen').hidden || ['SELECT', 'INPUT', 'TEXTAREA'].includes(event.target?.tagName)) return;
   const key = event.key.toLowerCase();
   if (Object.hasOwn(movementKeys, key)) {
     event.preventDefault();
@@ -171,11 +276,12 @@ for (const button of document.querySelectorAll('[data-key]')) {
     button.addEventListener(type, event => touch.delete(event.pointerId));
   }
 }
-$('start').onclick = () => {
+function startMission() {
   clearControls();
   simulation.start();
   $('overlay').hidden = true;
-};
+}
+$('start').onclick = startMission;
 function requestElevator() {
   if (simulation.observe().hasElevators && simulation.observe().phase === 'running') elevator = true;
 }
@@ -233,15 +339,19 @@ setupMissionEditor({
     resolveMissionRobots(mission, registry);
     resolveMissionRules(mission);
   },
+  showView,
   testPlay: (draftSimulation, images, failures) => {
     testingDraft = true;
     clearControls();
     simulation = draftSimulation;
     activeArtwork = images;
-    $('package-status').textContent = failures.length ? 'Using fallback artwork for: ' + failures.join(', ') : '';
+    $('test-artwork-status').hidden = failures.length === 0;
+    $('test-artwork-status').textContent = failures.length ? 'Using fallback artwork for: ' + failures.join(', ') : '';
     scene = simulation.cameraScene();
-    picker.disabled = true;
-    $('create-mission').hidden = true;
+    $('leave-mission').hidden = true;
+    $('active-mission').textContent = 'Test play · ' + scene.definition.title;
+    playView = 'play-screen';
+    showView(playView, 'active-mission');
     $('exit-test').hidden = false;
     const { hasElevators, total } = simulation.observe();
     describeControls(true, hasElevators, total > 0);
@@ -251,9 +361,10 @@ setupMissionEditor({
   exitTest: () => {
     if (!testingDraft) return;
     testingDraft = false;
-    picker.disabled = false;
+    $('leave-mission').hidden = false;
     $('exit-test').hidden = true;
-    chooseMission();
+    $('test-artwork-status').hidden = true;
+    playView = 'mission-selection';
   }
 });
 
@@ -279,9 +390,7 @@ missionPackagePicker.onchange = async () => {
     const check = createTwoFloorMission(mission, registry);
     const { images, failures } = await decodeSessionArtwork(check);
     const bundled = dependencies.map(({ id, version }) => id + ' ' + version).join(', ');
-    if (!window.confirm('Play "' + mission.title + '"? This package includes ' + check.artwork().size +
-        ' custom image(s). Bundled dependencies: ' + bundled + '.')) return;
-    if (!$('editor').hidden) throw Error('Return to the game before opening a mission ZIP.');
+    if ($('mission-selection').hidden) return;
     const credits = $('package-credits');
     credits.replaceChildren();
     for (const record of [...check.artwork().values(), ...check.libraryArtwork().values()]) {
@@ -290,13 +399,9 @@ missionPackagePicker.onchange = async () => {
       credits.append(li);
     }
     sharedMission = { data: mission, images };
-    if (!sharedOption) {
-      sharedOption = new Option(mission.title, 'shared-mission');
-      picker.add(sharedOption);
-    } else sharedOption.text = mission.title;
-    picker.value = 'shared-mission';
-    chooseMission();
-    status.textContent = 'Mission package opened. Press Start mission.' +
+    renderCards();
+    openBriefing('shared-mission');
+    status.textContent = 'Mission ZIP opened. Bundled dependencies: ' + bundled + '.' +
       (failures.length ? ' Using fallback artwork for: ' + failures.join(', ') : '');
   } catch (error) {
     status.textContent = 'Could not open mission ZIP. ' + error.message;
