@@ -26,7 +26,10 @@ function resolveMissionArtwork(input) {
   }
   const ref = kind => overrides[kind] ?? mission.artLibraryRef + '/' + kind;
   for (const floor of mission.floors) {
+    const defaultWall = floor.wallArtRef === undefined && !overrides.wall;
     floor.wallArtRef ??= ref('wall');
+    const theme = builtInArtwork.libraries.find(item => item.id === mission.artLibraryRef);
+    if (defaultWall && theme.wallVariants) floor.wallArtVariants = theme.wallVariants;
     floor.floorArtRef ??= ref('floor');
   }
   for (const target of mission.targets) target.appearanceRef ??= ref('target');
@@ -57,6 +60,7 @@ function missionLibraryArtwork(mission) {
   }
   for (const floor of mission.floors) {
     include(floor.wallArtRef, 'wall');
+    for (const ref of floor.wallArtVariants ?? []) include(ref, 'wall');
     include(floor.floorArtRef, 'floor');
   }
   for (const target of mission.targets) include(target.appearanceRef, 'target');
