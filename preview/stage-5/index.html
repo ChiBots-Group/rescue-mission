@@ -66,6 +66,7 @@ body[data-display=dashboard] #lift[data-travel=true]{background:#4b3d64;border-c
 #editor fieldset label{display:inline-flex;gap:6px;align-items:center;margin:4px 10px 4px 0}
 #editor input[type=number]{width:5em}
 #artwork-preview{max-width:128px;max-height:96px;object-fit:contain}
+#library-art-preview{width:80px;height:80px;image-rendering:pixelated;background:#101719;border:1px solid #54686e}
 #artwork-license-guide{padding:10px 12px;background:#24383e;border:1px solid #54767d;border-radius:6px;margin-bottom:10px}
 #artwork-license-guide h4{margin:0}
 #artwork-license-guide a{color:#a1e5d1}
@@ -208,6 +209,28 @@ body[data-display=dashboard] #lift[data-travel=true]{background:#4b3d64;border-c
       <p id="artwork-credit"></p><p>Use artwork you have permission to share and include its credit.</p>
     </fieldset>
   </details>
+  <details id="asset-library-panel">
+    <summary>Built-in artwork library</summary>
+    <div class="options">
+      <label>Library <select id="asset-library"></select></label>
+      <label>Use for <select id="asset-usage">
+        <option value="wall">Walls on current floor</option>
+        <option value="floor">Current floor surface</option>
+        <option value="target">Selected rescue target</option>
+        <option value="elevator">Selected elevator endpoint</option>
+        <option value="obstacle">Selected obstacle</option>
+        <option value="door">Selected decorative doorway</option>
+        <option value="zone">Selected mission zone</option>
+        <option value="robot">Mission robot overlay</option>
+      </select></label>
+      <label>Artwork <select id="asset-pick"></select></label>
+      <button id="apply-library-art" type="button">Apply Artwork</button>
+      <button id="reset-library-art" type="button">Restore Default Artwork</button>
+    </div>
+    <img id="library-art-preview" alt="Preview of the selected built-in artwork">
+    <p id="library-art-credit"></p>
+    <p>For entity artwork, first choose the entity under Entity properties.</p>
+  </details>
   <details id="target-group-panel">
     <summary>Target groups</summary>
     <div class="options">
@@ -310,6 +333,7 @@ body[data-display=dashboard] #lift[data-travel=true]{background:#4b3d64;border-c
 const builtInRecords = [{"formatVersion":1,"kind":"asset","id":"core/person","source":"procedural","colors":["#e7a82b","#f5d8a4","#fff0ac"]},{"formatVersion":1,"kind":"asset","id":"core/marker","source":"procedural","colors":["#559fe7","#cceeff","#f4faff"]},{"formatVersion":1,"kind":"target","id":"core/victim","assetRef":"core/person","reach":1.15,"facing":0.55},{"formatVersion":1,"kind":"target","id":"core/marker-target","assetRef":"core/marker","reach":0.8,"facing":0.55},{"formatVersion":1,"kind":"robot","id":"core/prototype-rover","radius":0.19,"speed":1.8,"turnSpeed":2.25,"title":"Prototype Rover","gripperReach":1.15},{"formatVersion":1,"kind":"robot","id":"core/compact-rover","title":"Compact Rover","radius":0.15,"speed":1.55,"turnSpeed":2.75,"gripperReach":0.75},{"formatVersion":1,"kind":"robot","id":"core/scout-rover","title":"Scout Rover","radius":0.13,"speed":2.1,"turnSpeed":2.5,"gripperReach":0},{"formatVersion":1,"kind":"world","id":"prototype/world","tiles":["1111111111111","1000001000001","1000001000001","1000000000001","1110111110111","1000001000001","1000001000001","1000000000001","1011111111101","1000000000001","1000000000001","1111111111111"],"home":{"x":2.5,"y":10.2},"spawn":{"x":2.5,"y":10.2,"heading":-1.5707963267948966},"target":{"x":10.5,"y":1.7,"definitionRef":"core/victim"}},{"formatVersion":1,"kind":"mission","id":"prototype/rescue","title":"Prototype 0.1 compatibility mission","worldRef":"prototype/world","robotRef":"core/prototype-rover","deliveryRadius":0.85},{"formatVersion":1,"kind":"world","id":"training/world","tiles":["1111111","1000001","1000001","1000001","1111111"],"home":{"x":1.5,"y":2.5},"spawn":{"x":1.5,"y":2.5,"heading":0},"target":{"x":4.5,"y":2.5,"definitionRef":"core/marker-target"}},{"formatVersion":1,"kind":"mission","id":"training/recovery","title":"Training Room","worldRef":"training/world","robotRef":"core/prototype-rover","deliveryRadius":0.7},{"formatVersion":1,"kind":"manifest","id":"core/foundation","packageVersion":"0.2.0","entryMissionRefs":["prototype/rescue","training/recovery"]},{"formatVersion":1,"kind":"draft","id":"training/example-draft","missionRef":"training/recovery"}];
 const twoFloorData = {"title":"Two-Floor Rescue","robotRef":"core/prototype-rover","capacityUnits":1,"elevatorTiming":{"doorSeconds":0.3,"travelSeconds":0.9},"spawn":{"floorId":"ground","x":1.5,"y":2.5,"heading":0},"floors":[{"id":"ground","label":"Ground Floor","tiles":["1111111","1000001","1000001","1000001","1111111"]},{"id":"upper","label":"Upper Floor","tiles":["1111111","1000001","1000001","1000001","1111111"]}],"endpoints":[{"id":"ground-lift","floorId":"ground","destinationId":"upper-lift","bidirectional":true,"capacity":1,"range":0.9,"x":4.5,"y":2.5,"arrivalHeading":0},{"id":"upper-lift","floorId":"upper","destinationId":"ground-lift","bidirectional":true,"capacity":1,"range":0.9,"x":4.5,"y":2.5,"arrivalHeading":3.141592653589793}],"zone":{"id":"home","floorId":"ground","x":1.5,"y":2.5,"radius":0.75},"targets":[{"id":"blue","floorId":"upper","x":2.9,"y":2.5,"units":1,"definitionRef":"core/marker-target"},{"id":"gold","floorId":"upper","x":1.5,"y":2.5,"units":1,"definitionRef":"core/victim"}],"objectives":[{"id":"deliver-both","targets":["blue","gold"],"countState":"delivered","requiredCount":2,"zoneId":"home"}]};
 const navigationData = {"title":"Navigation Challenge","robotRef":"core/compact-rover","capacityUnits":1,"spawn":{"floorId":"course","x":1.5,"y":1.5,"heading":1.5707963267948966},"floors":[{"id":"course","label":"Navigation Course","tiles":["111111111","100000001","100000001","100000001","100000001","100000001","111111111"]}],"fixtures":[{"id":"barrier-1","type":"obstacle","floorId":"course","x":3.5,"y":1.5},{"id":"barrier-2","type":"obstacle","floorId":"course","x":3.5,"y":2.5},{"id":"barrier-3","type":"obstacle","floorId":"course","x":3.5,"y":3.5},{"id":"barrier-4","type":"obstacle","floorId":"course","x":5.5,"y":3.5},{"id":"barrier-5","type":"obstacle","floorId":"course","x":5.5,"y":4.5},{"id":"barrier-6","type":"obstacle","floorId":"course","x":5.5,"y":5.5}],"endpoints":[],"elevatorTiming":{"doorSeconds":0.3,"travelSeconds":0.9},"zone":{"id":"finish","floorId":"course","x":7.5,"y":5.5,"radius":0.65},"targets":[],"objectives":[{"id":"navigate","title":"Reach the green zone","type":"visit-zone","zoneId":"finish"}]};
+const builtInArtworkData = {"formatVersion":1,"id":"chibots-artwork","version":"0.1.0","libraries":[{"id":"generic-starter","title":"Generic Starter","description":"Original training-course textures and sprites."},{"id":"classic-inspired","title":"Classic-Inspired · provisional","description":"Original preview artwork for the historical mission. Colors and details are illustrative."}],"assets":[{"id":"generic-starter/wall","library":"generic-starter","usage":"wall","title":"Wall texture","width":16,"height":16,"mime":"image/png","creator":"ChiBots project preview","license":"Preview artwork; publication license pending ChiBots review","provenance":"Original procedural pixel art made for the Stage 5 preview.","data":"iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAALElEQVR4nGMwC47+TwlmABFFcxfixITkB4kBFIUBqTaiyw8CA0bTwWg6AGIA7I5o/6eKJe4AAAAASUVORK5CYII="},{"id":"generic-starter/floor","library":"generic-starter","usage":"floor","title":"Floor texture","width":16,"height":16,"mime":"image/png","creator":"ChiBots project preview","license":"Preview artwork; publication license pending ChiBots review","provenance":"Original procedural pixel art made for the Stage 5 preview.","data":"iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAALElEQVR4nGMwC47+j4yL5i5EwYTkGYaBAaRqQJcfDgYMfCwMvAEDHwsDbgAAjh1JH+4VSUEAAAAASUVORK5CYII="},{"id":"generic-starter/target","library":"generic-starter","usage":"target","title":"Rescue target","width":16,"height":16,"mime":"image/png","creator":"ChiBots project preview","license":"Preview artwork; publication license pending ChiBots review","provenance":"Original procedural pixel art made for the Stage 5 preview.","data":"iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAARklEQVR4nGNgoCUomrvwPwiTrREdjxpApAFvNvj9NwuO/g+iYRphfBAmaACyYmTDiDYAn2YQn2gDcLmEpDDAZthICANSAQB49/9NyessLgAAAABJRU5ErkJggg=="},{"id":"generic-starter/elevator","library":"generic-starter","usage":"elevator","title":"Elevator frame","width":16,"height":16,"mime":"image/png","creator":"ChiBots project preview","license":"Preview artwork; publication license pending ChiBots review","provenance":"Original procedural pixel art made for the Stage 5 preview.","data":"iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAPElEQVR4nGNgGDSgaO7C/282+MExIT6GAaRoBvFxGkCsS7AagNVkHBbhDAOyDcApQaxLiTVgNAyGZRgAAHH15ElG7MeBAAAAAElFTkSuQmCC"},{"id":"generic-starter/obstacle","library":"generic-starter","usage":"obstacle","title":"Solid obstacle","width":16,"height":16,"mime":"image/png","creator":"ChiBots project preview","license":"Preview artwork; publication license pending ChiBots review","provenance":"Original procedural pixel art made for the Stage 5 preview.","data":"iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAVklEQVR4nGMomrvwPyWYAZljFhxNFMZpADGGYHUBugQxmmF8BmQN+AzBJodhAD6F2AzGagA2f+JzFVYDsBmCSw1tDKDICxQFIkXRSFFCojgpUzUzkYoBhMBPf93462UAAAAASUVORK5CYII="},{"id":"generic-starter/door","library":"generic-starter","usage":"door","title":"Decorative doorway","width":16,"height":16,"mime":"image/png","creator":"ChiBots project preview","license":"Preview artwork; publication license pending ChiBots review","provenance":"Original procedural pixel art made for the Stage 5 preview.","data":"iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAPElEQVR4nGNgGDSgaO7C/282+MExIT6GAaRoBvFxGkCsS7AagNVkHBbhDAOyDcApQaxLiTVgNAyGZRgAAHH15ElG7MeBAAAAAElFTkSuQmCC"},{"id":"generic-starter/zone","library":"generic-starter","usage":"zone","title":"Mission zone","width":16,"height":16,"mime":"image/png","creator":"ChiBots project preview","license":"Preview artwork; publication license pending ChiBots review","provenance":"Original procedural pixel art made for the Stage 5 preview.","data":"iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAPElEQVR4nGNQrwv4j46DNhXAMSF5Bko0g/gMlGhGMYAczXADyNUMNoASzSgGkBsbDJRoxhqNo+lgRKYDAJEZI78prQbCAAAAAElFTkSuQmCC"},{"id":"generic-starter/robot","library":"generic-starter","usage":"robot","title":"Robot gripper overlay","width":16,"height":16,"mime":"image/png","creator":"ChiBots project preview","license":"Preview artwork; publication license pending ChiBots review","provenance":"Original procedural pixel art made for the Stage 5 preview.","data":"iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAJElEQVR4nGNgGDSgaO7C/yBMtrpRA0YNoIoBbzb4/ScFDyMDADSI9wmHNDMZAAAAAElFTkSuQmCC"},{"id":"classic-inspired/wall","library":"classic-inspired","usage":"wall","title":"Wall texture","width":16,"height":16,"mime":"image/png","creator":"ChiBots project preview","license":"Preview artwork; publication license pending ChiBots review","provenance":"Original procedural pixel art made for the Stage 5 preview. Provisional styling; colors and geometry are illustrative.","data":"iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAALElEQVR4nGPwdXX4TwlmABHLp5TixITkB4kBFIUBqTaiyw8CA0bTwWg6AGIAHgNiz0ST5FUAAAAASUVORK5CYII="},{"id":"classic-inspired/floor","library":"classic-inspired","usage":"floor","title":"Floor texture","width":16,"height":16,"mime":"image/png","creator":"ChiBots project preview","license":"Preview artwork; publication license pending ChiBots review","provenance":"Original procedural pixel art made for the Stage 5 preview. Provisional styling; colors and geometry are illustrative.","data":"iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAALElEQVR4nGPwdXX4j4yXTylFwYTkGYaBAaRqQJcfDgYMfCwMvAEDHwsDbgAAig9AH76vwN8AAAAASUVORK5CYII="},{"id":"classic-inspired/target","library":"classic-inspired","usage":"target","title":"Rescue target","width":16,"height":16,"mime":"image/png","creator":"ChiBots project preview","license":"Preview artwork; publication license pending ChiBots review","provenance":"Original procedural pixel art made for the Stage 5 preview. Provisional styling; colors and geometry are illustrative.","data":"iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAARklEQVR4nGNgoCVYPqX0PwiTrREdjxpApAFPOrz++7o6/AfRMI0wPggTNABZMbJhRBuATzOIT7QBuFxCUhhgM2wkhAGpAACUVvTVskPyjgAAAABJRU5ErkJggg=="},{"id":"classic-inspired/elevator","library":"classic-inspired","usage":"elevator","title":"Elevator frame","width":16,"height":16,"mime":"image/png","creator":"ChiBots project preview","license":"Preview artwork; publication license pending ChiBots review","provenance":"Original procedural pixel art made for the Stage 5 preview. Provisional styling; colors and geometry are illustrative. The frame references an eyewitness account of an elevator button bar.","data":"iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAO0lEQVR4nGNgGDRg+ZTS/086vOCYEB/DAFI0g/g4DSDWJVgNwGoyDotwhgHZBuCUINalxBowGgbDMgwArvDYGWF0KAoAAAAASUVORK5CYII="},{"id":"classic-inspired/obstacle","library":"classic-inspired","usage":"obstacle","title":"Solid obstacle","width":16,"height":16,"mime":"image/png","creator":"ChiBots project preview","license":"Preview artwork; publication license pending ChiBots review","provenance":"Original procedural pixel art made for the Stage 5 preview. Provisional styling; colors and geometry are illustrative.","data":"iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAVklEQVR4nGNYPqX0PyWYAZnj6+pAFMZpADGGYHUBugQxmmF8BmQN+AzBJodhAD6F2AzGagA2f+JzFVYDsBmCSw1tDKDICxQFIkXRSFFCojgpUzUzkYoBpwFHD6mZ64UAAAAASUVORK5CYII="},{"id":"classic-inspired/door","library":"classic-inspired","usage":"door","title":"Decorative doorway","width":16,"height":16,"mime":"image/png","creator":"ChiBots project preview","license":"Preview artwork; publication license pending ChiBots review","provenance":"Original procedural pixel art made for the Stage 5 preview. Provisional styling; colors and geometry are illustrative.","data":"iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAO0lEQVR4nGNgGDRg+ZTS/086vOCYEB/DAFI0g/g4DSDWJVgNwGoyDotwhgHZBuCUINalxBowGgbDMgwArvDYGWF0KAoAAAAASUVORK5CYII="},{"id":"classic-inspired/zone","library":"classic-inspired","usage":"zone","title":"Mission zone","width":16,"height":16,"mime":"image/png","creator":"ChiBots project preview","license":"Preview artwork; publication license pending ChiBots review","provenance":"Original procedural pixel art made for the Stage 5 preview. Provisional styling; colors and geometry are illustrative.","data":"iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAPElEQVR4nGNQrwv4j46DNhXAMSF5Bko0g/gMlGhGMYAczXADyNUMNoASzSgGkBsbDJRoxhqNo+lgRKYDAJEZI78prQbCAAAAAElFTkSuQmCC"},{"id":"classic-inspired/robot","library":"classic-inspired","usage":"robot","title":"Robot gripper overlay","width":16,"height":16,"mime":"image/png","creator":"ChiBots project preview","license":"Preview artwork; publication license pending ChiBots review","provenance":"Original procedural pixel art made for the Stage 5 preview. Provisional styling; colors and geometry are illustrative.","data":"iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAJElEQVR4nGNgGDRg+ZTS/yBMtrpRA0YNoIoBTzq8/pOCh5EBAEpF7UlgHumIAAAAAElFTkSuQmCC"}]};
 'use strict';
 
 const contentTypes = ['world', 'mission', 'robot', 'target', 'asset', 'manifest', 'draft'];
@@ -848,6 +872,39 @@ if (typeof module === 'object') {
 
 'use strict';
 
+const builtInArtwork = typeof module === 'object' ? require('../content/artwork-library.json') : builtInArtworkData;
+const libraryItems = new Map(builtInArtwork.assets.map(asset => [asset.id, Object.freeze(asset)]));
+
+function getLibraryArtwork(ref, usage) {
+  const record = libraryItems.get(ref);
+  if (!record || record.usage !== usage) throw Error('Unknown or incompatible ' + usage + ' artwork: ' + ref);
+  return record;
+}
+
+function missionLibraryArtwork(mission) {
+  const used = new Map();
+  function include(ref, usage) {
+    if (ref === undefined) return;
+    if (usage === 'target' && (ref === 'core/person' || ref === 'core/marker' || String(ref).startsWith('user-art/'))) return;
+    const record = getLibraryArtwork(ref, usage);
+    used.set(record.id, record);
+  }
+  for (const floor of mission.floors) {
+    include(floor.wallArtRef, 'wall');
+    include(floor.floorArtRef, 'floor');
+  }
+  for (const target of mission.targets) include(target.appearanceRef, 'target');
+  for (const endpoint of mission.endpoints) include(endpoint.artworkRef, 'elevator');
+  for (const fixture of mission.fixtures ?? []) include(fixture.artworkRef, fixture.type);
+  include(mission.zone.artworkRef, 'zone');
+  include(mission.robotArtRef, 'robot');
+  return used;
+}
+
+if (typeof module === 'object') module.exports = { builtInArtwork, getLibraryArtwork, missionLibraryArtwork };
+
+'use strict';
+
 // Stage 5 exchange uses standard ZIP STORE entries. Keeping the data stored
 // makes the extracted byte count known before allocation and requires no
 // inflater in the portable browser bundle.
@@ -974,6 +1031,7 @@ const rescueClearAt = typeof module === 'object' ? require('./content.js').clear
 const definePortals = typeof module === 'object' ? require('./floor-transitions.js').createPortals : createPortals;
 const defineCustody = typeof module === 'object' ? require('./rescue-custody.js').createCustody : createCustody;
 const rescueArt = typeof module === 'object' ? require('./mission-artwork.js').validateMissionArtwork : validateMissionArtwork;
+const rescueLibrary = typeof module === 'object' ? require('./artwork-library.js').missionLibraryArtwork : missionLibraryArtwork;
 const rescueObjectives = typeof module === 'object' ? require('./rescue-events.js') : { validateObjectives, resolveObjectives };
 
 function resolveMissionRobots(mission, registry) {
@@ -1038,6 +1096,10 @@ function createTwoFloorMission(input, registry, selectedRobotRef = input.robotRe
       const column = Math.floor(fixture.x);
       floor.obstacleTiles ??= new Set();
       floor.obstacleTiles.add(column + ':' + row);
+      if (fixture.artworkRef) {
+        floor.obstacleArt ??= new Map();
+        floor.obstacleArt.set(column + ':' + row, fixture.artworkRef);
+      }
       floor.tiles[row] = floor.tiles[row].slice(0, column) + '1' + floor.tiles[row].slice(column + 1);
     }
   }
@@ -1050,13 +1112,14 @@ function createTwoFloorMission(input, registry, selectedRobotRef = input.robotRe
   }
   const portal = definePortals(floors, endpoints, Math.max(...allowedRobots.map(entry => entry.radius)));
   const artwork = rescueArt(mission);
+  const libraryArtwork = rescueLibrary(mission);
   const definitions = new Map();
   for (const target of targets) {
     if (!target.id || definitions.has(target.id) || !traversable(target)) {
       throw Error('Invalid rescue target: ' + target.id);
     }
     const definition = registry.get(target.definitionRef, 'target');
-    const custom = artwork.get(target.appearanceRef);
+    const custom = artwork.get(target.appearanceRef) ?? libraryArtwork.get(target.appearanceRef);
     const asset = custom ? { ...registry.get(definition.assetRef, 'asset'), artworkId: custom.id }
       : registry.get(target.appearanceRef ?? definition.assetRef, 'asset');
     definitions.set(target.id, { definition, asset });
@@ -1243,8 +1306,12 @@ function createTwoFloorMission(input, registry, selectedRobotRef = input.robotRe
     const floor = floors.get(pose.floorId);
     const cargo = carried();
     return {
-      world: { tiles: floor.tiles, obstacleTiles: floor.obstacleTiles, home: zone.floorId === floor.id ? { x: zone.x, y: zone.y } : null },
+      world: { tiles: floor.tiles, obstacleTiles: floor.obstacleTiles, obstacleArt: floor.obstacleArt, home: zone.floorId === floor.id ? { x: zone.x, y: zone.y } : null },
       definition: { title: mission.title, deliveryRadius: zone.radius },
+      wallArtRef: floor.wallArtRef,
+      floorArtRef: floor.floorArtRef,
+      zoneArtRef: zone.artworkRef,
+      robotArtRef: mission.robotArtRef,
       asset: cargo ? definitions.get(cargo.id).asset : defaultAsset,
       doors: fixtures.filter(fixture => fixture.type === 'door' && fixture.floorId === floor.id),
       elevators: endpoints.filter(endpoint => endpoint.floorId === floor.id),
@@ -1255,7 +1322,7 @@ function createTwoFloorMission(input, registry, selectedRobotRef = input.robotRe
   }
   if (mission.capacityUnits !== 1) throw Error('The preview requires a one-slot robot.');
   reset();
-  return Object.freeze({ start, reset, step, observe, snapshot, cameraScene, artwork: () => new Map(artwork) });
+  return Object.freeze({ start, reset, step, observe, snapshot, cameraScene, artwork: () => new Map(artwork), libraryArtwork: () => new Map(libraryArtwork) });
 }
 
 if (typeof module === 'object') module.exports = { createTwoFloorMission, resolveMissionRobots, resolveMissionRules };
@@ -1264,6 +1331,8 @@ if (typeof module === 'object') module.exports = { createTwoFloorMission, resolv
 
 const draftFormatVersion = 1;
 const draftHistoryLimit = 100;
+const targetLibraryArtIds = () => (typeof module === 'object' ? require('./artwork-library.js').builtInArtwork : builtInArtwork)
+  .assets.filter(asset => asset.usage === 'target').map(asset => asset.id);
 const maxDraftFloors = 12;
 
 function validFloorSize(width, height) {
@@ -1601,7 +1670,7 @@ function createMissionDraft(template) {
       updated[record.type === 'zone' ? 'radius' : 'range'] = radius;
     }
     if (record.type === 'target') {
-      if (!['core/person', 'core/marker', ...(world.artwork ?? []).map(record => record.id)].includes(appearance)) throw Error('Choose a target appearance.');
+      if (!['core/person', 'core/marker', ...(world.artwork ?? []).map(record => record.id), ...targetLibraryArtIds()].includes(appearance)) throw Error('Choose a target appearance.');
       updated.appearanceRef = appearance;
     }
     if (record.type === 'elevator' && world.endpoints.some(endpoint =>
@@ -1728,6 +1797,29 @@ function createMissionDraft(template) {
     redo.length = 0;
   }
 
+  function applyLibraryArtwork(usage, floorId, entityKey, ref, lookup) {
+    if (ref) lookup(ref, usage);
+    return edit(next => {
+      let record;
+      let field = 'artworkRef';
+      if (usage === 'floor' || usage === 'wall') {
+        record = next.floors.find(floor => floor.id === floorId);
+        field = usage === 'floor' ? 'floorArtRef' : 'wallArtRef';
+      } else if (usage === 'robot') {
+        record = next;
+        field = 'robotArtRef';
+      } else {
+        const selected = entitiesOf(next).find(entry => entry.key === entityKey);
+        if (selected?.type !== usage) throw Error('Select a ' + usage + ' in Entity properties first.');
+        record = selected.entity;
+        if (usage === 'target') field = 'appearanceRef';
+      }
+      if (!record) throw Error('Choose a floor or entity.');
+      if (ref) record[field] = ref;
+      else delete record[field];
+    });
+  }
+
   function attachArtwork(targetId, metadata, bytes, normalize, validate) {
     const target = world.targets.find(entry => entry.id === targetId);
     if (!target) throw Error('Select a rescue target before adding artwork.');
@@ -1753,7 +1845,7 @@ function createMissionDraft(template) {
 
   return Object.freeze({
     snapshot, dirty, paint, paintStroke, renameFloor, moveFloor, title, addFloor, assessResize, resizeFloor, place, placePair, remove,
-    setEntity, duplicateEntity, setMissionSettings, attachArtwork, openDraft, revision: () => revision, addTargetGroup, setTargetGroup, removeTargetGroup, addObjective, setObjective, removeObjective, newDraft, exportDraft, replaceDraft,
+    setEntity, duplicateEntity, setMissionSettings, applyLibraryArtwork, attachArtwork, openDraft, revision: () => revision, addTargetGroup, setTargetGroup, removeTargetGroup, addObjective, setObjective, removeObjective, newDraft, exportDraft, replaceDraft,
     undo: () => moveHistory(undo, redo),
     redo: () => moveHistory(redo, undo),
     canUndo: () => Boolean(undo.length),
@@ -1769,6 +1861,7 @@ const packageZip = typeof module === 'object' ? require('./mission-zip.js') : { 
 const packageArt = typeof module === 'object' ? require('./mission-artwork.js') :
   { artworkFromBase64, normalizeArtwork, validateMissionArtwork };
 const packageDraft = typeof module === 'object' ? require('./mission-draft.js').assertEditableDraft : assertEditableDraft;
+const packageLibrary = typeof module === 'object' ? require('./artwork-library.js') : { builtInArtwork, missionLibraryArtwork };
 const packageTextLimit = 1024 * 1024;
 const packageBuiltIns = { id: 'core/foundation', version: '0.2.0' };
 
@@ -1777,9 +1870,14 @@ function exportMissionPackage(mission, kind = 'missionPackage') {
   if (!['missionPackage', 'artworkDraft'].includes(kind)) throw Error('Unsupported package type.');
   const art = packageArt.validateMissionArtwork(mission);
   const { artwork, ...definition } = mission;
+  const library = packageLibrary.missionLibraryArtwork(mission);
   const files = new Map();
   const manifest = {
     formatVersion: 1, kind, title: mission.title, builtIns: packageBuiltIns, entry: 'mission.json', artwork: []
+  };
+  if (library.size) manifest.artworkLibrary = {
+    id: packageLibrary.builtInArtwork.id,
+    version: packageLibrary.builtInArtwork.version
   };
   const usedArtwork = new Set(mission.targets.map(target => target.appearanceRef));
   for (const [id, record] of art) {
@@ -1810,6 +1908,11 @@ function importMissionPackage(bytes) {
       manifest.entry !== 'mission.json' || !Array.isArray(manifest.artwork) || manifest.artwork.length > 24) {
     throw Error('Unsupported mission package or built-in content version.');
   }
+  if (manifest.artworkLibrary !== undefined &&
+      (manifest.artworkLibrary?.id !== packageLibrary.builtInArtwork.id ||
+        manifest.artworkLibrary?.version !== packageLibrary.builtInArtwork.version)) {
+    throw Error('This mission needs a different built-in artwork library version.');
+  }
   const definition = readJson('mission.json');
   packageDraft(definition);
   if (Object.hasOwn(definition, 'artwork') || manifest.title !== definition.title) throw Error('Invalid package mission definition.');
@@ -1828,6 +1931,8 @@ function importMissionPackage(bytes) {
   if (expected.size !== files.size) throw Error('The archive includes undeclared files.');
   const mission = { ...definition, ...(artwork.length ? { artwork } : {}) };
   packageArt.validateMissionArtwork(mission);
+  const library = packageLibrary.missionLibraryArtwork(mission);
+  if (library.size && !manifest.artworkLibrary) throw Error('Built-in artwork dependency is missing from the manifest.');
   return { kind: manifest.kind, mission };
 }
 
@@ -1843,6 +1948,9 @@ function collectDraftDiagnostics(mission, validate, robotRef, references = {}) {
   const report = (severity, code, message, location = {}) => issues.push({ severity, code, message, ...location });
   const error = (code, message, location) => report('error', code, message, location);
   const warning = (code, message, location) => report('warning', code, message, location);
+  const catalogAssetIds = typeof module === 'object'
+    ? require('./artwork-library.js').builtInArtwork.assets.map(asset => asset.id)
+    : builtInArtwork.assets.map(asset => asset.id);
   const floors = new Map(mission.floors.map(floor => [floor.id, floor]));
   const endpoints = new Map(mission.endpoints.map(endpoint => [endpoint.id, endpoint]));
   const obstacles = new Set((mission.fixtures ?? []).filter(entry => entry.type === 'obstacle')
@@ -1873,7 +1981,7 @@ function collectDraftDiagnostics(mission, validate, robotRef, references = {}) {
       }
     }
     if (type === 'target' && ((references.targetIds && !references.targetIds.includes(entity.definitionRef)) ||
-        (entity.appearanceRef && references.assetIds && !references.assetIds.includes(entity.appearanceRef) && !(mission.artwork ?? []).some(record => record.id === entity.appearanceRef)))) {
+        (entity.appearanceRef && references.assetIds && !references.assetIds.includes(entity.appearanceRef) && !catalogAssetIds.includes(entity.appearanceRef) && !(mission.artwork ?? []).some(record => record.id === entity.appearanceRef)))) {
       error('TARGET_ASSET', name + ' references missing target content. Select a built-in appearance or replace the target.', location);
     }
   }
@@ -2109,6 +2217,38 @@ function artworkLicenseValue(choice, details) {
 
 if (typeof module === 'object') module.exports = { rememberArtworkCreator, artworkLicenseValue };
 
+const libraryPixels = new WeakMap();
+
+async function decodeSessionArtwork(simulation) {
+  const imports = await decodeMissionArtwork(simulation.artwork(), decodeBrowserArtwork);
+  const failures = [];
+  await Promise.all([...simulation.libraryArtwork()].map(async ([id, record]) => {
+    try {
+      const image = await decodeBrowserArtwork(artworkFromBase64(record.data), record);
+      const staging = document.createElement('canvas');
+      staging.width = record.width;
+      staging.height = record.height;
+      const pixels = staging.getContext('2d', { willReadFrequently: true });
+      pixels.drawImage(image, 0, 0);
+      libraryPixels.set(image, pixels.getImageData(0, 0, record.width, record.height).data);
+      imports.set(id, image);
+    } catch {
+      failures.push(id);
+    }
+  }));
+  return { images: imports, failures };
+}
+
+function sampleLibraryPixel(image, x, y) {
+  const pixels = image && libraryPixels.get(image);
+  if (!pixels) return null;
+  const column = Math.floor((x - Math.floor(x)) * image.naturalWidth);
+  const row = Math.floor((y - Math.floor(y)) * image.naturalHeight);
+  const start = (row * image.naturalWidth + column) * 4;
+  return 'rgba(' + pixels[start] + ',' + pixels[start + 1] + ',' + pixels[start + 2] + ',' +
+    pixels[start + 3] / 255 + ')';
+}
+
 'use strict';
 
 function setupMissionEditor({ template, robots, references, validate, validateSettings, testPlay, exitTest }) {
@@ -2309,8 +2449,11 @@ function setupMissionEditor({ template, robots, references, validate, validateSe
     $('inspect-y').value = entity ? Math.floor(entity.y) + 1 : '';
     $('inspect-heading').value = String(entity?.heading ?? entity?.arrivalHeading ?? 0);
     $('inspect-radius').value = entity?.radius ?? entity?.range ?? '';
-    const art = (mission.artwork ?? []).find(entry => entry.id === entity?.appearanceRef);
+    const art = (mission.artwork ?? []).find(entry => entry.id === entity?.appearanceRef) ??
+      builtInArtwork.assets.find(entry => entry.id === entity?.appearanceRef && entry.usage === 'target');
     fillPicker($('inspect-art'), [['core/person', 'Gold target'], ['core/marker', 'Blue target'],
+      ...builtInArtwork.assets.filter(entry => entry.usage === 'target')
+        .map(entry => [entry.id, builtInArtwork.libraries.find(library => library.id === entry.library).title + ' target']),
       ...(mission.artwork ?? []).map(entry => [entry.id, entry.title])],
     entity?.appearanceRef ?? (entity?.definitionRef === 'core/marker-target' ? 'core/marker' : 'core/person'));
     $('custom-artwork').hidden = record?.type !== 'target';
@@ -2500,6 +2643,11 @@ function setupMissionEditor({ template, robots, references, validate, validateSe
     $('play-screen').hidden = true;
     $('create-mission').hidden = true;
     if (!floorPicker.options.length) syncFloors();
+    if (!libraryPicker.options.length) {
+      fillPicker(libraryPicker, builtInArtwork.libraries.map(library => [library.id, library.title]), 'generic-starter');
+      usagePicker.value = 'wall';
+      syncLibraryPicker();
+    }
     draw();
     $('edit-title').focus();
   }
@@ -2689,6 +2837,33 @@ function setupMissionEditor({ template, robots, references, validate, validateSe
     draw();
     status.textContent = 'Mission settings updated.';
   });
+  const libraryPicker = $('asset-library');
+  const usagePicker = $('asset-usage');
+  const assetPicker = $('asset-pick');
+  function syncLibraryPicker() {
+    const available = builtInArtwork.assets.filter(asset =>
+      asset.library === libraryPicker.value && asset.usage === usagePicker.value);
+    fillPicker(assetPicker, available.map(asset => [asset.id, asset.title]));
+    const asset = available.find(entry => entry.id === assetPicker.value);
+    if (!asset) return;
+    $('library-art-preview').src = 'data:' + asset.mime + ';base64,' + asset.data;
+    $('library-art-credit').textContent = asset.creator + ' · ' + asset.license + '. ' + asset.provenance;
+  }
+  libraryPicker.onchange = syncLibraryPicker;
+  usagePicker.onchange = syncLibraryPicker;
+  assetPicker.onchange = syncLibraryPicker;
+
+  function applyLibrary(ref) {
+    applyEdit(() => {
+      draft.applyLibraryArtwork(usagePicker.value, floorPicker.value, $('inspect-entity').value,
+        ref, getLibraryArtwork);
+      draw();
+      status.textContent = ref ? 'Built-in artwork applied.' : 'Default artwork restored.';
+    });
+  }
+  $('apply-library-art').onclick = () => applyLibrary(assetPicker.value);
+  $('reset-library-art').onclick = () => applyLibrary(undefined);
+
   $('edit-validate').onclick = () => {
     try {
       validateDraft();
@@ -2698,8 +2873,8 @@ function setupMissionEditor({ template, robots, references, validate, validateSe
       status.textContent = error.message;
     }
   };
-  function startTest(simulation, images) {
-    testPlay(simulation, images);
+  function startTest(simulation, images, failures) {
+    testPlay(simulation, images, failures);
     testing = true;
     editor.hidden = true;
     $('play-screen').hidden = false;
@@ -2708,10 +2883,10 @@ function setupMissionEditor({ template, robots, references, validate, validateSe
     const revision = draft.revision();
     try {
       const simulation = validateDraft($('test-robot').value || undefined);
-      const records = simulation.artwork();
-      const images = records.size ? await decodeMissionArtwork(records, decodeBrowserArtwork) : new Map();
+      const decoded = simulation.artwork().size || simulation.libraryArtwork().size
+        ? await decodeSessionArtwork(simulation) : { images: new Map(), failures: [] };
       if (revision !== draft.revision() || editor.hidden) return;
-      startTest(simulation, images);
+      startTest(simulation, decoded.images, decoded.failures);
     } catch (error) {
       status.textContent = error.message;
     }
@@ -2843,12 +3018,39 @@ const notices = {
 };
 function render(scene, p, observation){const { world, definition, asset } = scene;
 const elevators = scene.elevators ?? [];
+const images = scene.artworkImages ?? new Map();
+const floorPicture = images.get(scene.floorArtRef);
+const zonePicture = images.get(scene.zoneArtRef);
+const wallPicture = images.get(scene.wallArtRef);
 const { tiles: LEVEL, home: HOME, target: VICTIM } = world;
 const [bodyColor, faceColor, trimColor] = asset.colors;
 const  horizon=H*.48,proj=W/(2*Math.tan(FOV/2));let g=ctx.createLinearGradient(0,0,0,horizon);g.addColorStop(0,'#19262b');g.addColorStop(1,'#465359');ctx.fillStyle=g;ctx.fillRect(0,0,W,horizon);g=ctx.createLinearGradient(0,horizon,0,H);g.addColorStop(0,'#41494a');g.addColorStop(1,'#222a2b');ctx.fillStyle=g;ctx.fillRect(0,horizon,W,H-horizon);
 // Floor projection: checker tiles and green deployment zone.
-for(let sy=Math.ceil(horizon)+2;sy<H;sy+=3){let dist=.5*proj/(sy-horizon);for(let sx=0;sx<W;sx+=4){let lateral=(sx-W/2)/proj*dist,wx=p.x+Math.cos(p.heading)*dist-Math.sin(p.heading)*lateral,wy=p.y+Math.sin(p.heading)*dist+Math.cos(p.heading)*lateral;if(elevators.some(elevator => Math.hypot(wx-elevator.x,wy-elevator.y)<elevator.range)){ctx.fillStyle='#7359ac';ctx.fillRect(sx,sy,4,3)}else if(HOME && Math.hypot(wx-HOME.x,wy-HOME.y)<definition.deliveryRadius){ctx.fillStyle=((Math.floor(wx*5)+Math.floor(wy*5))%2===0)?'#327d58':'#28694b';ctx.fillRect(sx,sy,4,3)}else if((Math.floor(wx)+Math.floor(wy))%2===0){ctx.fillStyle='rgba(190,210,204,.035)';ctx.fillRect(sx,sy,4,3)}}}
-for(let x=0;x<W;x+=2){let a=p.heading+Math.atan((x-W/2)/proj),r=castRay(world,p.x,p.y,a),d=Math.max(.04,r.d*Math.cos(a-p.heading)),h=proj/d,top=horizon-h*.5,shade=Math.max(.22,1/(1+d*.15))*(r.side?.75:1),stripe=(Math.floor(r.u*8)%8===0)?.82:1,base=world.obstacleTiles?.has(r.mx+':'+r.my)?[151,99,54]:(r.mx+r.my)%2===0?[119,132,130]:[145,150,138];ctx.fillStyle=`rgb(${base.map(v=>Math.floor(v*shade*stripe)).join(',')})`;ctx.fillRect(x,top,2,h);ctx.fillStyle=`rgba(18,26,28,${.45*shade})`;ctx.fillRect(x,top+h*.84,2,h*.035);depth[x]=depth[x+1]=d;}
+for(let sy=Math.ceil(horizon)+2;sy<H;sy+=3){let dist=.5*proj/(sy-horizon);for(let sx=0;sx<W;sx+=4){let lateral=(sx-W/2)/proj*dist,wx=p.x+Math.cos(p.heading)*dist-Math.sin(p.heading)*lateral,wy=p.y+Math.sin(p.heading)*dist+Math.cos(p.heading)*lateral;if(elevators.some(elevator => Math.hypot(wx-elevator.x,wy-elevator.y)<elevator.range)){ctx.fillStyle='#7359ac';ctx.fillRect(sx,sy,4,3)}else if(HOME && Math.hypot(wx-HOME.x,wy-HOME.y)<definition.deliveryRadius){ctx.fillStyle=sampleLibraryPixel(zonePicture,wx,wy)??(((Math.floor(wx*5)+Math.floor(wy*5))%2===0)?'#327d58':'#28694b');ctx.fillRect(sx,sy,4,3)}else if(floorPicture||(Math.floor(wx)+Math.floor(wy))%2===0){ctx.fillStyle=sampleLibraryPixel(floorPicture,wx,wy)??'rgba(190,210,204,.035)';ctx.fillRect(sx,sy,4,3)}}}
+for (let x = 0; x < W; x += 2) {
+  const angle = p.heading + Math.atan((x - W / 2) / proj);
+  const ray = castRay(world, p.x, p.y, angle);
+  const distance = Math.max(.04, ray.d * Math.cos(angle - p.heading));
+  const height = proj / distance;
+  const top = horizon - height / 2;
+  const shade = Math.max(.22, 1 / (1 + distance * .15)) * (ray.side ? .75 : 1);
+  const cell = ray.mx + ':' + ray.my;
+  const obstacle = world.obstacleTiles?.has(cell);
+  const material = obstacle ? images.get(world.obstacleArt?.get(cell)) : wallPicture;
+  if (material) {
+    const u = Math.floor((ray.u - Math.floor(ray.u)) * material.naturalWidth);
+    ctx.drawImage(material, u, 0, 1, material.naturalHeight, x, top, 2, height);
+    ctx.fillStyle = 'rgba(0,0,0,' + (1 - shade) + ')';
+  } else {
+    const base = obstacle ? [151, 99, 54] : (ray.mx + ray.my) % 2 === 0 ? [119, 132, 130] : [145, 150, 138];
+    const stripe = Math.floor(ray.u * 8) % 8 === 0 ? .82 : 1;
+    ctx.fillStyle = 'rgb(' + base.map(value => Math.floor(value * shade * stripe)).join(',') + ')';
+  }
+  ctx.fillRect(x, top, 2, height);
+  ctx.fillStyle = 'rgba(18,26,28,' + (.45 * shade) + ')';
+  ctx.fillRect(x, top + height * .84, 2, height * .035);
+  depth[x] = depth[x + 1] = distance;
+}
 // Project an open elevator frame onto its approach pad, with wall occlusion.
 function drawFrame(elevator, color) {
   if (!elevator) return;
@@ -2864,9 +3066,15 @@ function drawFrame(elevator, color) {
   const top = bottom - height;
   const left = center - width / 2;
   const thickness = Math.max(3, width * .08);
+  const picture = images.get(elevator.artworkRef);
   ctx.fillStyle = color;
   for (let x = Math.max(0, Math.floor(left)); x < Math.min(W, left + width); x++) {
     if (depth[x] < z) continue;
+    if (picture) {
+      const u = Math.min(picture.naturalWidth - 1, Math.floor((x - left) * picture.naturalWidth / width));
+      if (u >= 0) ctx.drawImage(picture, u, 0, 1, picture.naturalHeight, x, top, 1, height);
+      continue;
+    }
     const edge = x < left + thickness || x > left + width - thickness;
     ctx.fillRect(x, top, 1, edge ? height : thickness);
   }
@@ -2905,7 +3113,11 @@ if (picture) {
 const [bodyColor, faceColor, trimColor] = sprite.asset.colors;
 let dx=sprite.x-p.x,dy=sprite.y-p.y,z=dx*Math.cos(p.heading)+dy*Math.sin(p.heading),l=-dx*Math.sin(p.heading)+dy*Math.cos(p.heading);if(z>.05){let cx=W/2+proj*l/z,sz=proj*.46/z,cy=horizon+proj*.25/z;for(let x=Math.max(0,Math.floor(cx-sz/2));x<Math.min(W,cx+sz/2);x++){if(depth[x]<z)continue;let u=(x-cx)/(sz/2);if(Math.abs(u)<.85){ctx.fillStyle=bodyColor;ctx.fillRect(x,cy-sz*.28,1,sz*.65)}if(Math.abs(u)<.55){let h=Math.sqrt(1-(u/.55)**2)*sz*.23;ctx.fillStyle=faceColor;ctx.fillRect(x,cy-sz*.44-h,1,h*2)}if(Math.abs(u)<.2){ctx.fillStyle=trimColor;ctx.fillRect(x,cy-sz*.05,1,sz*.15)}}}}
 // Robot nose, gripper and crosshair.
-ctx.fillStyle='#b69b42';ctx.beginPath();ctx.moveTo(W*.29,H);ctx.lineTo(W*.37,H*.9);ctx.lineTo(W*.63,H*.9);ctx.lineTo(W*.71,H);ctx.fill();ctx.strokeStyle='#a8b9bd';ctx.lineWidth=9;ctx.beginPath();ctx.moveTo(W*.36,H*.96);ctx.lineTo(W*.29,H*.84);ctx.lineTo(W*.32,H*.8);ctx.moveTo(W*.64,H*.96);ctx.lineTo(W*.71,H*.84);ctx.lineTo(W*.68,H*.8);ctx.stroke();if(p.carrying&&!scene.artworkImages?.has(asset.artworkId)){ctx.fillStyle=bodyColor;ctx.fillRect(W*.44,H*.82,W*.12,H*.12);ctx.fillStyle=faceColor;ctx.beginPath();ctx.arc(W*.5,H*.82,18,0,Math.PI*2);ctx.fill()}const carriedPicture = p.carrying && scene.artworkImages?.get(asset.artworkId);
+const robotPicture = images.get(scene.robotArtRef);
+if (robotPicture) ctx.drawImage(robotPicture, W * .23, H * .63, W * .54, H * .37);
+else {
+ctx.fillStyle='#b69b42';ctx.beginPath();ctx.moveTo(W*.29,H);ctx.lineTo(W*.37,H*.9);ctx.lineTo(W*.63,H*.9);ctx.lineTo(W*.71,H);ctx.fill();ctx.strokeStyle='#a8b9bd';ctx.lineWidth=9;ctx.beginPath();ctx.moveTo(W*.36,H*.96);ctx.lineTo(W*.29,H*.84);ctx.lineTo(W*.32,H*.8);ctx.moveTo(W*.64,H*.96);ctx.lineTo(W*.71,H*.84);ctx.lineTo(W*.68,H*.8);ctx.stroke();}
+if(p.carrying&&!scene.artworkImages?.has(asset.artworkId)){ctx.fillStyle=bodyColor;ctx.fillRect(W*.44,H*.82,W*.12,H*.12);ctx.fillStyle=faceColor;ctx.beginPath();ctx.arc(W*.5,H*.82,18,0,Math.PI*2);ctx.fill()}const carriedPicture = p.carrying && scene.artworkImages?.get(asset.artworkId);
 if (carriedPicture) ctx.drawImage(carriedPicture, W * .44, H * .82, W * .12, H * .12);
 ctx.strokeStyle=observation.recoveryAvailable?'#86ffbe':'#d2e0de88';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(W/2-10,horizon);ctx.lineTo(W/2+10,horizon);ctx.moveTo(W/2,horizon-10);ctx.lineTo(W/2,horizon+10);ctx.stroke();
 if(!mc.hidden){m.fillStyle='#111b1e';m.fillRect(0,0,160,160);const s=Math.min(150/LEVEL[0].length,138/LEVEL.length),ox=5,oy=11;LEVEL.forEach((row,y)=>[...row].forEach((v,x)=>{m.fillStyle=world.obstacleTiles?.has(x+':'+y)?'#a6693a':v==='1'?'#748380':'#26373a';m.fillRect(ox+x*s,oy+y*s,s-.6,s-.6)}));if(HOME){m.fillStyle='#62d197';m.fillRect(ox+(HOME.x-.65)*s,oy+(HOME.y-.65)*s,1.3*s,1.3*s);}
@@ -3197,11 +3409,12 @@ setupMissionEditor({
     resolveMissionRobots(mission, registry);
     resolveMissionRules(mission);
   },
-  testPlay: (draftSimulation, images) => {
+  testPlay: (draftSimulation, images, failures) => {
     testingDraft = true;
     clearControls();
     simulation = draftSimulation;
     activeArtwork = images;
+    $('package-status').textContent = failures.length ? 'Using fallback artwork for: ' + failures.join(', ') : '';
     scene = simulation.cameraScene();
     picker.disabled = true;
     $('create-mission').hidden = true;
@@ -3236,13 +3449,13 @@ missionPackagePicker.onchange = async () => {
     const { kind, mission } = importMissionPackage(new Uint8Array(await file.arrayBuffer()));
     if (kind !== 'missionPackage') throw Error('Use Open draft in the editor for artwork drafts.');
     const check = createTwoFloorMission(mission, registry);
-    const images = await decodeMissionArtwork(check.artwork(), decodeBrowserArtwork);
-    if (!window.confirm('Play "' + mission.title + '"? This package includes ' + images.size +
+    const { images, failures } = await decodeSessionArtwork(check);
+    if (!window.confirm('Play "' + mission.title + '"? This package includes ' + check.artwork().size +
         ' custom image(s) and uses the bundled ChiBots library.')) return;
     if (!$('editor').hidden) throw Error('Return to the game before opening a mission ZIP.');
     const credits = $('package-credits');
     credits.replaceChildren();
-    for (const record of check.artwork().values()) {
+    for (const record of [...check.artwork().values(), ...check.libraryArtwork().values()]) {
       const li = document.createElement('li');
       li.textContent = record.title + ' · ' + record.creator + ' · ' + record.license;
       credits.append(li);
@@ -3254,7 +3467,8 @@ missionPackagePicker.onchange = async () => {
     } else sharedOption.text = mission.title;
     picker.value = 'shared-mission';
     chooseMission();
-    status.textContent = 'Mission package opened. Press Start mission.';
+    status.textContent = 'Mission package opened. Press Start mission.' +
+      (failures.length ? ' Using fallback artwork for: ' + failures.join(', ') : '');
   } catch (error) {
     status.textContent = 'Could not open mission ZIP. ' + error.message;
   } finally {
