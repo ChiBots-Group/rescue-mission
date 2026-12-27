@@ -31,6 +31,7 @@ function applyDisplay() {
   const mode = modePicker.value;
   document.body.dataset.display = mode;
   savePreference(displayStorageKey, mode);
+  updateLayoutPreview();
   if (mode === 'classic') cameraView.insertBefore(hud, $('overlay'));
   else $('telemetry').append(hud);
 }
@@ -40,8 +41,15 @@ const previewPalettes = {
   workshop: { accent: '#91dce8', panel: '#394b58', console: '#26313a', edge: '#8196a3', background: 'grid' },
   night: { accent: '#bda4ff', panel: '#30274b', console: '#181529', edge: '#75649d', background: 'glow' }
 };
+function updateLayoutPreview() {
+  const preview = document.querySelector?.('#skin-preview .skin-preview-console');
+  if (!preview) return;
+  preview.dataset.layout = modePicker.value;
+  preview.dataset.map = String($('show-map').checked);
+  $('layout-preview-caption').textContent = 'Layout preview · ' + modePicker.options[modePicker.selectedIndex].text;
+}
 function updateSkinPreview() {
-  const preview = document.querySelector?.('.skin-preview-console');
+  const preview = document.querySelector?.('#skin-preview .skin-preview-console');
   if (!preview) return;
   const palette = previewPalettes[skinPicker.value] ?? previewPalettes.ems;
   for (const key of ['accent', 'panel', 'console', 'edge']) {
@@ -186,6 +194,7 @@ function missionTitle(id) {
   return (builtInRescues.get(id) ?? registry.get(id, 'mission')).title;
 }
 
+const openPackageCard = $('open-package-card');
 function renderCards() {
   const cards = $('mission-cards');
   cards.replaceChildren();
@@ -208,6 +217,7 @@ function renderCards() {
     button.onclick = () => openBriefing(id);
     cards.append(button);
   }
+  cards.append(openPackageCard);
 }
 
 function openBriefing(id) {
@@ -215,6 +225,7 @@ function openBriefing(id) {
   selectedMission = id;
   chooseMission(id);
   const objective = simulation.observe();
+  $('navigation-quick-start').hidden = id !== 'navigation-challenge';
   $('briefing-title').textContent = missionTitle(id);
   $('briefing-goal').textContent = missionGoals.get(id) ?? $('intro').textContent;
   const steps = [
@@ -326,6 +337,7 @@ function requestRecovery() {
   if (simulation.observe().phase === 'running') recover = true;
 }
 function applyMapVisibility() {
+  updateLayoutPreview();
   const visible = $('show-map').checked;
   $('map-panel').hidden = !visible;
   mc.hidden = !visible;
