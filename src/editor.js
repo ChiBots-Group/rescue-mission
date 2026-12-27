@@ -3,18 +3,33 @@
 function setupMissionEditor({ template, robots, references, validate, validateSettings, testPlay, exitTest, showView }) {
   const editor = $('editor');
   const draft = createMissionDraft(template);
-  const editorPanels = { layout: 'editor-layout-panel', library: 'editor-library-panel',
-    robots: 'editor-robots-panel', objectives: 'editor-objectives-panel', help: 'editor-help-panel' };
+  const builtInRobots = robots.slice();
+  let selectedRobot = builtInRobots[0].id;
+  const editorPanels = { mission: 'editor-mission-panel', maps: 'editor-layout-panel',
+    library: 'editor-library-panel', robots: 'editor-robots-panel', files: 'editor-files-panel', help: 'editor-help-panel' };
   function selectEditorTab(tab) {
     for (const [key, id] of Object.entries(editorPanels)) $(id).hidden = key !== tab;
+    $('editor-map-toolbar').hidden = tab !== 'maps';
     for (const button of document.querySelectorAll('[data-editor-tab]')) {
-      button.setAttribute('aria-pressed', String(button.dataset.editorTab === tab));
+      const selected = button.dataset.editorTab === tab;
+      button.setAttribute('aria-selected', String(selected));
+      button.tabIndex = selected ? 0 : -1;
     }
   }
   for (const button of document.querySelectorAll('[data-editor-tab]')) {
     button.onclick = () => selectEditorTab(button.dataset.editorTab);
+    button.onkeydown = event => {
+      const tabs = [...document.querySelectorAll('[data-editor-tab]')];
+      const index = tabs.indexOf(button);
+      const next = event.key === 'ArrowRight' ? (index + 1) % tabs.length :
+        event.key === 'ArrowLeft' ? (index + tabs.length - 1) % tabs.length :
+        event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : -1;
+      if (next < 0) return;
+      event.preventDefault();
+      selectEditorTab(tabs[next].dataset.editorTab);
+      tabs[next].focus();
+    };
   }
-
   const floorPicker = $('edit-floor');
   const grid = $('edit-grid');
   const viewport = $('edit-plan');
@@ -80,8 +95,7 @@ function setupMissionEditor({ template, robots, references, validate, validateSe
     const tool = { layout: 'wall', entities: 'spawn', elevator: 'elevator' }[step];
     firstEndpoint = null;
     if (tool) toolPicker.value = tool;
-    if (step === 'objectives') selectEditorTab('objectives');
-    else selectEditorTab('layout');
+    selectEditorTab(step === 'objectives' ? 'mission' : 'maps');
   }
 
   function chooseStarter(mode) {
@@ -117,6 +131,8 @@ function setupMissionEditor({ template, robots, references, validate, validateSe
   }
 
   function jumpToIssue(issue) {
+    selectEditorTab(issue.panel === 'mission-settings' ? 'robots' :
+      ['objective-panel', 'target-group-panel'].includes(issue.panel) || issue.field === 'edit-title' ? 'mission' : 'maps');
     const mission = draft.snapshot();
     const floor = mission.floors.find(entry => entry.id === issue.floorId);
     if (floor) floorPicker.value = floor.id;
@@ -331,7 +347,21 @@ function setupMissionEditor({ template, robots, references, validate, validateSe
     }
   }
 
+  function syncRobotProfiles(mission) {
+    robots = [...builtInRobots, ...(mission.customRobots ?? [])];
+    if (!robots.some(robot => robot.id === selectedRobot)) selectedRobot = robots[0].id;
+    fillPicker($('robot-profile'), robots.map(robot => [robot.id, robot.title]), selectedRobot);
+    const robot = robots.find(item => item.id === selectedRobot);
+    $('robot-title').value = robot.title;
+    $('robot-radius').value = robot.radius;
+    $('robot-speed').value = robot.speed;
+    $('robot-turn').value = robot.turnSpeed;
+    $('robot-grip').value = robot.gripperReach ?? 0;
+    $('delete-robot-profile').disabled = !selectedRobot.startsWith('user-robot/');
+  }
+
   function syncMissionSettings(mission) {
+    syncRobotProfiles(mission);
     const allowed = mission.allowedRobotRefs ?? [mission.robotRef];
     fillChecks('allowed-robots', 'Allowed robots', robots.map(robot => [robot.id, robot.title ?? robot.id]), allowed);
     fillPicker($('default-robot'), robots.map(robot => [robot.id, robot.title ?? robot.id]), mission.robotRef);
@@ -463,7 +493,9 @@ function setupMissionEditor({ template, robots, references, validate, validateSe
     showView('editor');
     if (!floorPicker.options.length) syncFloors();
     draw();
-    $('edit-title').focus();
+    document.querySelectorAll('[data-editor-tab]').forEach(button => {
+      if (button.getAttribute('aria-selected') === 'true') button.focus();
+    });
   }
 
   $('create-mission').onclick = () => {
@@ -471,6 +503,7 @@ function setupMissionEditor({ template, robots, references, validate, validateSe
     else show();
   };
   $('new-mission').onclick = () => {
+    selectEditorTab('mission');
     $('new-mission-options').hidden = false;
     $('new-one-floor').focus();
   };
@@ -632,6 +665,55 @@ function setupMissionEditor({ template, robots, references, validate, validateSe
     draw();
     status.textContent = 'Objective updated.';
   });
+  $('robot-profile').onchange = () => {
+    selectedRobot = $('robot-profile').value;
+    syncRobotProfiles(draft.snapshot());
+  };
+  function saveRobotFromForm(copy) {
+    const profile = { title: $('robot-title').value.trim(), radius: Number($('robot-radius').value),
+      speed: Number($('robot-speed').value), turnSpeed: Number($('robot-turn').value),
+      gripperReach: Number($('robot-grip').value) };
+    const existing = !copy && selectedRobot.startsWith('user-robot/') ? selectedRobot : null;
+    selectedRobot = draft.saveRobotProfile(profile, existing);
+    draw();
+    $('robot-editor-status').textContent = 'Robot saved to this mission.';
+  }
+  function robotAction(action) {
+    try { action(); } catch (error) { $('robot-editor-status').textContent = error.message; }
+  }
+  $('save-robot-profile').onclick = () => robotAction(() => saveRobotFromForm(false));
+  $('copy-robot-profile').onclick = () => robotAction(() => saveRobotFromForm(true));
+  $('new-robot-profile').onclick = () => {
+    selectedRobot = builtInRobots[0].id;
+    syncRobotProfiles(draft.snapshot());
+    $('robot-title').value = 'My robot';
+    $('robot-title').focus();
+  };
+  $('delete-robot-profile').onclick = () => applyEdit(() => {
+    draft.removeRobotProfile(selectedRobot);
+    selectedRobot = builtInRobots[0].id;
+    draw();
+    $('robot-editor-status').textContent = 'Custom robot removed.';
+  });
+  function selectedRobotProfile() { return robots.find(robot => robot.id === selectedRobot); }
+  $('export-robot-json').onclick = () =>
+    downloadMissionFile(JSON.stringify(robotTransfer(selectedRobotProfile()), null, 2), 'application/json', 'chibots-robot.json');
+  $('export-robot-zip').onclick = () =>
+    downloadMissionFile(writeRobotZip(selectedRobotProfile()), 'application/zip', 'chibots-robot.zip');
+  $('import-robot').onchange = async () => {
+    const input = $('import-robot');
+    const file = input.files[0];
+    input.value = '';
+    if (!file) return;
+    try {
+      if (file.size > 65536) throw Error('Robot file exceeds 64 KB.');
+      const robot = file.name.toLowerCase().endsWith('.zip')
+        ? readRobotZip(new Uint8Array(await file.arrayBuffer())) : readRobotTransfer(JSON.parse(await file.text()));
+      selectedRobot = draft.saveRobotProfile(robot);
+      draw();
+      $('robot-editor-status').textContent = 'Robot imported as a custom copy.';
+    } catch (error) { $('robot-editor-status').textContent = error.message; }
+  };
   $('mission-timer').onchange = syncTimerFields;
   $('default-robot').onchange = syncRobotWarning;
   $('allowed-robots').addEventListener('change', syncRobotWarning);
@@ -809,11 +891,6 @@ function setupMissionEditor({ template, robots, references, validate, validateSe
     $('save-artwork-credits').disabled = !image;
     $('apply-mission-artwork').disabled = !image || !$('inspect-entity').value.startsWith('target:');
   }
-  $('open-my-artwork').onclick = () => {
-    artworkDetails.open = true;
-    showImageDetails();
-    missionImages.focus();
-  };
   artworkDetails.addEventListener('toggle', () => {
     if (!artworkDetails.open) return;
     const image = draft.snapshot().artwork?.find(entry => entry.id === missionImages.value);
