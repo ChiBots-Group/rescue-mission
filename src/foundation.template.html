@@ -250,6 +250,64 @@ body[data-skin=night] #operator-panel{border:1px solid var(--panel-edge);border-
 body[data-skin=night] #operator-panel .bottom button{border-radius:18px;box-shadow:inset 0 0 8px #aa83ff22}
 
 .about-brand{margin:12px 0 20px;max-width:320px}.about-brand img{display:block;width:100%;height:auto;border-radius:8px}.about-brand figcaption{font-size:.85rem;color:#a9bdb9;margin-top:5px}
+#skin-preview{max-width:520px;margin:12px 0}#skin-preview h3{margin:4px 0}
+.skin-preview-console{padding:10px;border:2px solid var(--preview-edge,#688071);border-top:5px solid var(--preview-accent,#f1ac48);border-radius:8px;background-color:var(--preview-console,#192822)}
+.skin-preview-console[data-pattern=grid]{background-image:linear-gradient(90deg,#ffffff0c 1px,transparent 1px),linear-gradient(#ffffff0c 1px,transparent 1px);background-size:16px 16px}
+.skin-preview-console[data-pattern=diagonal]{background-image:repeating-linear-gradient(135deg,transparent 0 18px,#ffffff09 18px 20px)}
+.skin-preview-console[data-pattern=glow]{background-image:radial-gradient(ellipse at top right,#a78bfa40,transparent 60%)}
+.skin-preview-hud,.skin-preview-controls{display:flex;gap:6px;justify-content:space-between}
+.skin-preview-hud span,.skin-preview-controls span{padding:5px 8px;border:1px solid var(--preview-edge);background:var(--preview-panel);border-radius:5px;font-size:.75rem}
+.skin-preview-hud span:first-child{border-left:3px solid var(--preview-accent)}
+.skin-preview-camera{margin:6px 0;background:#26363b}.skin-preview-camera svg{display:block;width:100%;height:80px}
+body[data-robot-background=grid] #operator-panel{background-image:linear-gradient(90deg,#ffffff0c 1px,transparent 1px),linear-gradient(#ffffff0c 1px,transparent 1px);background-size:16px 16px}
+body[data-robot-background=diagonal] #operator-panel{background-image:repeating-linear-gradient(135deg,transparent 0 18px,#ffffff09 18px 20px)}
+body[data-robot-background=glow] #operator-panel{background-image:radial-gradient(ellipse at top right,#a78bfa40,transparent 60%)}
+body[data-robot-background=plain] #operator-panel{background-image:none}
+
+.mission-controls-guide { margin:1.25rem 0; padding:1.25rem; border:1px solid var(--line, #72838b); border-radius:16px; background:rgba(110,135,145,.08); }
+.mission-controls-guide h3 { margin:0 0 1rem; }
+.controls-guide-grid { display:grid; grid-template-columns:minmax(140px,1fr) minmax(170px,1fr); gap:1.5rem; align-items:center; }
+.controls-drive { text-align:center; }
+.controls-keys { display:grid; grid-template-columns:repeat(3, 2.9rem); gap:.25rem; justify-content:center; margin-bottom:.7rem; }
+.controls-keys kbd:first-child { grid-column:2; }
+.mission-controls-guide kbd { display:inline-grid; place-items:center; min-width:2.5rem; height:2.5rem; padding:0 .35rem; border:1px solid #81939b; border-bottom:3px solid #81939b; border-radius:7px; background:rgba(120,145,155,.15); font:700 1rem system-ui,sans-serif; color:inherit; box-sizing:border-box; }
+.controls-keys kbd { width:2.9rem; height:2.9rem; font-size:1.25rem; }
+.controls-drive small,.controls-support small { display:block; opacity:.8; margin-top:.3rem; }
+.controls-actions { display:grid; gap:.55rem; margin:0; padding:0; list-style:none; }
+.controls-actions li { display:flex; align-items:center; gap:.7rem; }
+.controls-support { border-top:1px solid #81939b66; margin-top:1.2rem; padding-top:1rem; display:flex; align-items:flex-start; gap:.7rem; }
+.controls-support svg { width:25px; height:25px; flex:none; }
+#instructions { font-size:.9rem; opacity:.8; margin-bottom:0; }
+@media(max-width:520px) { .controls-guide-grid { grid-template-columns:1fr; gap:1rem; } }
+
+.robot-editor-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,320px);gap:1rem;align-items:start}
+.robot-editor-layout fieldset{display:flex;flex-wrap:wrap;gap:.7rem;align-items:end;margin:0 0 .8rem}
+.robot-editor-layout label{display:grid;gap:.25rem;max-width:100%}
+.robot-preview{padding:.8rem;border:1px solid #688071;border-radius:10px;position:sticky;top:1rem}
+.robot-preview h4{margin:0 0 .6rem}
+.robot-grip-preview{min-height:100px;background:#26363b;display:grid;place-items:center;margin:6px 0}
+.robot-grip-preview svg,.robot-grip-preview img{width:100%;height:110px;object-fit:contain}
+.robot-preview-console .skin-preview-controls{flex-wrap:wrap}
+.skin-preview-console[data-layout]{display:grid;gap:5px;max-width:100%;grid-template-areas:"hud hud" "camera map" "camera goal" "controls controls";grid-template-columns:2fr 1fr}
+.skin-preview-console[data-layout=console]{grid-template-areas:"camera hud" "camera map" "camera goal" "controls controls";grid-template-columns:1.5fr 1fr}
+.skin-preview-console[data-layout=touch]{grid-template-areas:"hud map" "camera camera" "goal goal" "controls controls"}
+.skin-preview-console[data-map=false]{grid-template-areas:"hud hud" "camera camera" "goal goal" "controls controls"}
+.skin-preview-console[data-layout=console][data-map=false]{grid-template-areas:"camera hud" "camera goal" "controls controls"}
+.preview-hud{grid-area:hud}.skin-preview-console[data-layout] .skin-preview-camera{grid-area:camera;margin:0;align-self:center}
+.preview-map{grid-area:map;background:var(--preview-panel);border:1px solid var(--preview-edge);border-radius:4px}
+.preview-map svg{display:block;width:100%;height:42px}
+[data-map=false] .preview-map{display:none}
+.preview-goal{grid-area:goal;background:var(--preview-panel);padding:5px;font-size:.7rem;border:1px solid var(--preview-edge)}
+.skin-preview-console[data-layout] .skin-preview-controls{grid-area:controls;flex-wrap:wrap}
+.room-example{width:max-content;max-width:100%;padding:1rem;border:1px solid #688071;border-radius:8px;background:#17282c;color:#b8e1d1;line-height:1.35}
+.preview-caption{font-size:.85rem;opacity:.8}
+@media(max-width:720px){.robot-editor-layout{grid-template-columns:1fr}.robot-preview{position:static}}
+body.exhibition-active .app-nav,body.exhibition-active header,body.exhibition-active #leave-mission{display:none}
+body.exhibition-active #operator-panel .bottom button{min-height:52px;font-size:1rem}
+#exhibition-screen{padding:clamp(16px,5vw,48px);background:#192c32;border:2px solid #80d2ae;border-radius:12px;text-align:center}
+#exhibition-screen .options{justify-content:center}
+#exhibition-screen button{min-height:52px}
+#exhibition-screen-title{font-size:clamp(24px,5vw,44px)}
 </style></head><body data-display="classic" data-skin="ems"><header>
   <div>
     <small><a class="site-link" href="https://chicagobots.org" target="_blank" rel="noopener noreferrer">CHIBOTS - CHICAGO AREA ROBOTICS GROUP</a></small>
@@ -266,9 +324,24 @@ body[data-skin=night] #operator-panel .bottom button{border-radius:18px;box-shad
 <main id="app">
 <section id="mission-selection" aria-labelledby="play-heading">
   <h2 id="play-heading" tabindex="-1">Choose a mission</h2>
-  <div id="mission-cards"></div>
-  <label>Open mission ZIP <input id="open-mission-package" type="file" accept=".zip,application/zip" aria-describedby="package-help"></label>
-  <p id="package-help" class="muted">To reopen an editable draft, choose Create and use Open draft.</p>
+  <div id="mission-cards">  <button id="open-package-card" class="mission-card" type="button">
+    <svg class="create-tab-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 7h7l2 2h9v11H3z M12 2v10 M8 8l4 4 4-4"/></svg>
+    <strong>Open Mission ZIP</strong><small>Load a shared mission package.</small>
+  </button></div>
+
+</section>
+<section id="open-package" hidden aria-labelledby="open-package-heading">
+  <h2 id="open-package-heading" tabindex="-1">Open Mission ZIP</h2>
+  <p>Choose a playable mission ZIP exported from Create or received from another player.</p>
+  <label>Mission ZIP <input id="open-mission-package" type="file" accept=".zip,application/zip" aria-describedby="package-help"></label>
+  <p id="package-help">Editable drafts open in Create under Save/Load.</p>
+  <button id="open-package-back" type="button">Back to missions</button>
+  <details id="package-format">
+    <summary>Mission ZIP format</summary>
+    <p>Packages include the mission definition, image credits, and required library versions. Dependencies are resolved from the bundled build.</p>
+    <button id="download-package-schema" type="button">Download manifest schema</button>
+    <button id="download-mission-schema" type="button">Download mission schema</button>
+  </details>
 </section>
 <section id="briefing" hidden aria-labelledby="briefing-title">
   <button id="briefing-back" type="button">All missions</button>
@@ -276,6 +349,18 @@ body[data-skin=night] #operator-panel .bottom button{border-radius:18px;box-shad
   <p id="briefing-goal"></p>
   <h3>How to play</h3>
   <ol id="briefing-steps"></ol>
+  <details id="navigation-quick-start" hidden>
+    <summary>Navigation quick start</summary>
+    <p>Use the minimap to locate the green goal. In this simple U-shaped room, drive out through the opening and enter the goal.</p>
+    <pre class="room-example" aria-label="U-shaped room example">###########
+#..#####..#
+#..# S #..#
+#..#   #..#
+#..#   #..#
+#....G....#
+###########</pre>
+    <p># Wall · S Start · G Goal. Turn to face the opening, then drive forward. The example illustrates route planning.</p>
+  </details>
   <details id="package-attribution" hidden><summary>Mission artwork credits</summary><ul id="package-credits"></ul></details>
   <p><button id="briefing-start" class="primary-action" type="button">Start mission</button></p>
 </section>
@@ -425,6 +510,8 @@ body[data-skin=night] #operator-panel .bottom button{border-radius:18px;box-shad
     </aside>
   </div>
   <section id="editor-files-panel" role="tabpanel" hidden aria-label="Save and load">
+  <h3>Save and load missions</h3>
+  <p>Keep an editable draft for later work, or export a playable ZIP to share. Open a draft here to continue editing. Players open playable ZIPs from the Play screen.</p>
   <div class="editor-files">
     <p id="edit-dirty"></p>
     <div class="options compact-options">
@@ -436,15 +523,46 @@ body[data-skin=night] #operator-panel .bottom button{border-radius:18px;box-shad
   </div>
   </section>
   <section id="editor-help-panel" role="tabpanel" hidden aria-label="Editor help">
+  <h3>Creating missions</h3>
   <details id="editor-quick-start" open>
-    <summary id="editor-help-heading">Quick start</summary>
+    <summary>Quick start</summary>
     <ol>
-      <li>Choose <strong>New Mission</strong> for a starter and a guide, or use <strong>Open draft</strong> to continue saved work.</li>
-      <li>Pick a floor, then pick a tool. Try <strong>Wall</strong> and drag across open tiles. <strong>Undo</strong> reverses the stroke.</li>
-      <li>Use <strong>Inspect</strong> and select a marked tile. Edit its properties in the Inspector and choose <strong>Apply Properties</strong>.</li>
-      <li><strong>Validate</strong> lists issues you can jump to. <strong>Test play</strong> runs your draft. End the test to return to editing.</li>
-      <li><strong>Download draft</strong> saves editable work. <strong>Export playable mission ZIP</strong> creates a file other players can open from Play.</li>
+      <li>Choose <strong>New Mission</strong> and select a starter. Use the guide to work through the tabs.</li>
+      <li>In <strong>Maps</strong>, choose a floor and tool. Drag Wall across open tiles. Use Undo or Redo to revise a stroke.</li>
+      <li>Place a Start and Zone. Add targets for a rescue or leave them out for navigation. Select an entity with Inspect to edit its properties.</li>
+      <li>Use <strong>Mission</strong> to set the objective and its requirements. In <strong>Robots</strong>, choose allowed robots and timer or failure rules.</li>
+      <li>Apply a theme in <strong>Artwork</strong>. Validate, then Test play. End the test to return to Create.</li>
+      <li>Use <strong>Save/Load</strong> to download a draft or export a playable mission ZIP.</li>
     </ol>
+  </details>
+  <details><summary>Maps and floor tools</summary>
+    <p>Select a floor to edit it. Pan and Zoom change the view. Fit plan returns to the full floor. Inspect selects existing entities. Remove deletes an entity, while Erase clears a wall tile.</p>
+    <p>Place doors, windows, furniture and objects for visual variety. Elevator endpoints connect floors. Use Manage floors to add, rename, reorder or resize floors. Check the Inspector after placing an entity.</p>
+  </details>
+  <details><summary>Artwork libraries</summary>
+    <p>Choose a theme and select Apply entire library to change the mission's artwork together. Select an artwork slot to preview or replace its image. Enter creator and license information for custom images.</p>
+    <p>Import or export a library as JSON or ZIP. A playable mission ZIP includes its custom artwork and references to built-in libraries.</p>
+  </details>
+  <details><summary>Robot profiles and previews</summary>
+    <p>Choose a built-in robot or a custom profile. Adjust movement and gripper reach, then choose a skin, colors and background. The live preview shows the operator skin and the open or closed gripper.</p>
+    <p>Upload PNG or WebP gripper images if desired. Save as copy creates a custom robot. Robot JSON and ZIP files can be exchanged independently. Choose allowed and default robots in the mission rules below the editor.</p>
+  </details>
+  <details><summary>Objectives and testing</summary>
+    <p>Set the mission title and objective, then choose the targets, destination or duration required by that objective. Use prerequisites to order objectives. Validate identifies problems in the draft. Test play lets you check routes and controls.</p>
+  </details>
+  <details><summary>Save, load and share</summary>
+    <p>Download draft saves editable work. Open draft restores a JSON or ZIP draft in Create. Export playable mission ZIP prepares a package for another player. They can choose Open Mission ZIP at the end of the Play mission list.</p>
+  </details>
+  <details><summary>Navigation quick start · U-shaped room</summary>
+    <p>Start with a single floor. Place the Start inside a U-shaped wall and the Zone outside its opening. Leave the opening wide enough for the robot. Use a navigation objective with no rescue targets.</p>
+    <pre class="room-example" aria-label="Example room with a U-shaped wall, start inside, and goal outside the opening">###########
+#..#####..#
+#..# S #..#
+#..#   #..#
+#..#   #..#
+#....G....#
+###########</pre>
+    <p><strong>#</strong> Wall · <strong>S</strong> Start · <strong>G</strong> Goal. Drive down through the opening to the goal. For a longer route, move the goal around the outside of one arm of the U. Validate and test the route.</p>
   </details>
   </section>
   <section id="editor-library-panel" role="tabpanel" hidden aria-label="Artwork libraries">
@@ -522,17 +640,59 @@ body[data-skin=night] #operator-panel .bottom button{border-radius:18px;box-shad
     <section aria-label="Robot profiles">
       <h3>Robot editor</h3>
       <p>Built-in robots are presets. Save a copy to customize their movement and gripper.</p>
-      <div class="options">
-        <label>Robot <select id="robot-profile"></select></label>
-        <button id="new-robot-profile" type="button">New copy</button>
-        <label>Name <input id="robot-title" maxlength="80"></label>
-        <label>Radius <input id="robot-radius" type="number" min="0.05" max="0.45" step="0.01"></label>
-        <label>Speed <input id="robot-speed" type="number" min="0.1" max="5" step="0.05"></label>
-        <label>Turn speed <input id="robot-turn" type="number" min="0.1" max="8" step="0.05"></label>
-        <label>Gripper reach (0 = none) <input id="robot-grip" type="number" min="0" max="3" step="0.05"></label>
-        <button id="save-robot-profile" type="button">Save robot</button>
-        <button id="copy-robot-profile" type="button">Save as copy</button>
-        <button id="delete-robot-profile" type="button">Delete custom robot</button>
+      <div class="robot-editor-layout">
+      <div>
+        <fieldset><legend>Profile</legend>
+          <label>Robot <select id="robot-profile"></select></label>
+          <button id="new-robot-profile" type="button">New copy</button>
+          <label>Name <input id="robot-title" maxlength="80"></label>
+          <label>Description <input id="robot-description" maxlength="160"></label>
+        </fieldset>
+        <fieldset><legend>Movement and reach</legend>
+          <label>Radius <input id="robot-radius" type="number" min="0.05" max="0.45" step="0.01"></label>
+          <label>Speed <input id="robot-speed" type="number" min="0.1" max="5" step="0.05"></label>
+          <label>Turn speed <input id="robot-turn" type="number" min="0.1" max="8" step="0.05"></label>
+          <label>Gripper reach (0 = none) <input id="robot-grip" type="number" min="0" max="3" step="0.05"></label>
+        </fieldset>
+        <fieldset><legend>Operator skin</legend>
+          <label>Skin <select id="robot-skin"><option value="ems">EMS Robot</option><option value="workshop">Workshop Remote</option><option value="night">Night Console</option></select></label>
+          <label>Background <select id="robot-background"><option value="diagonal">Diagonal</option><option value="grid">Grid</option><option value="glow">Glow</option><option value="plain">Plain</option></select></label>
+          <label>Accent <input id="robot-accent" type="color"></label>
+          <label>Panel <input id="robot-panel" type="color"></label>
+          <label>Console <input id="robot-console" type="color"></label>
+          <label>Border <input id="robot-edge" type="color"></label>
+        </fieldset>
+        <fieldset><legend>Gripper artwork</legend>
+          <label>Gripper graphic <select id="robot-gripper-style"><option value="claw">Mechanical claw</option><option value="none">None</option></select></label>
+          <label>Open gripper PNG/WebP <input id="robot-open-image" type="file" accept="image/png,image/webp"></label>
+          <label>Closed gripper PNG/WebP <input id="robot-closed-image" type="file" accept="image/png,image/webp"></label>
+          <button id="clear-robot-images" type="button">Clear custom gripper images</button>
+        </fieldset>
+        <div class="options"><button id="save-robot-profile" type="button">Save robot</button>
+          <button id="copy-robot-profile" type="button">Save as copy</button>
+          <button id="delete-robot-profile" type="button">Delete custom robot</button></div>
+      </div>
+      <aside class="robot-preview" aria-label="Robot preview">
+        <h4>Live robot preview</h4>
+        <div class="skin-preview-console robot-preview-console" data-pattern="diagonal">
+          <div class="skin-preview-hud"><span>TIME 01:24</span><span>CARGO 0/1</span></div>
+          <div class="robot-grip-preview">
+            <svg id="robot-grip-drawing" viewBox="0 0 240 110" aria-label="Mechanical gripper preview">
+              <g id="preview-jaws" fill="#bac8c9" stroke="#26383d" stroke-width="3" stroke-linejoin="round">
+                <g><path d="M30 110 40 65 62 48 77 60 55 82 52 110Z" fill="#84979d"/><path d="m57 52 18-12 24-5 5 12-26 16z"/><circle cx="64" cy="56" r="6" fill="#d2b55e"/></g>
+                <g transform="translate(240 0) scale(-1 1)"><path d="M30 110 40 65 62 48 77 60 55 82 52 110Z" fill="#84979d"/><path d="m57 52 18-12 24-5 5 12-26 16z"/><circle cx="64" cy="56" r="6" fill="#d2b55e"/></g>
+              </g>
+              <circle id="preview-cargo" cx="120" cy="49" r="16" fill="#f1ac48" stroke="#26383d" stroke-width="3" style="display:none"/>
+            </svg>
+            <img id="robot-grip-image" alt="Custom gripper preview" hidden>
+            <p id="robot-no-grip" hidden>No gripper graphic</p>
+          </div>
+          <div class="skin-preview-controls"><span>Forward</span><span>Recover</span><span>Map</span></div>
+        </div>
+        <div class="options"><button id="preview-grip-open" type="button" aria-pressed="true">Open</button>
+          <button id="preview-grip-closed" type="button" aria-pressed="false">Closed</button></div>
+        <p>Change colors or upload artwork to preview before saving.</p>
+      </aside>
       </div>
       <div class="options">
         <button id="export-robot-json" type="button">Export robot JSON</button>
@@ -634,7 +794,58 @@ body[data-skin=night] #operator-panel .bottom button{border-radius:18px;box-shad
   <label>Accent <input type="color" id="dashboard-accent" value="#f1ac48"></label>
   <button id="reset-skin" type="button">Reset accent</button>
 </div>
-<details><summary>Mission controls</summary><p id="instructions">Start a mission to see its controls.</p></details>
+<section id="skin-preview" aria-label="Skin preview">
+  <h3>Skin preview</h3>
+  <div class="skin-preview-console" data-layout="classic" data-map="true">
+    <div class="preview-hud skin-preview-hud"><span>TIME 01:24</span><span>CARGO 1/1</span></div>
+    <div class="skin-preview-camera" aria-hidden="true">
+      <svg viewBox="0 0 240 90" preserveAspectRatio="none"><path d="M0 90 90 40 150 40 240 90Z" fill="#586568"/><path d="M0 0h65l25 40L0 90Z M240 0h-65l-25 40 90 50Z" fill="#38494e"/><path d="M110 45h20v22h-20z" fill="#53ba89"/></svg>
+    </div>
+    <div class="preview-map" aria-label="Minimap preview"><svg viewBox="0 0 60 45" aria-hidden="true"><path d="M4 4h52v37H4z M20 4v23h20V14h16" fill="none" stroke="#a4b9bd" stroke-width="4"/><circle cx="12" cy="33" r="4" fill="var(--preview-accent)"/></svg></div>
+    <div class="preview-goal">Goal / events</div>
+    <div class="skin-preview-controls"><span>Forward</span><span>Recover</span><span>Map</span></div>
+  </div>
+  <p class="preview-caption" id="layout-preview-caption">Layout preview</p>
+</section>
+<section class="mission-controls-guide" aria-labelledby="mission-controls-heading">
+  <h3 id="mission-controls-heading">Mission controls</h3>
+  <div class="controls-guide-grid">
+    <div class="controls-drive">
+      <div class="controls-keys" aria-label="W, A, S, D keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></div>
+      <strong>Drive and turn</strong>
+      <small>Arrow keys also work</small>
+    </div>
+    <ul class="controls-actions">
+      <li id="guide-recover"><kbd>E</kbd><span>Recover / deliver</span></li>
+      <li id="guide-elevator"><kbd>F</kbd><span>Ride elevator</span></li>
+      <li><kbd>M</kbd><span>Toggle map</span></li>
+      <li><kbd>R</kbd><span>Restart mission</span></li>
+    </ul>
+  </div>
+  <div class="controls-support">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h8c3 0 4 2 5 6l1 4c.5 3-2 4-4 2l-3-3H9l-3 3c-2 2-4.5 1-4-2l1-4c1-4 2-6 5-6Z"/><path d="M7 9v5m-2.5-2.5h5m6-1h.1m2 3h.1"/></svg>
+    <div><strong>Gamepad support</strong><small>Left stick or D-pad to drive. A to recover or deliver. B for elevators.</small><small>Touch controls use the on-screen direction and action buttons.</small></div>
+  </div>
+  <p id="instructions">Start a mission to see its specific controls.</p>
+</section>
+<section class="exhibition-settings" aria-labelledby="exhibition-heading">
+  <h3 id="exhibition-heading">Exhibition mode</h3>
+  <p>Run a selected mission with an attract screen and simplified navigation.</p>
+  <div class="options">
+    <label>Mission <select id="exhibition-mission">
+      <option value="training/recovery">Training Room</option>
+      <option value="two-floor-preview">Two-Floor Rescue</option>
+      <option value="navigation-challenge">Navigation Challenge</option>
+      <option value="provisional-classic">Classic</option>
+    </select></label>
+    <label>Time limit (seconds) <input id="exhibition-limit" type="number" min="10" max="3600" value="120"></label>
+    <label>Idle reset (seconds) <input id="exhibition-idle" type="number" min="15" max="600" value="60"></label>
+    <label><input id="exhibition-fullscreen" type="checkbox"> Request fullscreen</label>
+    <button id="enter-exhibition" type="button">Enter exhibition</button>
+  </div>
+  <p id="exhibition-settings-status" role="status"></p>
+</section>
+
 </section>
 <section id="about" hidden aria-labelledby="about-heading">
 <h2 id="about-heading" tabindex="-1">About ChiBots: Rescue Mission</h2>
@@ -642,19 +853,29 @@ body[data-skin=night] #operator-panel .bottom button{border-radius:18px;box-shad
   <img src="data:image/png;base64,/* CHIBOTS_LOGO */" alt="ChiBots logo and robot mascot">
   <figcaption>ChiBots · Chicago Area Robotics Group</figcaption>
 </figure>
-<p>This v0.2 development preview is inspired by the physical robot rescue game built by the Chicago Area Robotics Group. The two-floor mission and Classic-inspired artwork use provisional interpretations of the original.</p>
+<p>ChiBots: Rescue Mission is a browser game inspired by the physical robot rescue game built by the Chicago Area Robotics Group. Drive a robot through indoor courses, find targets and bring them to safety.</p>
+<h3>Playing</h3>
+<p>Choose a mission from Play and read its briefing. The camera shows the robot's view and the minimap helps you plan a route. Some missions use elevators or navigation goals. Settings offers Classic, Touch Controller and Operator Console layouts.</p>
+<h3>Creating and sharing</h3>
+<p>Use Create to build maps, set objectives, choose artwork libraries and configure robots. Test your mission before exporting a playable ZIP. Open Mission ZIP on the Play screen loads a shared package.</p>
+<h3>About this reconstruction</h3>
+<p>This v0.2 development preview includes a provisional two-floor reconstruction and Classic-inspired artwork. The layouts and artwork are interpretations of the historical game and may differ from the original.</p>
+<h3>Explore ChiBots</h3>
 <ul>
   <li><a href="https://chicagobots.org">Chicago Area Robotics Group</a></li>
   <li><a href="https://chicagobots.org/2026/12/05/chibots-rescue-mission-intro/">Rescue Mission project introduction</a></li>
   <li><a href="https://github.com/ChiBots-Group/rescue-mission">Source and contribution information on GitHub</a></li>
   <li><a href="https://chibots-group.github.io/rescue-mission/legacy/v0.1/">Play the original v0.1 prototype</a></li>
 </ul>
-  <details id="package-format">
-    <summary>Mission ZIP format</summary>
-    <p>Packages include the mission definition, image credits, and required library versions. Dependencies are resolved from the bundled build.</p>
-    <button id="download-package-schema" type="button">Download manifest schema</button>
-    <button id="download-mission-schema" type="button">Download mission schema</button>
-  </details>
+</section>
+<section id="exhibition-screen" hidden aria-labelledby="exhibition-screen-title">
+  <h2 id="exhibition-screen-title">ChiBots Rescue Mission</h2>
+  <p id="exhibition-message" role="status"></p>
+  <div class="options">
+    <button id="exhibition-start" type="button">Start mission</button>
+    <button id="exhibition-attract" type="button" hidden>Return to start</button>
+    <button id="exhibition-exit" type="button">Exit exhibition</button>
+  </div>
 </section>
 <div id="play-screen" hidden>
 <div class="play-bar">
@@ -674,6 +895,7 @@ body[data-skin=night] #operator-panel .bottom button{border-radius:18px;box-shad
       <div><dt>Goal</dt><dd id="objective" tabindex="0"></dd></div>
       <div><dt>Action</dt><dd id="hint"></dd></div>
       <div><dt>Event</dt><dd id="status" role="status" aria-atomic="true"></dd></div>
+      <div id="robot-presentation-info" hidden><dt>Robot</dt><dd id="robot-presentation-description"></dd></div>
     </dl>
   <div id="control-deck">
 
@@ -685,3 +907,4 @@ body[data-skin=night] #operator-panel .bottom button{border-radius:18px;box-shad
 <script>
 /* BUNDLE */
 </script></body></html>
+

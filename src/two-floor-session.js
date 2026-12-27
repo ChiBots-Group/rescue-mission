@@ -322,6 +322,7 @@ function createTwoFloorMission(input, registry, selectedRobotRef = input.robotRe
       floorArtRef: floor.floorArtRef,
       zoneArtRef: zone.artworkRef,
       robotArtRef: mission.robotArtRef,
+      robotPresentation: robot.presentation,
       asset: cargo ? definitions.get(cargo.id).asset : defaultAsset,
       doors: [],
       elevators: endpoints.filter(endpoint => endpoint.floorId === floor.id),

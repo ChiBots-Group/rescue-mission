@@ -31,17 +31,58 @@ function applyDisplay() {
   const mode = modePicker.value;
   document.body.dataset.display = mode;
   savePreference(displayStorageKey, mode);
+  updateLayoutPreview();
   if (mode === 'classic') cameraView.insertBefore(hud, $('overlay'));
   else $('telemetry').append(hud);
+}
+
+const previewPalettes = {
+  ems: { accent: '#f1ac48', panel: '#304338', console: '#192822', edge: '#688071', background: 'diagonal' },
+  workshop: { accent: '#91dce8', panel: '#394b58', console: '#26313a', edge: '#8196a3', background: 'grid' },
+  night: { accent: '#bda4ff', panel: '#30274b', console: '#181529', edge: '#75649d', background: 'glow' }
+};
+function updateLayoutPreview() {
+  const preview = document.querySelector?.('#skin-preview .skin-preview-console');
+  if (!preview) return;
+  preview.dataset.layout = modePicker.value;
+  preview.dataset.map = String($('show-map').checked);
+  $('layout-preview-caption').textContent = 'Layout preview · ' + modePicker.options[modePicker.selectedIndex].text;
+}
+function updateSkinPreview() {
+  const preview = document.querySelector?.('#skin-preview .skin-preview-console');
+  if (!preview) return;
+  const palette = previewPalettes[skinPicker.value] ?? previewPalettes.ems;
+  for (const key of ['accent', 'panel', 'console', 'edge']) {
+    preview.style.setProperty('--preview-' + key, key === 'accent' ? accentPicker.value : palette[key]);
+  }
+  preview.dataset.pattern = palette.background;
+}
+function applyRobotPresentation() {
+  const visual = simulation.cameraScene?.().robotPresentation ?? scene.robot?.presentation;
+  $('robot-presentation-info').hidden = !visual?.description;
+  $('robot-presentation-description').textContent = visual?.description ?? '';
+  if (!visual) return;
+  if (Object.hasOwn(skinAccents, visual.skin)) {
+    skinPicker.value = visual.skin;
+    applySkin();
+  }
+  for (const key of ['accent', 'panel', 'console', 'edge']) {
+    drivingConsole.style?.setProperty?.(key === 'edge' ? '--panel-edge' : '--' + (key === 'accent' ? 'panel-accent' : key), visual[key]);
+  }
+  document.body.dataset.robotBackground = visual.background;
+  $('active-robot').title = visual.description;
 }
 
 function applySkin() {
   clearControls();
   const skin = skinPicker.value;
+  document.body.dataset.robotBackground = '';
+  for (const key of ['--panel-accent', '--panel', '--console', '--panel-edge']) drivingConsole.style?.removeProperty?.(key);
   document.body.dataset.skin = skin;
   savePreference(skinStorageKey, skin);
   accentPicker.value = customAccents.get(skin) ?? skinAccents[skin];
   document.body.style.setProperty('--panel-accent', accentPicker.value);
+  updateSkinPreview();
 }
 
 const keys = new Set();
@@ -64,19 +105,140 @@ let artworkLoad = null;
 let sharedMission;
 let selectedMission;
 let playView = 'mission-selection';
+let exhibition = null;
+let exhibitionScreen = null;
+let exhibitionActivity = 0;
+let exhibitionOwnsFullscreen = false;
+let exhibitionPadStart = false;
+let exhibitionPadBack = false;
+function pollExhibitionPad() {
+  if (!exhibition || exhibitionScreen === 'playing') return;
+  const pad = Array.from(navigator.getGamepads?.() || []).find(Boolean);
+  const start = Boolean(pad?.buttons[0]?.pressed);
+  const back = Boolean(pad?.buttons[1]?.pressed);
+  if (start && !exhibitionPadStart) startExhibitionRun();
+  else if (back && !exhibitionPadBack && exhibitionScreen === 'result') {
+    $('exhibition-start').textContent = 'Start mission';
+    exhibitionAttract();
+  }
+  exhibitionPadStart = start;
+  exhibitionPadBack = back;
+}
+function exhibitionOutcome(state, limit) {
+  if (state.phase === 'complete') return 'complete';
+  if (state.phase === 'failed' || state.elapsed >= limit) return 'failed';
+  return null;
+}
+function exhibitionTouch() { if (exhibition) exhibitionActivity = performance.now(); }
+
+function exhibitionAttract() {
+  if (!exhibition) return;
+  exhibitionScreen = 'attract';
+  exhibitionTouch();
+  clearControls();
+  $('play-screen').hidden = true;
+  $('mission-selection').hidden = true;
+  $('briefing').hidden = true;
+  $('exhibition-screen').hidden = false;
+  $('exhibition-screen-title').textContent = 'ChiBots Rescue Mission';
+  $('exhibition-message').textContent = 'Drive the robot. ' + missionTitle(exhibition.mission) + ' is ready to play. Press Start or gamepad A.';
+  $('exhibition-start').hidden = false;
+  $('exhibition-attract').hidden = true;
+  $('exhibition-start').focus();
+}
+function exhibitionResult(phase) {
+  if (!exhibition || exhibitionScreen !== 'playing') return;
+  exhibitionScreen = 'result';
+  clearControls();
+  const snapshot = simulation.snapshot();
+  $('play-screen').hidden = true;
+  $('exhibition-screen').hidden = false;
+  $('exhibition-screen-title').textContent = phase === 'complete' ? 'Mission complete' : 'Run ended';
+  $('exhibition-message').textContent = phase === 'complete'
+    ? 'Finished in ' + Math.floor(snapshot.elapsed) + ' seconds.'
+    : 'Time or mission limit reached. Try again.';
+  $('exhibition-start').hidden = false;
+  $('exhibition-start').textContent = 'Play again';
+  $('exhibition-attract').hidden = false;
+  exhibitionTouch();
+  $('exhibition-start').focus();
+}
+async function startExhibitionRun() {
+  if (!exhibition) return;
+  const current = exhibition;
+  $('exhibition-start').disabled = true;
+  try {
+    selectedMission = current.mission;
+    chooseMission(selectedMission);
+    if (artworkLoad) await artworkLoad;
+    if (exhibition !== current) return;
+    exhibitionScreen = 'playing';
+    exhibitionTouch();
+    $('exhibition-screen').hidden = true;
+    playView = 'play-screen';
+    $('active-mission').textContent = missionTitle(selectedMission);
+    showView('play-screen', 'operator-panel');
+    startMission();
+  } catch (error) {
+    $('exhibition-message').textContent = error.message;
+  } finally { $('exhibition-start').disabled = false; }
+}
+function leaveExhibition() {
+  if (!exhibition) return;
+  exhibition = null;
+  exhibitionScreen = null;
+  document.body.classList.remove('exhibition-active');
+  $('exhibition-screen').hidden = true;
+  if (exhibitionOwnsFullscreen && document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+  exhibitionOwnsFullscreen = false;
+  showMissionSelection();
+}
+$('enter-exhibition').onclick = () => {
+  const seconds = Number($('exhibition-limit').value);
+  const idle = Number($('exhibition-idle').value);
+  if (!Number.isInteger(seconds) || seconds < 10 || seconds > 3600 ||
+      !Number.isInteger(idle) || idle < 15 || idle > 600) {
+    $('exhibition-settings-status').textContent = 'Enter a time limit of 10–3600 and idle time of 15–600 seconds.';
+    return;
+  }
+  const mission = $('exhibition-mission').value;
+  if (![trainingId, ...builtInRescues.keys()].includes(mission)) {
+    $('exhibition-settings-status').textContent = 'Choose a built-in mission.';
+    return;
+  }
+  exhibition = { mission, seconds, idle };
+  document.body.classList.add('exhibition-active');
+  if ($('exhibition-fullscreen').checked && document.documentElement?.requestFullscreen) {
+    document.documentElement.requestFullscreen().then(() => { exhibitionOwnsFullscreen = true; }).catch(() => {
+      $('exhibition-settings-status').textContent = 'Fullscreen was unavailable.';
+    });
+  }
+  $('exhibition-start').textContent = 'Start mission';
+  exhibitionAttract();
+};
+$('exhibition-start').onclick = startExhibitionRun;
+$('exhibition-attract').onclick = () => {
+  $('exhibition-start').textContent = 'Start mission';
+  exhibitionAttract();
+};
+$('exhibition-exit').onclick = leaveExhibition;
+document.addEventListener('pointerdown', exhibitionTouch);
+window.addEventListener('keydown', exhibitionTouch);
+
 const viewNavigation = {
-  'mission-selection': 'nav-play', briefing: 'nav-play', 'play-screen': 'nav-play',
+  'mission-selection': 'nav-play', 'open-package': 'nav-play', briefing: 'nav-play', 'play-screen': 'nav-play',
   editor: 'create-mission', settings: 'nav-settings', about: 'nav-about'
 };
 
 function showView(view, focusId) {
+  if (exhibition && !['play-screen', 'mission-selection'].includes(view)) return;
   clearControls();
   for (const id of Object.keys(viewNavigation)) $(id).hidden = id !== view;
   for (const id of new Set(Object.values(viewNavigation))) {
     if (id === viewNavigation[view]) $(id).setAttribute('aria-current', 'page');
     else $(id).removeAttribute('aria-current');
   }
-  $('package-status').hidden = view !== 'mission-selection' && view !== 'briefing';
+  $('package-status').hidden = !['mission-selection', 'open-package', 'briefing'].includes(view);
   if (focusId) $(focusId).focus();
 }
 
@@ -153,6 +315,7 @@ function missionTitle(id) {
   return (builtInRescues.get(id) ?? registry.get(id, 'mission')).title;
 }
 
+const openPackageCard = $('open-package-card');
 function renderCards() {
   const cards = $('mission-cards');
   cards.replaceChildren();
@@ -175,6 +338,7 @@ function renderCards() {
     button.onclick = () => openBriefing(id);
     cards.append(button);
   }
+  cards.append(openPackageCard);
 }
 
 function openBriefing(id) {
@@ -182,6 +346,7 @@ function openBriefing(id) {
   selectedMission = id;
   chooseMission(id);
   const objective = simulation.observe();
+  $('navigation-quick-start').hidden = id !== 'navigation-challenge';
   $('briefing-title').textContent = missionTitle(id);
   $('briefing-goal').textContent = missionGoals.get(id) ?? $('intro').textContent;
   const steps = [
@@ -217,13 +382,19 @@ function showMissionSelection() {
 }
 
 renderCards();
+$('open-package-card').onclick = () => {
+  playView = 'open-package';
+  showView(playView, 'open-package-heading');
+};
+$('open-package-back').onclick = showMissionSelection;
 $('nav-play').onclick = () => showView(playView, {
-  'mission-selection': 'play-heading', briefing: 'briefing-title', 'play-screen': 'operator-panel'
+  'mission-selection': 'play-heading', 'open-package': 'open-package-heading', briefing: 'briefing-title', 'play-screen': 'operator-panel'
 }[playView]);
 $('nav-settings').onclick = () => showView('settings', 'settings-heading');
 $('nav-about').onclick = () => showView('about', 'about-heading');
 $('briefing-back').onclick = showMissionSelection;
 $('leave-mission').onclick = () => {
+  if (exhibition) { exhibitionAttract(); return; }
   if (!confirmEndRun('End this run and return to all missions?')) return;
   showMissionSelection();
 };
@@ -238,6 +409,8 @@ $('briefing-start').onclick = async () => {
 };
 
 function describeControls(explicitDelivery, hasElevators = explicitDelivery, hasTargets = true) {
+  $('guide-recover').hidden = !hasTargets;
+  $('guide-elevator').hidden = !hasElevators;
   $('lift').hidden = !hasElevators;
   $('map-key').textContent = planLegend(hasElevators ? ['zone', 'elevator'] : ['zone']);
   $('grab').hidden = !hasTargets;
@@ -286,6 +459,7 @@ function requestRecovery() {
   if (simulation.observe().phase === 'running') recover = true;
 }
 function applyMapVisibility() {
+  updateLayoutPreview();
   const visible = $('show-map').checked;
   $('map-panel').hidden = !visible;
   mc.hidden = !visible;
@@ -345,6 +519,7 @@ for (const button of document.querySelectorAll('[data-key]')) {
 function startMission() {
   clearControls();
   simulation.start();
+  applyRobotPresentation();
   $('overlay').hidden = true;
   drivingConsole.focus({ preventScroll: true });
 }
@@ -362,6 +537,7 @@ function confirmEndRun(message) {
 }
 
 function requestRestart() {
+  if (exhibition) { resetMission(); startMission(); exhibitionTouch(); return; }
   if (!confirmEndRun('Restart this mission? Current progress will be lost.')) return;
   resetMission();
   $('start').focus();
@@ -394,9 +570,15 @@ function readCommand() {
 }
 
 function frame(now) {
-  if (!document.hidden && !$('play-screen').hidden) {
+  if (exhibition) pollExhibitionPad();
+  if (exhibition && now - exhibitionActivity >= exhibition.idle * 1000 && exhibitionScreen !== 'attract') {
+    $('exhibition-start').textContent = 'Start mission';
+    exhibitionAttract();
+  }
+  if ((!exhibition || exhibitionScreen === 'playing') && !document.hidden && !$('play-screen').hidden) {
     accumulator += Math.min(.05, Math.max(0, (now - previousTime) / 1000));
     const command = readCommand();
+    if (exhibition && (command.linear || command.angular || recover || elevator)) exhibitionTouch();
     while (accumulator >= fixedDt) {
       const pulse = keyboardPulse?.direction;
       simulation.step({
@@ -408,8 +590,16 @@ function frame(now) {
       elevator = false;
       recover = false;
       accumulator -= fixedDt;
+      if (exhibition && exhibitionScreen === 'playing') {
+        const state = simulation.snapshot();
+        const outcome = exhibitionOutcome(state, exhibition.seconds);
+        if (outcome) {
+          exhibitionResult(outcome);
+          break;
+        }
+      }
     }
-    render({ ...(simulation.cameraScene?.() ?? scene), artworkImages: activeArtwork },
+    if (!exhibition || exhibitionScreen === 'playing') render({ ...(simulation.cameraScene?.() ?? scene), robotPresentation: simulation.cameraScene?.().robotPresentation ?? scene.robot?.presentation, artworkImages: activeArtwork },
       simulation.snapshot(), simulation.observe());
   }
   previousTime = now;
@@ -481,7 +671,7 @@ missionPackagePicker.onchange = async () => {
     const check = createTwoFloorMission(mission, registry);
     const { images, failures } = await decodeSessionArtwork(check);
     const bundled = dependencies.map(({ id, version }) => id + ' ' + version).join(', ');
-    if ($('mission-selection').hidden) return;
+    if ($('open-package').hidden) return;
     const credits = $('package-credits');
     credits.replaceChildren();
     for (const record of [...check.artwork().values(), ...check.libraryArtwork().values()]) {
@@ -500,3 +690,4 @@ missionPackagePicker.onchange = async () => {
     openingPackage = false;
   }
 };
+

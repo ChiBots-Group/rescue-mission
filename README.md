@@ -116,9 +116,26 @@ Our target is a playable prototype that also lets nonprogrammers begin creating 
 - Import packages created by other members
 - Play and edit without requiring an online account or backend service
 
-The development preview includes the editor, built-in and custom artwork, and
-mission package exchange. The evidence-based Classic mission, event mode,
-and final offline release checks remain open.
+The development preview includes the mission editor, themed artwork libraries,
+custom robot profiles, live skin and gripper previews, mission ZIP exchange,
+and exhibition mode. The Classic reconstruction remains provisional.
+The preview is ready for member testing. Public release acceptance remains open.
+
+### Testing the development preview
+
+Open the [live game](https://chibots-group.github.io/rescue-mission/) over HTTPS.
+Choose Training Room for a first run, then try Navigation Challenge and
+Two-Floor Rescue. Settings includes layout and skin previews and a controls guide.
+Create provides map, objective, artwork, robot and Save/Load editors.
+
+For disconnected testing, open the standalone HTML build using `file://`.
+Export a playable mission ZIP from Create and load it from Play on another
+machine. See the [acceptance checklist](docs/qa/V0_2_ACCEPTANCE.md) for
+browser, device and offline checks and how to record results.
+
+Exhibition mode is available in Settings for supervised event sessions.
+It supports a selected mission, time limit, idle reset and optional fullscreen.
+Exit exhibition to return to normal navigation.
 
 See the [Architecture and Content Specification](docs/architecture/RESCUE_MISSION_SPEC.md) for technical details.
 
@@ -162,8 +179,8 @@ For artwork and other contributions, please review [CONTRIBUTING.md](CONTRIBUTIN
 | Stage 3 — Two-floor rescue and elevator | Merged |
 | Stage 4 — Guided mission editor | Merged |
 | Stage 5 — Artwork and mission packages | Merged and deployed to Pages |
-| [Stage 6 — Public experience and release readiness](docs/architecture/STAGE_6_PUBLIC_EXPERIENCE.md) | Roadmap in review |
-| v0.2 public release | Pending Classic, event mode, and release checks |
+| [Stage 6 — Public experience and release readiness](docs/architecture/STAGE_6_PUBLIC_EXPERIENCE.md) | Development preview deployed; acceptance pending |
+| v0.2 public release | Pending member testing, rights review and release approval |
 
 ### Stage 1: Preserving What Works
 

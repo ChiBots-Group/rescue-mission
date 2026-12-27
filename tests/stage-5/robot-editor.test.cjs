@@ -44,3 +44,20 @@ test('robot validation rejects invalid profiles and built-ins remain immutable',
   assert.throws(() => draft.saveRobotProfile(preset, preset.id));
   assert.throws(() => readRobotTransfer({ format: 'wrong', robot: preset }));
 });
+
+test('four built-in robots carry distinct presentation settings and custom graphics round-trip', () => {
+  const robots = records.filter(record => record.kind === 'robot');
+  assert.equal(robots.length, 4);
+  assert.deepEqual(new Set(robots.map(robot => robot.presentation.skin)), new Set(['ems', 'workshop', 'night']));
+  for (const robot of robots) assert.equal(validateRobotProfile(robot), robot);
+  const preset = robots[0];
+  const data = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC';
+  const image = { mime: 'image/png', width: 1, height: 1, data };
+  const draft = createMissionDraft(template);
+  draft.saveRobotProfile({ ...preset, presentation: { ...preset.presentation, gripperImages: { open: image, closed: image } } });
+  const snapshot = draft.snapshot();
+  const reopened = importMissionPackage(exportMissionPackage(snapshot)).mission;
+  assert.deepEqual(reopened.customRobots, snapshot.customRobots);
+  assert.deepEqual(readRobotZip(writeRobotZip(snapshot.customRobots[0])), snapshot.customRobots[0]);
+  assert.throws(() => validateRobotProfile({ ...preset, presentation: { ...preset.presentation, accent: 'red' } }));
+});

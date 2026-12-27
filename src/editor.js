@@ -5,6 +5,7 @@ function setupMissionEditor({ template, robots, references, validate, validateSe
   const draft = createMissionDraft(template);
   const builtInRobots = robots.slice();
   let selectedRobot = builtInRobots[0].id;
+  let robotGripImages = {};
   const editorPanels = { mission: 'editor-mission-panel', maps: 'editor-layout-panel',
     library: 'editor-library-panel', robots: 'editor-robots-panel', files: 'editor-files-panel', help: 'editor-help-panel' };
   function selectEditorTab(tab) {
@@ -347,6 +348,43 @@ function setupMissionEditor({ template, robots, references, validate, validateSe
     }
   }
 
+  let previewGripState = 'open';
+  function updateRobotPreview() {
+    const preview = document.querySelector?.('.robot-preview-console');
+    if (!preview) return;
+    for (const key of ['accent', 'panel', 'console', 'edge']) {
+      preview.style.setProperty('--preview-' + key, $('robot-' + key).value);
+    }
+    preview.dataset.pattern = $('robot-background').value;
+    const custom = robotGripImages[previewGripState];
+    const visible = $('robot-gripper-style').value !== 'none' && Number($('robot-grip').value) > 0;
+    const drawing = $('robot-grip-drawing');
+    const image = $('robot-grip-image');
+    drawing.style.display = visible && !custom ? '' : 'none';
+    image.hidden = !visible || !custom;
+    if (visible && custom) image.src = 'data:' + custom.mime + ';base64,' + custom.data;
+    else image.removeAttribute('src');
+    $('robot-no-grip').hidden = visible;
+    $('preview-jaws').setAttribute('transform', previewGripState === 'closed' ? 'translate(30 0) scale(.75 1)' : '');
+    $('preview-cargo').style.display = previewGripState === 'closed' ? '' : 'none';
+    preview.querySelector('.skin-preview-hud span:last-child').textContent = previewGripState === 'closed' ? 'CARGO 1/1' : 'CARGO 0/1';
+    for (const state of ['open', 'closed']) $('preview-grip-' + state).setAttribute('aria-pressed', String(state === previewGripState));
+  }
+  for (const id of ['skin', 'background', 'accent', 'panel', 'console', 'edge', 'gripper-style', 'grip']) {
+    $('robot-' + id).addEventListener?.('input', updateRobotPreview);
+    $('robot-' + id).addEventListener?.('change', updateRobotPreview);
+  }
+  $('robot-skin').addEventListener?.('change', () => {
+    const palette = previewPalettes[$('robot-skin').value];
+    if (!palette) return;
+    for (const key of ['accent', 'panel', 'console', 'edge']) $('robot-' + key).value = palette[key];
+    $('robot-background').value = palette.background;
+    updateRobotPreview();
+  });
+  for (const state of ['open', 'closed']) $('preview-grip-' + state).onclick = () => {
+    previewGripState = state;
+    updateRobotPreview();
+  };
   function syncRobotProfiles(mission) {
     robots = [...builtInRobots, ...(mission.customRobots ?? [])];
     if (!robots.some(robot => robot.id === selectedRobot)) selectedRobot = robots[0].id;
@@ -357,6 +395,14 @@ function setupMissionEditor({ template, robots, references, validate, validateSe
     $('robot-speed').value = robot.speed;
     $('robot-turn').value = robot.turnSpeed;
     $('robot-grip').value = robot.gripperReach ?? 0;
+    const visual = robot.presentation ?? builtInRobots[0].presentation;
+    $('robot-skin').value = visual.skin;
+    $('robot-description').value = visual.description;
+    $('robot-background').value = visual.background;
+    $('robot-gripper-style').value = visual.gripperStyle;
+    for (const key of ['accent', 'panel', 'console', 'edge']) $('robot-' + key).value = visual[key];
+    robotGripImages = structuredClone(visual.gripperImages ?? {});
+    updateRobotPreview();
     $('delete-robot-profile').disabled = !selectedRobot.startsWith('user-robot/');
   }
 
@@ -672,7 +718,13 @@ function setupMissionEditor({ template, robots, references, validate, validateSe
   function saveRobotFromForm(copy) {
     const profile = { title: $('robot-title').value.trim(), radius: Number($('robot-radius').value),
       speed: Number($('robot-speed').value), turnSpeed: Number($('robot-turn').value),
-      gripperReach: Number($('robot-grip').value) };
+      gripperReach: Number($('robot-grip').value),
+      presentation: {
+        skin: $('robot-skin').value, description: $('robot-description').value.trim(),
+        background: $('robot-background').value, gripperStyle: $('robot-gripper-style').value,
+        ...Object.fromEntries(['accent', 'panel', 'console', 'edge'].map(key => [key, $('robot-' + key).value])),
+        ...(Object.keys(robotGripImages).length ? { gripperImages: robotGripImages } : {})
+      } };
     const existing = !copy && selectedRobot.startsWith('user-robot/') ? selectedRobot : null;
     selectedRobot = draft.saveRobotProfile(profile, existing);
     draw();
@@ -681,6 +733,29 @@ function setupMissionEditor({ template, robots, references, validate, validateSe
   function robotAction(action) {
     try { action(); } catch (error) { $('robot-editor-status').textContent = error.message; }
   }
+  for (const state of ['open', 'closed']) {
+    $('robot-' + state + '-image').onchange = async () => {
+      const input = $('robot-' + state + '-image');
+      const file = input.files[0];
+      input.value = '';
+      if (!file) return;
+      try {
+        if (file.size > 262144) throw Error('Gripper image exceeds 256 KB.');
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        const header = inspectArtwork(bytes);
+        if (header.width > 512 || header.height > 512) throw Error('Gripper images must be at most 512 pixels per side.');
+        await decodeBrowserArtwork(bytes, { ...header, title: state + ' gripper' });
+        robotGripImages[state] = { mime: header.mime, width: header.width, height: header.height, data: artworkToBase64(bytes) };
+        updateRobotPreview();
+        $('robot-editor-status').textContent = 'Gripper image ready. Save the robot to keep it.';
+      } catch (error) { $('robot-editor-status').textContent = error.message; }
+    };
+  }
+  $('clear-robot-images').onclick = () => {
+    robotGripImages = {};
+    updateRobotPreview();
+    $('robot-editor-status').textContent = 'Custom gripper images cleared. Save the robot to keep the change.';
+  };
   $('save-robot-profile').onclick = () => robotAction(() => saveRobotFromForm(false));
   $('copy-robot-profile').onclick = () => robotAction(() => saveRobotFromForm(true));
   $('new-robot-profile').onclick = () => {
@@ -706,7 +781,7 @@ function setupMissionEditor({ template, robots, references, validate, validateSe
     input.value = '';
     if (!file) return;
     try {
-      if (file.size > 65536) throw Error('Robot file exceeds 64 KB.');
+      if (file.size > 1048576) throw Error('Robot file exceeds 1 MB.');
       const robot = file.name.toLowerCase().endsWith('.zip')
         ? readRobotZip(new Uint8Array(await file.arrayBuffer())) : readRobotTransfer(JSON.parse(await file.text()));
       selectedRobot = draft.saveRobotProfile(robot);

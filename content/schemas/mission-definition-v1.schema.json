@@ -264,6 +264,117 @@
             "type": "number",
             "minimum": 0,
             "maximum": 3
+          },
+          "presentation": {
+            "type": "object",
+            "properties": {
+              "skin": {
+                "enum": [
+                  "ems",
+                  "workshop",
+                  "night"
+                ]
+              },
+              "description": {
+                "type": "string",
+                "maxLength": 160
+              },
+              "accent": {
+                "type": "string",
+                "pattern": "^#[0-9a-fA-F]{6}$"
+              },
+              "panel": {
+                "type": "string",
+                "pattern": "^#[0-9a-fA-F]{6}$"
+              },
+              "console": {
+                "type": "string",
+                "pattern": "^#[0-9a-fA-F]{6}$"
+              },
+              "edge": {
+                "type": "string",
+                "pattern": "^#[0-9a-fA-F]{6}$"
+              },
+              "background": {
+                "enum": [
+                  "diagonal",
+                  "grid",
+                  "glow",
+                  "plain"
+                ]
+              },
+              "gripperStyle": {
+                "enum": [
+                  "claw",
+                  "none"
+                ]
+              },
+              "gripperImages": {
+                "type": "object",
+                "properties": {
+                  "open": {
+                    "type": "object",
+                    "required": [
+                      "mime",
+                      "width",
+                      "height",
+                      "data"
+                    ],
+                    "properties": {
+                      "mime": {
+                        "enum": [
+                          "image/png",
+                          "image/webp"
+                        ]
+                      },
+                      "width": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 512
+                      },
+                      "height": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 512
+                      },
+                      "data": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "closed": {
+                    "type": "object",
+                    "required": [
+                      "mime",
+                      "width",
+                      "height",
+                      "data"
+                    ],
+                    "properties": {
+                      "mime": {
+                        "enum": [
+                          "image/png",
+                          "image/webp"
+                        ]
+                      },
+                      "width": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 512
+                      },
+                      "height": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 512
+                      },
+                      "data": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
