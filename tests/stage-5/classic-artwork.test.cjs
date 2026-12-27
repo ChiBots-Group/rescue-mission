@@ -6,15 +6,15 @@ const { inspectArtwork } = require('../../src/mission-artwork.js');
 
 test('Classic illustrations have distinct pixels and historical provenance', () => {
   const classic = builtInArtwork.assets.filter(asset => asset.library === 'classic-inspired');
-  assert.equal(classic.length, 8);
+  assert.equal(classic.length, 11);
   for (const art of classic) {
     const generic = builtInArtwork.assets.find(asset => asset.id === 'generic-starter/' + art.usage);
     assert.notEqual(art.data, generic.data);
-    assert.match(art.provenance, /Original pixel illustration/);
-    assert.match(art.provenance, /No source pixels reused/);
+    assert.match(art.provenance, /Original procedural illustration/);
+    assert.match(art.provenance, /VID-001/);
     assert.ok(art.creator && art.license);
     const image = inspectArtwork(Uint8Array.from(Buffer.from(art.data, 'base64')));
-    assert.deepEqual([image.width, image.height], [16, 16]);
+    assert.deepEqual([image.width, image.height], [128, 128]);
   }
 });
 
