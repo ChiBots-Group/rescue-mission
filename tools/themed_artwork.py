@@ -200,6 +200,60 @@ def draw(theme, kind):
     return c.rows
 
 
+def wall_variant(theme, number):
+    c = Canvas()
+    r, e, poly = c.rect, c.ellipse, c.poly
+    p = PALETTES[theme]
+    base, light, dark, metal, accent = (p[k] for k in ("base", "light", "dark", "metal", "accent"))
+    r(0, 0, 128, 128, dark)
+    r(2, 3, 124, 120, base, .23)
+    r(3, 4, 122, 4, light)
+    r(0, 117, 128, 11, dark)
+    r(0, 116, 128, 3, metal)
+    if theme == "warehouse" and number == 2:
+        # Recessed loading-bay shutter.
+        r(12, 15, 104, 101, dark)
+        r(17, 20, 94, 94, metal, .27)
+        for y in range(24, 111, 9):
+            r(18, y, 92, 2, dark); r(18, y+2, 92, 2, light)
+        for x in range(-8, 128, 16):
+            poly([(x, 108), (x+7, 108), (x+15, 116), (x+8, 116)], accent)
+    elif theme == "warehouse":
+        # Industrial wall with conduit and a safety stripe.
+        for x in (5, 62, 119):
+            r(x, 8, 4, 108, dark); r(x+1, 8, 2, 108, metal)
+            for y in (14, 55, 106): e(x+2, y, 2, 2, light)
+        r(0, 77, 128, 12, accent)
+        for x in range(-8, 128, 16):
+            poly([(x, 77), (x+7, 77), (x+15, 89), (x+8, 89)], dark)
+        r(20, 23, 33, 24, dark); r(22, 25, 29, 20, metal)
+        r(26, 29, 21, 3, accent); r(26, 35, 15, 2, dark)
+    elif number == 2:
+        # Workshop pegboard with hanging tools.
+        r(9, 14, 110, 91, dark); r(13, 18, 102, 83, base)
+        for y in range(23, 98, 7):
+            for x in range(18, 112, 7): e(x, y, 1, 1, dark)
+        for x in (32, 62, 92):
+            r(x-3, 38, 6, 39, metal, .2)
+            e(x, 38, 9, 9, metal); e(x, 34, 4, 5, dark)
+            e(x, 77, 5, 5, accent)
+        r(6, 103, 116, 7, metal)
+    else:
+        # Ribbed service panels and overhead utility pipe.
+        for x in (6, 46, 86):
+            r(x, 26, 36, 84, dark); r(x+2, 28, 32, 80, base, .2)
+            for y in range(39, 61, 5):
+                r(x+6, y, 24, 2, dark); r(x+6, y+2, 24, 1, light)
+            r(x+25, 75, 4, 13, metal)
+        r(0, 10, 128, 10, dark); r(0, 11, 128, 7, metal, .3)
+        for x in (19, 75, 112): r(x, 9, 4, 12, accent)
+    return c.rows
+
+def encode_rows(rows, chunk, struct, zlib):
+    raw = b"".join(b"\0" + bytes(v for pixel in row for v in pixel) for row in rows)
+    header = struct.pack(">IIBBBBB", 128, 128, 8, 6, 0, 0, 0)
+    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b"")
+
 def png(theme, kind, chunk, struct, zlib):
     rows = draw(theme, kind)
     raw = b"".join(b"\0" + bytes(v for pixel in row for v in pixel) for row in rows)
@@ -228,4 +282,18 @@ def add_themes(catalog, chunk, struct, zlib):
                      "Details and added furnishings are interpretive." if theme == "classic-inspired"
                      else "Original themed design; illustrative and invented for playability.")),
                 "data": base64.b64encode(png(theme, kind, chunk, struct, zlib)).decode("ascii"),
+            })
+
+    for theme in ("warehouse", "garage"):
+        library = next(entry for entry in catalog["libraries"] if entry["id"] == theme)
+        library["wallVariants"] = [theme + "/wall", theme + "/wall-2", theme + "/wall-3"]
+        for number in (2, 3):
+            data = encode_rows(wall_variant(theme, number), chunk, struct, zlib)
+            catalog["assets"].append({
+                "id": theme + "/wall-" + str(number), "library": theme, "usage": "wall",
+                "title": "Wall variation " + str(number), "width": 128, "height": 128,
+                "mime": "image/png", "creator": "ChiBots project preview",
+                "license": "Preview artwork; publication license pending ChiBots review",
+                "provenance": "Original procedural industrial illustration.",
+                "data": base64.b64encode(data).decode("ascii"),
             })
