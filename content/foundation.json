@@ -45,7 +45,17 @@
     "speed": 1.8,
     "turnSpeed": 2.25,
     "title": "Prototype Rover",
-    "gripperReach": 1.15
+    "gripperReach": 1.15,
+    "presentation": {
+      "skin": "ems",
+      "description": "Rescue rover with a wide mechanical claw.",
+      "accent": "#f1ac48",
+      "panel": "#304338",
+      "console": "#192822",
+      "edge": "#688071",
+      "background": "diagonal",
+      "gripperStyle": "claw"
+    }
   },
   {
     "formatVersion": 1,
@@ -55,7 +65,17 @@
     "radius": 0.15,
     "speed": 1.55,
     "turnSpeed": 2.75,
-    "gripperReach": 0.75
+    "gripperReach": 0.75,
+    "presentation": {
+      "skin": "workshop",
+      "description": "Compact workshop rover with a short-reach claw.",
+      "accent": "#91dce8",
+      "panel": "#394b58",
+      "console": "#26313a",
+      "edge": "#8196a3",
+      "background": "grid",
+      "gripperStyle": "claw"
+    }
   },
   {
     "formatVersion": 1,
@@ -65,7 +85,17 @@
     "radius": 0.13,
     "speed": 2.1,
     "turnSpeed": 2.5,
-    "gripperReach": 0
+    "gripperReach": 0,
+    "presentation": {
+      "skin": "night",
+      "description": "Fast survey rover without a gripper.",
+      "accent": "#bda4ff",
+      "panel": "#30274b",
+      "console": "#181529",
+      "edge": "#75649d",
+      "background": "glow",
+      "gripperStyle": "none"
+    }
   },
   {
     "formatVersion": 1,
@@ -159,5 +189,25 @@
     "kind": "draft",
     "id": "training/example-draft",
     "missionRef": "training/recovery"
+  },
+  {
+    "formatVersion": 1,
+    "kind": "robot",
+    "id": "core/cargo-rover",
+    "title": "Cargo Rover",
+    "radius": 0.22,
+    "speed": 1.5,
+    "turnSpeed": 1.9,
+    "gripperReach": 1.3,
+    "presentation": {
+      "skin": "ems",
+      "description": "Heavy-duty rescue rover with an extended cargo claw.",
+      "accent": "#f4ba57",
+      "panel": "#384339",
+      "console": "#222a22",
+      "edge": "#778573",
+      "background": "diagonal",
+      "gripperStyle": "claw"
+    }
   }
 ]
