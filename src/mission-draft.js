@@ -39,6 +39,8 @@ function sameTile(entity, point) {
 function createMissionStarter(template, mode) {
   const mission = structuredClone(template);
   if (mode === 'two-floor') {
+    mission.artLibraryRef = 'warehouse';
+    delete mission.artLibraryOverrides;
     mission.title = 'My two-floor rescue';
     // The guide teaches the author to place a usable pair.
     mission.endpoints = [];
@@ -51,6 +53,8 @@ function createMissionStarter(template, mode) {
   mission.endpoints = [];
   const target = { ...mission.targets[0], floorId: startFloor, x: 4.5, y: 2.5 };
   if (mode === 'navigation') {
+    mission.artLibraryRef = 'garage';
+    delete mission.artLibraryOverrides;
     mission.title = 'My navigation challenge';
     mission.zone = { ...mission.zone, floorId: startFloor, x: 4.5, y: 2.5 };
     mission.targets = [];
