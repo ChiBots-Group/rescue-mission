@@ -250,6 +250,12 @@ body[data-skin=night] #operator-panel{border:1px solid var(--panel-edge);border-
 body[data-skin=night] #operator-panel .bottom button{border-radius:18px;box-shadow:inset 0 0 8px #aa83ff22}
 
 .about-brand{margin:12px 0 20px;max-width:320px}.about-brand img{display:block;width:100%;height:auto;border-radius:8px}.about-brand figcaption{font-size:.85rem;color:#a9bdb9;margin-top:5px}
+body.exhibition-active .app-nav,body.exhibition-active header,body.exhibition-active #leave-mission{display:none}
+body.exhibition-active #operator-panel .bottom button{min-height:52px;font-size:1rem}
+#exhibition-screen{padding:clamp(16px,5vw,48px);background:#192c32;border:2px solid #80d2ae;border-radius:12px;text-align:center}
+#exhibition-screen .options{justify-content:center}
+#exhibition-screen button{min-height:52px}
+#exhibition-screen-title{font-size:clamp(24px,5vw,44px)}
 </style></head><body data-display="classic" data-skin="ems"><header>
   <div>
     <small><a class="site-link" href="https://chicagobots.org" target="_blank" rel="noopener noreferrer">CHIBOTS - CHICAGO AREA ROBOTICS GROUP</a></small>
@@ -634,6 +640,23 @@ body[data-skin=night] #operator-panel .bottom button{border-radius:18px;box-shad
   <label>Accent <input type="color" id="dashboard-accent" value="#f1ac48"></label>
   <button id="reset-skin" type="button">Reset accent</button>
 </div>
+<section class="exhibition-settings" aria-labelledby="exhibition-heading">
+  <h3 id="exhibition-heading">Exhibition mode</h3>
+  <p>Run a selected mission with an attract screen and simplified navigation.</p>
+  <div class="options">
+    <label>Mission <select id="exhibition-mission">
+      <option value="training/recovery">Training Room</option>
+      <option value="two-floor-preview">Two-Floor Rescue</option>
+      <option value="navigation-challenge">Navigation Challenge</option>
+      <option value="provisional-classic">Classic</option>
+    </select></label>
+    <label>Time limit (seconds) <input id="exhibition-limit" type="number" min="10" max="3600" value="120"></label>
+    <label>Idle reset (seconds) <input id="exhibition-idle" type="number" min="15" max="600" value="60"></label>
+    <label><input id="exhibition-fullscreen" type="checkbox"> Request fullscreen</label>
+    <button id="enter-exhibition" type="button">Enter exhibition</button>
+  </div>
+  <p id="exhibition-settings-status" role="status"></p>
+</section>
 <details><summary>Mission controls</summary><p id="instructions">Start a mission to see its controls.</p></details>
 </section>
 <section id="about" hidden aria-labelledby="about-heading">
@@ -655,6 +678,15 @@ body[data-skin=night] #operator-panel .bottom button{border-radius:18px;box-shad
     <button id="download-package-schema" type="button">Download manifest schema</button>
     <button id="download-mission-schema" type="button">Download mission schema</button>
   </details>
+</section>
+<section id="exhibition-screen" hidden aria-labelledby="exhibition-screen-title">
+  <h2 id="exhibition-screen-title">ChiBots Rescue Mission</h2>
+  <p id="exhibition-message" role="status"></p>
+  <div class="options">
+    <button id="exhibition-start" type="button">Start mission</button>
+    <button id="exhibition-attract" type="button" hidden>Return to start</button>
+    <button id="exhibition-exit" type="button">Exit exhibition</button>
+  </div>
 </section>
 <div id="play-screen" hidden>
 <div class="play-bar">
