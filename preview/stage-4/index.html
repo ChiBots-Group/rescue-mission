@@ -57,7 +57,7 @@ body[data-display=dashboard] #lift[data-travel=true]{background:#4b3d64;border-c
 #edit-status{min-height:1.5em}
 #editor details{margin-top:12px;border:1px solid #54686e;border-radius:6px;padding:8px 10px}
 #editor summary{cursor:pointer;font-weight:650}
-#editor details label[hidden]{display:none}
+#editor details label[hidden],#editor fieldset[hidden]{display:none}
 #editor fieldset{margin:8px 0;border:1px solid #54686e;border-radius:5px}
 #editor fieldset label{display:inline-flex;gap:6px;align-items:center;margin:4px 10px 4px 0}
 #editor input[type=number]{width:5em}
@@ -78,6 +78,7 @@ body[data-display=dashboard] #lift[data-travel=true]{background:#4b3d64;border-c
     <div class="options">
       <button id="new-one-floor" type="button">One-floor rescue</button>
       <button id="new-two-floor" type="button">Two-floor rescue</button>
+      <button id="new-navigation" type="button">Navigation challenge</button>
       <button id="new-mission-cancel" type="button">Cancel</button>
     </div>
   </section>
@@ -164,6 +165,17 @@ body[data-display=dashboard] #lift[data-travel=true]{background:#4b3d64;border-c
     </div>
     <p id="inspect-info"></p>
   </details>
+  <details id="target-group-panel">
+    <summary>Target groups</summary>
+    <div class="options">
+      <label>Group <select id="edit-target-group"></select></label>
+      <label>Group name <input id="group-title" maxlength="80"></label>
+      <button id="add-target-group" type="button">Add Group</button>
+      <button id="remove-target-group" type="button">Remove Group</button>
+    </div>
+    <fieldset id="group-targets"><legend>Group members</legend></fieldset>
+    <button id="apply-target-group" type="button">Apply Group</button>
+  </details>
   <details id="objective-panel">
     <summary>Mission objectives</summary>
     <div class="options">
@@ -173,11 +185,18 @@ body[data-display=dashboard] #lift[data-travel=true]{background:#4b3d64;border-c
     </div>
     <div class="options">
       <label>Name <input id="objective-title" maxlength="80"></label>
-      <label>Count when <select id="objective-state">
+      <label>Objective type <select id="objective-type">
+        <option value="rescue">Rescue targets</option><option value="visit-zone">Reach the zone</option>
+        <option value="survive">Stay active for a duration</option>
+      </select></label>
+      <label id="objective-progress-field">Count when <select id="objective-state">
         <option value="located">Discovered on recovery</option><option value="secured">Recovered</option><option value="delivered">Delivered</option>
       </select></label>
-      <label>Required count <input id="objective-count" type="number" min="0"></label>
+      <label id="objective-count-field">Required count <input id="objective-count" type="number" min="0"></label>
+      <label id="objective-group-field">Target group <select id="objective-group"></select></label>
+      <label id="objective-duration-field">Duration in seconds <input id="objective-duration" type="number" min="1" max="3600"></label>
     </div>
+    <p id="objective-zone-note" hidden>Use the delivery-zone tile as the destination. Move it away from the robot start to make a navigation challenge.</p>
     <fieldset id="objective-targets"><legend>Eligible targets</legend></fieldset>
     <fieldset id="objective-prerequisites"><legend>Prerequisite objectives</legend></fieldset>
     <button id="apply-objective" type="button">Apply Objective</button>
@@ -583,21 +602,48 @@ const rescueEventByProgress = Object.freeze({
   delivered: 'targetDelivered'
 });
 
-function validateObjectives(objectives, targetIds, zoneIds) {
+function resolveTargetGroups(groups, targetIds) {
+  if (!Array.isArray(groups) || groups.length > 12) throw Error('A mission can have up to 12 target groups.');
+  const byId = new Map();
+  for (const group of groups) {
+    if (!group || typeof group.id !== 'string' || !group.id || byId.has(group.id) ||
+        typeof group.title !== 'string' || !group.title.trim() || !Array.isArray(group.targets) ||
+        new Set(group.targets).size !== group.targets.length || group.targets.some(id => !targetIds.has(id))) {
+      throw Error('Invalid target group: ' + (group?.id ?? 'unknown'));
+    }
+    byId.set(group.id, group.targets);
+  }
+  return byId;
+}
+
+function validateObjectives(objectives, targetIds, zoneIds, groups = []) {
+  const targetGroups = resolveTargetGroups(groups, targetIds);
   const known = new Map();
   for (const objective of objectives) {
-    const { id, targets, requiredCount, countState, zoneId, prerequisites = [] } = objective;
+    const { id, requiredCount, countState, zoneId, prerequisites = [],
+      type = 'rescue', groupId } = objective;
     if (typeof id !== 'string' || !id || known.has(id)) throw Error('Invalid or duplicate objective ID.');
-    if (!Object.hasOwn(rescueEventByProgress, countState) || !Array.isArray(targets) ||
-        new Set(targets).size !== targets.length || targets.some(target => !targetIds.has(target)) ||
-        !Number.isInteger(requiredCount) || requiredCount < 0 || requiredCount > targets.length) {
-      throw Error(id + ': invalid objective progress or target count.');
-    }
-    if (zoneId !== undefined && (countState !== 'delivered' || !zoneIds.has(zoneId))) {
-      throw Error(id + ': invalid objective delivery zone.');
-    }
+    let resolved = objective;
+    if (type === 'rescue') {
+      const targets = groupId === undefined ? objective.targets : targetGroups.get(groupId);
+      if (!Object.hasOwn(rescueEventByProgress, countState) || !Array.isArray(targets) ||
+          new Set(targets).size !== targets.length || targets.some(target => !targetIds.has(target)) ||
+          !Number.isInteger(requiredCount) || requiredCount < 0 || requiredCount > targets.length) {
+        throw Error(id + ': invalid objective progress, target group, or target count.');
+      }
+      if (zoneId !== undefined && (countState !== 'delivered' || !zoneIds.has(zoneId))) {
+        throw Error(id + ': invalid objective delivery zone.');
+      }
+      resolved = { ...objective, targets };
+    } else if (type === 'visit-zone') {
+      if (!zoneIds.has(zoneId)) throw Error(id + ': choose a valid zone to visit.');
+    } else if (type === 'survive') {
+      if (!Number.isInteger(objective.seconds) || objective.seconds < 1 || objective.seconds > 3600) {
+        throw Error(id + ': survival time must be a whole number from 1 to 3600 seconds.');
+      }
+    } else throw Error(id + ': unknown objective type.');
     if (!Array.isArray(prerequisites)) throw Error(id + ': invalid prerequisites.');
-    known.set(id, objective);
+    known.set(id, resolved);
   }
   const active = new Set();
   const visited = new Set();
@@ -611,11 +657,21 @@ function validateObjectives(objectives, targetIds, zoneIds) {
     visited.add(id);
   }
   for (const id of known.keys()) visit(id);
+  return [...known.values()];
 }
 
-function resolveObjectives(objectives, events) {
+function resolveObjectives(objectives, events, elapsed = 0) {
   const results = new Map();
   for (const objective of objectives) {
+    if (objective.type === 'visit-zone') {
+      const visited = events.some(event => event.type === 'zoneVisited' && event.zoneId === objective.zoneId);
+      results.set(objective.id, { count: Number(visited), complete: false });
+      continue;
+    }
+    if (objective.type === 'survive') {
+      results.set(objective.id, { count: Math.floor(elapsed), complete: false });
+      continue;
+    }
     const targets = new Set(objective.targets);
     const eventType = rescueEventByProgress[objective.countState];
     const matched = new Set(events.filter(event => event.type === eventType &&
@@ -627,7 +683,9 @@ function resolveObjectives(objectives, events) {
   function complete(objective) {
     const progress = results.get(objective.id);
     if (!progress.complete) {
-      progress.complete = progress.count >= objective.requiredCount &&
+      const required = objective.type === 'visit-zone' ? 1 :
+        objective.type === 'survive' ? objective.seconds : objective.requiredCount;
+      progress.complete = progress.count >= required &&
         (objective.prerequisites ?? []).every(id => complete(byId.get(id)));
     }
     return progress.complete;
@@ -674,7 +732,7 @@ function resolveMissionRules(mission) {
 
 function createTwoFloorMission(input, registry, selectedRobotRef = input.robotRef) {
   const mission = structuredClone(input);
-  const { spawn, zone, endpoints, targets, objectives } = mission;
+  const { spawn, zone, endpoints, targets } = mission;
   const allowedRobots = resolveMissionRobots(mission, registry);
   const robot = allowedRobots.find(entry => entry.id === selectedRobotRef);
   if (!robot) throw Error('Choose a robot allowed by this mission.');
@@ -728,8 +786,12 @@ function createTwoFloorMission(input, registry, selectedRobotRef = input.robotRe
     const definition = registry.get(target.definitionRef, 'target');
     definitions.set(target.id, { definition, asset: registry.get(target.appearanceRef ?? definition.assetRef, 'asset') });
   }
-  if (!Array.isArray(objectives) || !objectives.length) throw Error('Add at least one mission objective.');
-  rescueObjectives.validateObjectives(objectives, new Set(definitions.keys()), new Set([zone.id]));
+  if (!Array.isArray(mission.objectives) || !mission.objectives.length) throw Error('Add at least one mission objective.');
+  const objectives = rescueObjectives.validateObjectives(mission.objectives, new Set(definitions.keys()),
+    new Set([zone.id]), mission.targetGroups ?? []);
+  const trackTime = objectives.some(objective => objective.type === 'survive');
+  const trackVisit = objectives.some(objective => objective.type === 'visit-zone');
+  const defaultAsset = definitions.values().next().value?.asset ?? registry.get('core/person', 'asset');
 
   const { doorSeconds, travelSeconds } = mission.elevatorTiming ?? {};
   if (![doorSeconds, travelSeconds].every(seconds => Number.isFinite(seconds) && seconds > 0)) {
@@ -737,12 +799,13 @@ function createTwoFloorMission(input, registry, selectedRobotRef = input.robotRe
   }
   const doorTicks = Math.ceil(doorSeconds / rescueCore.fixedDt);
   const travelTicks = Math.ceil(travelSeconds / rescueCore.fixedDt);
-  let pose, custody, events, phase, notice, tick, progress, transit, missedRecoveries;
+  let pose, custody, events, phase, notice, tick, progress, transit, missedRecoveries, zoneVisited;
   const deliveries = () => events.filter(event => event.type === 'targetDelivered').length;
   function reset() {
     pose = { ...spawn };
     events = [];
     tick = 0;
+    zoneVisited = false;
     missedRecoveries = 0;
     transit = null;
     phase = 'ready';
@@ -754,6 +817,7 @@ function createTwoFloorMission(input, registry, selectedRobotRef = input.robotRe
     reset();
     phase = 'running';
     notice = 'search';
+    recordVisit();
     finishIfComplete();
   }
   function carried() {
@@ -799,8 +863,14 @@ function createTwoFloorMission(input, registry, selectedRobotRef = input.robotRe
     if (rescueClearAt(floor, x, pose.y, robot.radius)) pose.x = x;
     if (rescueClearAt(floor, pose.x, y, robot.radius)) pose.y = y;
   }
+  function recordVisit() {
+    if (!trackVisit || zoneVisited || !inZone()) return false;
+    events.push({ type: 'zoneVisited', zoneId: zone.id, tick });
+    zoneVisited = true;
+    return true;
+  }
   function finishIfComplete() {
-    progress = rescueObjectives.resolveObjectives(objectives, events);
+    progress = rescueObjectives.resolveObjectives(objectives, events, tick * rescueCore.fixedDt);
     if (Object.values(progress).every(objective => objective.complete)) {
       phase = 'complete';
       notice = 'all-delivered';
@@ -817,6 +887,10 @@ function createTwoFloorMission(input, registry, selectedRobotRef = input.robotRe
       transit = null;
       return;
     }
+    if (trackTime) {
+      finishIfComplete();
+      if (phase === 'complete') { transit = null; return; }
+    }
     if (transit) {
       transit.elapsed++;
       if (transit.elapsed === doorTicks + travelTicks) {
@@ -827,6 +901,8 @@ function createTwoFloorMission(input, registry, selectedRobotRef = input.robotRe
       if (transit.elapsed >= doorTicks * 2 + travelTicks) {
         notice = transit.arrived ? 'lift-arrived' : 'lift-unavailable';
         transit = null;
+        const visited = recordVisit();
+        if (visited) finishIfComplete();
       }
       return;
     }
@@ -840,7 +916,9 @@ function createTwoFloorMission(input, registry, selectedRobotRef = input.robotRe
       return;
     }
     move(command, dt);
-    if (!command.recover) return;
+    const visited = recordVisit();
+    if (visited) finishIfComplete();
+    if (!command.recover || phase === 'complete' || !targets.length) return;
     const cargo = carried();
     if (cargo) {
       if (!inZone()) {
@@ -875,7 +953,7 @@ function createTwoFloorMission(input, registry, selectedRobotRef = input.robotRe
       phase, carrying, notice,
       robotTitle: robot.title ?? robot.id, timerMode: rules.mode,
       remainingSeconds: Math.max(0, rules.seconds - tick * rescueCore.fixedDt),
-      missedRecoveries, missLimit: rules.missLimit,
+      missedRecoveries, missLimit: rules.missLimit, trackVisit, trackTime,
       hasElevators: endpoints.length > 0, floorLabel: floors.get(pose.floorId).label,
       delivered: deliveries(), total: targets.length, liftAvailable: phase === 'running' && Boolean(endpoint),
       liftDestination: nextFloor ? floors.get(nextFloor.floorId).label : null,
@@ -892,7 +970,7 @@ function createTwoFloorMission(input, registry, selectedRobotRef = input.robotRe
     return {
       world: { tiles: floor.tiles, obstacleTiles: floor.obstacleTiles, home: zone.floorId === floor.id ? { x: zone.x, y: zone.y } : null },
       definition: { title: mission.title, deliveryRadius: zone.radius },
-      asset: cargo ? definitions.get(cargo.id).asset : definitions.values().next().value.asset,
+      asset: cargo ? definitions.get(cargo.id).asset : defaultAsset,
       doors: fixtures.filter(fixture => fixture.type === 'door' && fixture.floorId === floor.id),
       elevators: endpoints.filter(endpoint => endpoint.floorId === floor.id),
       sprites: custody.snapshot().filter(target => target.floorId === floor.id &&
@@ -900,7 +978,7 @@ function createTwoFloorMission(input, registry, selectedRobotRef = input.robotRe
         .map(target => ({ x: target.x, y: target.y, asset: definitions.get(target.id).asset }))
     };
   }
-  if (!targets.length || mission.capacityUnits !== 1) throw Error('The preview requires targets and a one-slot robot.');
+  if (mission.capacityUnits !== 1) throw Error('The preview requires a one-slot robot.');
   reset();
   return Object.freeze({ start, reset, step, observe, snapshot, cameraScene });
 }
@@ -951,12 +1029,19 @@ function createMissionStarter(template, mode) {
     mission.endpoints = [];
     return mission;
   }
-  if (mode !== 'one-floor') throw Error('Choose a mission starter.');
+  if (!['one-floor', 'navigation'].includes(mode)) throw Error('Choose a mission starter.');
   mission.title = 'My one-floor rescue';
   const startFloor = mission.spawn.floorId;
   mission.floors = mission.floors.filter(floor => floor.id === startFloor);
   mission.endpoints = [];
   const target = { ...mission.targets[0], floorId: startFloor, x: 4.5, y: 2.5 };
+  if (mode === 'navigation') {
+    mission.title = 'My navigation challenge';
+    mission.zone = { ...mission.zone, floorId: startFloor, x: 4.5, y: 2.5 };
+    mission.targets = [];
+    mission.objectives = [{ id: 'arrive', title: 'Reach the zone', type: 'visit-zone', zoneId: mission.zone.id }];
+    return mission;
+  }
   mission.targets = [target];
   mission.objectives = [{ ...mission.objectives[0], targets: [target.id], requiredCount: 1 }];
   return mission;
@@ -1027,7 +1112,7 @@ function createMissionDraft(template) {
 
   function allocateId(prefix) {
     const ids = new Set([world.spawn, world.zone, ...world.floors, ...world.targets,
-      ...world.endpoints, ...(world.fixtures ?? []), ...world.objectives].map(entity => entity.id));
+      ...world.endpoints, ...(world.fixtures ?? []), ...world.objectives, ...(world.targetGroups ?? [])].map(entity => entity.id));
     let id;
     do id = prefix + '-' + nextId++;
     while (ids.has(id));
@@ -1126,12 +1211,23 @@ function createMissionDraft(template) {
     if (fixture) return edit(next => { next.fixtures = next.fixtures.filter(entry => entry.id !== fixture.id); });
     const target = world.targets.find(entry => sameTile(entry, pose));
     if (target) {
-      if (world.targets.length === 1) throw Error('Keep at least one rescue target in this preview.');
+      if (world.targets.length === 1 && world.objectives.every(objective => !objective.type || objective.type === 'rescue')) {
+        throw Error('Add a non-rescue objective before removing the last target.');
+      }
       return edit(next => {
         next.targets = next.targets.filter(entry => entry.id !== target.id);
+        for (const group of next.targetGroups ?? []) {
+          group.targets = group.targets.filter(id => id !== target.id);
+        }
         for (const objective of next.objectives) {
-          objective.targets = objective.targets.filter(id => id !== target.id);
-          objective.requiredCount = Math.min(objective.requiredCount, objective.targets.length);
+          if (objective.type && objective.type !== 'rescue') continue;
+          if (objective.groupId) {
+            const group = next.targetGroups.find(entry => entry.id === objective.groupId);
+            objective.requiredCount = Math.min(objective.requiredCount, group.targets.length);
+          } else {
+            objective.targets = objective.targets.filter(id => id !== target.id);
+            objective.requiredCount = Math.min(objective.requiredCount, objective.targets.length);
+          }
         }
       });
     }
@@ -1201,11 +1297,48 @@ function createMissionDraft(template) {
     return edit(next => Object.assign(entitiesOf(next).find(entry => entry.key === key).entity, updated));
   }
 
+  function validateMissionObjectives(mission, validate) {
+    return validate(mission.objectives, new Set(mission.targets.map(target => target.id)),
+      new Set([mission.zone.id]), mission.targetGroups ?? []);
+  }
+
+  function addTargetGroup() {
+    if ((world.targetGroups ?? []).length >= 12) throw Error('This editor supports up to 12 target groups.');
+    const id = allocateId('group');
+    edit(next => {
+      next.targetGroups ??= [];
+      next.targetGroups.push({ id, title: 'New target group', targets: [] });
+    });
+    return id;
+  }
+
+  function setTargetGroup(id, values, validate) {
+    const title = values.title.trim().slice(0, 80);
+    if (!title) throw Error('Enter a target group name.');
+    return edit(next => {
+      const group = (next.targetGroups ?? []).find(entry => entry.id === id);
+      if (!group) throw Error('Choose a target group.');
+      Object.assign(group, { title, targets: [...values.targets] });
+      validateMissionObjectives(next, validate);
+    });
+  }
+
+  function removeTargetGroup(id) {
+    if (world.objectives.some(objective => objective.groupId === id)) {
+      throw Error('Change objectives that use this group before removing it.');
+    }
+    return edit(next => {
+      next.targetGroups = (next.targetGroups ?? []).filter(group => group.id !== id);
+    });
+  }
+
   function addObjective() {
     if (world.objectives.length >= 12) throw Error('This editor supports up to 12 objectives.');
     const id = allocateId('objective');
-    edit(next => next.objectives.push({ id, title: 'New objective', targets: next.targets.map(target => target.id),
-      requiredCount: 1, countState: 'delivered', zoneId: next.zone.id }));
+    edit(next => next.objectives.push(next.targets.length ?
+      { id, title: 'New objective', targets: next.targets.map(target => target.id),
+        requiredCount: 1, countState: 'delivered', zoneId: next.zone.id } :
+      { id, title: 'New objective', type: 'visit-zone', zoneId: next.zone.id }));
     return id;
   }
 
@@ -1215,11 +1348,18 @@ function createMissionDraft(template) {
     return edit(next => {
       const index = next.objectives.findIndex(objective => objective.id === id);
       if (index < 0) throw Error('Choose an objective.');
-      const objective = { ...next.objectives[index], ...values, id, title, autoInclude: false };
-      if (objective.countState === 'delivered') objective.zoneId = next.zone.id;
-      else delete objective.zoneId;
+      const type = values.type ?? 'rescue';
+      const objective = { id, title, type, prerequisites: values.prerequisites ?? [], autoInclude: false };
+      if (type === 'rescue') {
+        objective.requiredCount = values.requiredCount;
+        objective.countState = values.countState;
+        if (values.groupId) objective.groupId = values.groupId;
+        else objective.targets = values.targets;
+        if (objective.countState === 'delivered') objective.zoneId = next.zone.id;
+      } else if (type === 'visit-zone') objective.zoneId = next.zone.id;
+      else if (type === 'survive') objective.seconds = values.seconds;
       next.objectives[index] = objective;
-      validate(next.objectives, new Set(next.targets.map(target => target.id)), new Set([next.zone.id]));
+      validateMissionObjectives(next, validate);
     });
   }
 
@@ -1281,7 +1421,7 @@ function createMissionDraft(template) {
 
   return Object.freeze({
     snapshot, dirty, paint, paintStroke, renameFloor, moveFloor, title, addFloor, assessResize, resizeFloor, place, placePair, remove,
-    setEntity, duplicateEntity, setMissionSettings, addObjective, setObjective, removeObjective, newDraft, exportDraft, replaceDraft,
+    setEntity, duplicateEntity, setMissionSettings, addTargetGroup, setTargetGroup, removeTargetGroup, addObjective, setObjective, removeObjective, newDraft, exportDraft, replaceDraft,
     undo: () => moveHistory(undo, redo),
     redo: () => moveHistory(redo, undo),
     canUndo: () => Boolean(undo.length),
@@ -1439,9 +1579,9 @@ function setupMissionEditor({ template, robots, validate, validateSettings, test
 
   const steps = {
     layout: ['Draw your floor plan', 'Use Paint wall or Erase wall to shape the room. Keep a clear route between the start, target, and delivery zone. You can undo any edit.'],
-    entities: ['Place the rescue entities', 'Place the robot start and delivery zone, and add rescue targets. Use Entity properties to adjust a position or appearance.'],
+    entities: ['Place mission entities', 'Place the robot start and zone. Add targets if the mission calls for rescue. Use Entity properties to adjust positions or appearances.'],
     elevator: ['Connect the floors', 'Choose Place linked elevator pair. Try column 5, row 3 on both floors. Set the heading to East on Ground Floor and West on Upper Floor, then tap the tile on each floor.'],
-    objectives: ['Review objectives', 'Open Mission objectives to choose the targets and required count. Use Validate to check your mission.'],
+    objectives: ['Review objectives', 'Open Mission objectives to confirm the objective type and what counts as success. Use Validate to check your mission.'],
     test: ['Test and save', 'Select Test play to try the mission. End the test to return to this draft, then select Download draft. Open draft lets you reopen the saved file.']
   };
 
@@ -1587,17 +1727,42 @@ function setupMissionEditor({ template, robots, validate, validateSettings, test
     }
   }
 
+  function syncTargetGroup(mission, preferred) {
+    const picker = $('edit-target-group');
+    const groups = mission.targetGroups ?? [];
+    fillPicker(picker, groups.map(group => [group.id, group.title]), preferred);
+    const group = groups.find(entry => entry.id === picker.value);
+    $('group-title').value = group?.title ?? '';
+    for (const id of ['group-title', 'remove-target-group', 'apply-target-group', 'group-targets']) $(id).disabled = !group;
+    fillChecks('group-targets', 'Group members', mission.targets.map(target => [target.id, target.id]), group?.targets ?? []);
+  }
+
+  function syncObjectiveFields() {
+    const type = $('objective-type').value;
+    for (const id of ['objective-progress-field', 'objective-count-field', 'objective-group-field']) {
+      $(id).hidden = type !== 'rescue';
+    }
+    $('objective-targets').hidden = type !== 'rescue' || Boolean($('objective-group').value);
+    $('objective-duration-field').hidden = type !== 'survive';
+    $('objective-zone-note').hidden = type !== 'visit-zone';
+  }
+
   function syncObjective(mission, preferred) {
     const picker = $('edit-objective');
     fillPicker(picker, mission.objectives.map(objective => [objective.id, objective.title ?? 'Deliver targets']), preferred);
     const objective = mission.objectives.find(entry => entry.id === picker.value);
     $('remove-objective').disabled = mission.objectives.length <= 1;
     $('objective-title').value = objective.title ?? 'Deliver targets';
-    $('objective-count').value = objective.requiredCount;
-    $('objective-state').value = objective.countState;
-    fillChecks('objective-targets', 'Eligible targets', mission.targets.map(target => [target.id, target.id]), objective.targets);
+    $('objective-type').value = objective.type ?? 'rescue';
+    $('objective-count').value = objective.requiredCount ?? 1;
+    $('objective-state').value = objective.countState ?? 'delivered';
+    $('objective-duration').value = objective.seconds ?? 10;
+    fillPicker($('objective-group'), [['', 'Select targets individually'],
+      ...(mission.targetGroups ?? []).map(group => [group.id, group.title])], objective.groupId ?? '');
+    fillChecks('objective-targets', 'Eligible targets', mission.targets.map(target => [target.id, target.id]), objective.targets ?? []);
     fillChecks('objective-prerequisites', 'Prerequisite objectives', mission.objectives
       .filter(entry => entry.id !== objective.id).map(entry => [entry.id, entry.title ?? entry.id]), objective.prerequisites ?? []);
+    syncObjectiveFields();
   }
 
   function checkedValues(id) {
@@ -1613,13 +1778,15 @@ function setupMissionEditor({ template, robots, validate, validateSettings, test
   function syncRobotWarning() {
     const allowed = checkedValues('allowed-robots');
     const selected = robots.find(robot => robot.id === $('default-robot').value);
+    const needsGripper = draft.snapshot().objectives.some(objective =>
+      (!objective.type || objective.type === 'rescue') && objective.requiredCount > 0);
     const noGripper = robots.filter(robot => allowed.includes(robot.id) && robot.gripperReach === 0);
     const warning = $('robot-warning');
     if (!allowed.includes(selected?.id)) {
       warning.textContent = 'Choose an allowed robot as the default.';
-    } else if (selected.gripperReach === 0) {
+    } else if (needsGripper && selected.gripperReach === 0) {
       warning.textContent = 'The default robot has no gripper and cannot complete a rescue.';
-    } else if (noGripper.length) {
+    } else if (needsGripper && noGripper.length) {
       warning.textContent = noGripper.map(robot => robot.title).join(', ') + ': no gripper for rescue objectives.';
     } else {
       warning.textContent = '';
@@ -1652,6 +1819,7 @@ function setupMissionEditor({ template, robots, validate, validateSettings, test
     $('resize-width').value = floor.tiles[0].length;
     $('resize-height').value = floor.tiles.length;
     syncInspector(mission, floor, options.entity);
+    syncTargetGroup(mission, options.group);
     syncObjective(mission, options.objective);
     syncMissionSettings(mission);
     $('edit-undo').disabled = !draft.canUndo();
@@ -1732,6 +1900,7 @@ function setupMissionEditor({ template, robots, validate, validateSettings, test
   };
   $('new-one-floor').onclick = () => applyEdit(() => chooseStarter('one-floor'));
   $('new-two-floor').onclick = () => applyEdit(() => chooseStarter('two-floor'));
+  $('new-navigation').onclick = () => applyEdit(() => chooseStarter('navigation'));
   $('new-mission-cancel').onclick = () => {
     $('new-mission-options').hidden = true;
     $('new-mission').focus();
@@ -1840,6 +2009,25 @@ function setupMissionEditor({ template, robots, validate, validateSettings, test
     showEditedEntity(floorId, key);
     status.textContent = 'Entity duplicated.';
   });
+  $('edit-target-group').onchange = () => syncTargetGroup(draft.snapshot());
+  $('add-target-group').onclick = () => applyEdit(() => {
+    draw({ group: draft.addTargetGroup() });
+    status.textContent = 'Target group added.';
+  });
+  $('apply-target-group').onclick = () => applyEdit(() => {
+    draft.setTargetGroup($('edit-target-group').value, {
+      title: $('group-title').value, targets: checkedValues('group-targets')
+    }, validateObjectives);
+    draw();
+    status.textContent = 'Target group updated.';
+  });
+  $('remove-target-group').onclick = () => applyEdit(() => {
+    draft.removeTargetGroup($('edit-target-group').value);
+    draw();
+    status.textContent = 'Target group removed.';
+  });
+  $('objective-type').onchange = syncObjectiveFields;
+  $('objective-group').onchange = syncObjectiveFields;
   $('edit-objective').onchange = () => syncObjective(draft.snapshot());
   $('add-objective').onclick = () => applyEdit(() => {
     draw({ objective: draft.addObjective() });
@@ -1852,7 +2040,8 @@ function setupMissionEditor({ template, robots, validate, validateSettings, test
   });
   $('apply-objective').onclick = () => applyEdit(() => {
     draft.setObjective($('edit-objective').value, {
-      title: $('objective-title').value, countState: $('objective-state').value,
+      title: $('objective-title').value, type: $('objective-type').value, countState: $('objective-state').value,
+      groupId: $('objective-group').value, seconds: Number($('objective-duration').value),
       requiredCount: $('objective-count').value === '' ? NaN : Number($('objective-count').value),
       targets: checkedValues('objective-targets'), prerequisites: checkedValues('objective-prerequisites')
     }, validateObjectives);
@@ -1962,7 +2151,7 @@ const notices = {
   'no-gripper': 'This robot has no gripper and cannot pick up a target.',
   'time-expired': 'Time ran out.',
   'miss-limit': 'The missed recovery limit was reached.',
-  'all-delivered': 'Mission complete! Rescue objective achieved.'
+  'all-delivered': 'Mission complete! Objective achieved.'
 };
 function render(scene, p, observation){const { world, definition, asset } = scene;
 const elevators = scene.elevators ?? [];
@@ -2019,11 +2208,13 @@ const robotInfo = $('active-robot');
 robotInfo.hidden = !observation.robotTitle;
 robotInfo.textContent = observation.robotTitle ?
   observation.robotTitle + (observation.missLimit ? ' · Misses ' + observation.missedRecoveries + '/' + observation.missLimit : '') : '';
-$('cargo').textContent=observation.floorLabel ? observation.floorLabel + ' · Cargo ' + Number(p.carrying) + '/1 · Delivered ' + observation.delivered + '/' + observation.total : 'VICTIM '+(p.carrying?'1':'0')+'/1';$('status').textContent=notices[p.notice];$('hint').textContent=p.carrying?'Return to the green deployment zone.':observation.recoveryAvailable?'Target in reach — press Recover / E':'Search for the rescue target.';if(observation.floorLabel){
+$('cargo').textContent=observation.floorLabel ? observation.floorLabel + (observation.total ? ' · Cargo ' + Number(p.carrying) + '/1 · Delivered ' + observation.delivered + '/' + observation.total : '') : 'VICTIM '+(p.carrying?'1':'0')+'/1';$('status').textContent=notices[p.notice];$('hint').textContent=p.carrying?'Return to the green deployment zone.':observation.recoveryAvailable?'Target in reach — press Recover / E':'Search for the rescue target.';if(observation.floorLabel){
   const hint = observation.inTransit ? 'Elevator in transit' :
     observation.liftAvailable ? 'On elevator pad · Press F to ride' :
     observation.recoveryAvailable ? (p.carrying ? 'Press E to deliver cargo.' : 'Press E to recover the target.') :
-    p.carrying ? 'Carry the target to the green zone.' : observation.hasElevators ? 'Drive through the purple frame onto the elevator pad.' : 'Find the rescue target.';
+    p.carrying ? 'Carry the target to the green zone.' : !observation.total && observation.trackVisit ? 'Drive into the green mission zone.' :
+    !observation.total && observation.trackTime ? 'Stay active until the objective time is reached.' :
+    observation.hasElevators ? 'Drive through the purple frame onto the elevator pad.' : 'Find the rescue target.';
   $('hint').textContent = hint;
 }
 const lift = $('lift');
@@ -2050,7 +2241,7 @@ if (['complete', 'failed'].includes(p.phase) && $('overlay').hidden) {
   const failed = p.phase === 'failed';
   $('headline').textContent = failed ? 'Mission failed' : 'Mission successful!';
   $('intro').textContent = failed ? notices[p.notice]
-    : (observation.floorLabel ? 'Rescue objective completed in ' : 'Victim rescued in ') +
+    : (observation.floorLabel ? 'Objective completed in ' : 'Victim rescued in ') +
       clockText(Math.floor(p.elapsed)) + '. Try again and improve your time.';
   $('start').textContent = failed ? 'Try again' : 'Play again';
   $('overlay').hidden = false;
@@ -2142,17 +2333,18 @@ for (const id of manifest.entryMissionRefs) {
 picker.add(new Option(twoFloorData.title, 'two-floor-preview'));
 picker.value = 'two-floor-preview';
 
-function describeControls(explicitDelivery, hasElevators = explicitDelivery) {
+function describeControls(explicitDelivery, hasElevators = explicitDelivery, hasTargets = true) {
   $('lift').hidden = !hasElevators;
+  $('grab').hidden = !hasTargets;
   $('grab').textContent = explicitDelivery ? 'Recover / Deliver / E' : 'Recover / E';
   const recover = explicitDelivery ? 'recover or deliver' : 'recover';
   $('instructions').textContent =
-    'Keyboard: W/S or ↑/↓ drive · A/D or ←/→ turn · E ' + recover +
+    'Keyboard: W/S or ↑/↓ drive · A/D or ←/→ turn' + (hasTargets ? ' · E ' + recover : '') +
     (hasElevators ? ' · F elevator' : '') +
     ' · M map · R restart. Touch: hold the direction buttons and tap actions. ' +
-    'Gamepad: left stick or D-pad to drive, A to ' + recover +
+    'Gamepad: left stick or D-pad to drive' + (hasTargets ? ', A to ' + recover : '') +
     (hasElevators ? ', B for the elevator. Purple = elevator.' : '.') +
-    (explicitDelivery ? ' Green = delivery zone.' : ' Return to the green zone to deliver.');
+    (hasTargets ? (explicitDelivery ? ' Green = delivery zone.' : ' Return to the green zone to deliver.') : ' Green = mission zone.');
 }
 
 function chooseMission() {
@@ -2272,7 +2464,8 @@ setupMissionEditor({
     picker.disabled = true;
     $('create-mission').hidden = true;
     $('exit-test').hidden = false;
-    describeControls(true, simulation.observe().hasElevators);
+    const { hasElevators, total } = simulation.observe();
+    describeControls(true, hasElevators, total > 0);
     simulation.start();
     $('overlay').hidden = true;
   },
