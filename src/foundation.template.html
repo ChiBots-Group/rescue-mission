@@ -302,6 +302,12 @@ body[data-robot-background=plain] #operator-panel{background-image:none}
 .room-example{width:max-content;max-width:100%;padding:1rem;border:1px solid #688071;border-radius:8px;background:#17282c;color:#b8e1d1;line-height:1.35}
 .preview-caption{font-size:.85rem;opacity:.8}
 @media(max-width:720px){.robot-editor-layout{grid-template-columns:1fr}.robot-preview{position:static}}
+body.exhibition-active .app-nav,body.exhibition-active header,body.exhibition-active #leave-mission{display:none}
+body.exhibition-active #operator-panel .bottom button{min-height:52px;font-size:1rem}
+#exhibition-screen{padding:clamp(16px,5vw,48px);background:#192c32;border:2px solid #80d2ae;border-radius:12px;text-align:center}
+#exhibition-screen .options{justify-content:center}
+#exhibition-screen button{min-height:52px}
+#exhibition-screen-title{font-size:clamp(24px,5vw,44px)}
 </style></head><body data-display="classic" data-skin="ems"><header>
   <div>
     <small><a class="site-link" href="https://chicagobots.org" target="_blank" rel="noopener noreferrer">CHIBOTS - CHICAGO AREA ROBOTICS GROUP</a></small>
@@ -822,6 +828,24 @@ body[data-robot-background=plain] #operator-panel{background-image:none}
   </div>
   <p id="instructions">Start a mission to see its specific controls.</p>
 </section>
+<section class="exhibition-settings" aria-labelledby="exhibition-heading">
+  <h3 id="exhibition-heading">Exhibition mode</h3>
+  <p>Run a selected mission with an attract screen and simplified navigation.</p>
+  <div class="options">
+    <label>Mission <select id="exhibition-mission">
+      <option value="training/recovery">Training Room</option>
+      <option value="two-floor-preview">Two-Floor Rescue</option>
+      <option value="navigation-challenge">Navigation Challenge</option>
+      <option value="provisional-classic">Classic</option>
+    </select></label>
+    <label>Time limit (seconds) <input id="exhibition-limit" type="number" min="10" max="3600" value="120"></label>
+    <label>Idle reset (seconds) <input id="exhibition-idle" type="number" min="15" max="600" value="60"></label>
+    <label><input id="exhibition-fullscreen" type="checkbox"> Request fullscreen</label>
+    <button id="enter-exhibition" type="button">Enter exhibition</button>
+  </div>
+  <p id="exhibition-settings-status" role="status"></p>
+</section>
+
 </section>
 <section id="about" hidden aria-labelledby="about-heading">
 <h2 id="about-heading" tabindex="-1">About ChiBots: Rescue Mission</h2>
@@ -843,6 +867,15 @@ body[data-robot-background=plain] #operator-panel{background-image:none}
   <li><a href="https://github.com/ChiBots-Group/rescue-mission">Source and contribution information on GitHub</a></li>
   <li><a href="https://chibots-group.github.io/rescue-mission/legacy/v0.1/">Play the original v0.1 prototype</a></li>
 </ul>
+</section>
+<section id="exhibition-screen" hidden aria-labelledby="exhibition-screen-title">
+  <h2 id="exhibition-screen-title">ChiBots Rescue Mission</h2>
+  <p id="exhibition-message" role="status"></p>
+  <div class="options">
+    <button id="exhibition-start" type="button">Start mission</button>
+    <button id="exhibition-attract" type="button" hidden>Return to start</button>
+    <button id="exhibition-exit" type="button">Exit exhibition</button>
+  </div>
 </section>
 <div id="play-screen" hidden>
 <div class="play-bar">
