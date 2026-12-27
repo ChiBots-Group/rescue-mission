@@ -66,6 +66,10 @@ body[data-display=dashboard] #lift[data-travel=true]{background:#4b3d64;border-c
 #editor fieldset label{display:inline-flex;gap:6px;align-items:center;margin:4px 10px 4px 0}
 #editor input[type=number]{width:5em}
 #artwork-preview{max-width:128px;max-height:96px;object-fit:contain}
+#artwork-license-guide{padding:10px 12px;background:#24383e;border:1px solid #54767d;border-radius:6px;margin-bottom:10px}
+#artwork-license-guide h4{margin:0}
+#artwork-license-guide a{color:#a1e5d1}
+#artwork-license-details-field[hidden]{display:none}
 #package-status:empty{display:none}
 </style></head><body data-display="mobile" data-skin="ems"><header>
   <div>
@@ -175,9 +179,31 @@ body[data-display=dashboard] #lift[data-travel=true]{background:#4b3d64;border-c
       <div class="options">
         <label>Title <input id="artwork-title" maxlength="100"></label>
         <label>Creator <input id="artwork-creator" maxlength="100"></label>
-        <label>License or permissions <input id="artwork-license" maxlength="100"></label>
+        <label>Artwork license
+          <select id="artwork-license" required>
+            <option value="">Choose a license</option>
+            <option value="CC0-1.0">CC0 1.0</option>
+            <option value="CC-BY-4.0">CC BY 4.0</option>
+            <option value="CC-BY-SA-4.0">CC BY-SA 4.0</option>
+            <option value="other">Other license or permission</option>
+          </select>
+        </label>
+        <button id="artwork-license-help" type="button" aria-controls="artwork-license-guide" aria-expanded="false">Explain licenses</button>
+        <label id="artwork-license-details-field" hidden>License name or permission terms
+          <input id="artwork-license-details" maxlength="100">
+        </label>
         <label>PNG or WebP <input id="artwork-file" type="file" accept="image/png,image/webp"></label>
       </div>
+      <section id="artwork-license-guide" hidden aria-labelledby="artwork-license-guide-title">
+        <h4 id="artwork-license-guide-title">Artwork licenses</h4>
+        <ul>
+          <li><a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener noreferrer">CC0 1.0</a> allows reuse and adaptation without a license requirement to give credit.</li>
+          <li><a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a> allows reuse and adaptation, including commercial use, with attribution.</li>
+          <li><a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a> adds a share-alike requirement for adaptations. ChiBots reviews compatibility before bundling.</li>
+          <li><strong>Other license or permission</strong> records the license name or permission terms that actually apply to the artwork.</li>
+        </ul>
+        <p>Choose the terms that apply to your image. See the <a href="https://github.com/ChiBots-Group/rescue-mission/blob/main/docs/policies/LICENSING_AND_ASSETS.md" target="_blank" rel="noopener noreferrer">ChiBots asset policy</a>.</p>
+      </section>
       <img id="artwork-preview" alt="Selected custom target artwork" hidden>
       <p id="artwork-credit"></p><p>Use artwork you have permission to share and include its credit.</p>
     </fieldset>
@@ -2058,6 +2084,31 @@ function downloadMissionFile(data, mime, filename) {
   setTimeout(() => URL.revokeObjectURL(url), 30000);
 }
 
+const artworkCreatorKey = 'chibots.rescue.artwork.creator.v1';
+
+function rememberArtworkCreator(value) {
+  try {
+    if (value !== undefined) {
+      const name = value.trim().slice(0, 100);
+      globalThis.localStorage?.setItem(artworkCreatorKey, name);
+      return name;
+    }
+    return globalThis.localStorage?.getItem(artworkCreatorKey)?.slice(0, 100) ?? '';
+  } catch {
+    // The input still holds the name for the current page when storage is unavailable.
+    return value?.trim().slice(0, 100) ?? '';
+  }
+}
+
+function artworkLicenseValue(choice, details) {
+  const recognized = new Set(['CC0-1.0', 'CC-BY-4.0', 'CC-BY-SA-4.0']);
+  if (recognized.has(choice)) return choice;
+  if (choice === 'other' && details.trim()) return details.trim().slice(0, 100);
+  throw Error(choice === 'other' ? 'Enter the license name or permission terms.' : 'Choose an artwork license.');
+}
+
+if (typeof module === 'object') module.exports = { rememberArtworkCreator, artworkLicenseValue };
+
 'use strict';
 
 function setupMissionEditor({ template, robots, references, validate, validateSettings, testPlay, exitTest }) {
@@ -2673,6 +2724,19 @@ function setupMissionEditor({ template, robots, references, validate, validateSe
     status.textContent = 'Test ended. Your draft and undo history are intact.';
   };
 
+  const creatorInput = $('artwork-creator');
+  const licensePicker = $('artwork-license');
+  const licenseHelp = $('artwork-license-help');
+  const licenseGuide = $('artwork-license-guide');
+  creatorInput.value = rememberArtworkCreator();
+  licensePicker.onchange = () => {
+    $('artwork-license-details-field').hidden = licensePicker.value !== 'other';
+  };
+  licenseHelp.onclick = () => {
+    licenseGuide.hidden = !licenseGuide.hidden;
+    licenseHelp.setAttribute('aria-expanded', String(!licenseGuide.hidden));
+  };
+
   const artworkPicker = $('artwork-file');
   artworkPicker.onchange = async () => {
     const file = artworkPicker.files[0];
@@ -2684,11 +2748,11 @@ function setupMissionEditor({ template, robots, references, validate, validateSe
       status.textContent = 'Choose a PNG or WebP image under 2 MB.';
       return;
     }
-    const metadata = {
-      title: $('artwork-title').value.trim(), creator: $('artwork-creator').value.trim(),
-      license: $('artwork-license').value.trim()
-    };
     try {
+      const metadata = {
+        title: $('artwork-title').value.trim(), creator: creatorInput.value.trim(),
+        license: artworkLicenseValue(licensePicker.value, $('artwork-license-details').value)
+      };
       const bytes = new Uint8Array(await file.arrayBuffer());
       const image = normalizeArtwork({ ...metadata, id: 'user-art/art-1' }, bytes);
       await decodeBrowserArtwork(bytes, image);
@@ -2696,6 +2760,7 @@ function setupMissionEditor({ template, robots, references, validate, validateSe
         throw Error('The selected draft or target changed. Select the image again.');
       }
       draft.attachArtwork(selected.slice('target:'.length), metadata, bytes, normalizeArtwork, validateMissionArtwork);
+      creatorInput.value = rememberArtworkCreator(metadata.creator);
       draw({ entity: selected });
       status.textContent = 'Custom artwork applied to the selected target.';
     } catch (error) {
