@@ -399,7 +399,7 @@ test('solid obstacles block driving and vision, and decorative doors allow passa
   assert.equal(scene.world.tiles[2][3], '1');
   assert.equal(scene.world.tiles[2][2], '0');
   assert.equal(scene.world.obstacleTiles.has('3:2'), true);
-  assert.equal(scene.doors.length, 1);
+  assert.ok([...scene.world.wallSurfaces.values()].some(feature => feature.type === 'door'));
   const { castRay } = require('../../src/simulation.js');
   assert.equal(castRay(scene.world, 2.5, 2.5, 0).mx, 3);
   sim.step({ recover: true });
