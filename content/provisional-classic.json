@@ -1,0 +1,52 @@
+{
+  "title": "Robot Search & Rescue — Provisional Classic",
+  "robotRef": "core/prototype-rover",
+  "robotArtRef": "classic-inspired/robot",
+  "capacityUnits": 1,
+  "elevatorTiming": { "doorSeconds": 0.3, "travelSeconds": 0.9 },
+  "spawn": { "floorId": "ground", "x": 1.5, "y": 3.5, "heading": 0 },
+  "floors": [
+    {
+      "id": "ground",
+      "label": "Lower Floor",
+      "wallArtRef": "classic-inspired/wall",
+      "floorArtRef": "classic-inspired/floor",
+      "tiles": [
+        "111111111",
+        "100010001",
+        "100010001",
+        "100000001",
+        "100010001",
+        "100010001",
+        "111111111"
+      ]
+    },
+    {
+      "id": "upper",
+      "label": "Upper Floor",
+      "wallArtRef": "classic-inspired/wall",
+      "floorArtRef": "classic-inspired/floor",
+      "tiles": [
+        "111111111",
+        "100010001",
+        "100010001",
+        "100000001",
+        "100010001",
+        "100000001",
+        "111111111"
+      ]
+    }
+  ],
+  "endpoints": [
+    { "id": "lower-lift", "floorId": "ground", "destinationId": "upper-lift", "bidirectional": true, "capacity": 1, "range": 0.9, "x": 7.5, "y": 3.5, "arrivalHeading": 3.141592653589793, "artworkRef": "classic-inspired/elevator" },
+    { "id": "upper-lift", "floorId": "upper", "destinationId": "lower-lift", "bidirectional": true, "capacity": 1, "range": 0.9, "x": 7.5, "y": 3.5, "arrivalHeading": 3.141592653589793, "artworkRef": "classic-inspired/elevator" }
+  ],
+  "zone": { "id": "safety", "floorId": "ground", "x": 1.5, "y": 3.5, "radius": 0.75, "artworkRef": "classic-inspired/zone" },
+  "targets": [
+    { "id": "baby", "floorId": "upper", "x": 2.5, "y": 1.5, "units": 1, "definitionRef": "core/victim", "appearanceRef": "classic-inspired/target" }
+  ],
+  "objectives": [
+    { "id": "deliver-baby", "title": "Bring the baby to safety", "type": "rescue", "targets": ["baby"], "countState": "delivered", "requiredCount": 1, "zoneId": "safety" }
+  ],
+  "rules": { "timerMode": "count-up", "failOnTimeout": false, "missLimit": 0 }
+}
