@@ -1,0 +1,144 @@
+const assert = require('node:assert/strict');
+const { readFileSync } = require('node:fs');
+const { test } = require('node:test');
+const { Script } = require('node:vm');
+const { createRegistry } = require('../../src/content.js');
+const { createTwoFloorMission } = require('../../src/two-floor-session.js');
+const registry = createRegistry(require('../../content/foundation.json'));
+const data = require('../../content/two-floor.json');
+
+function runRescue(read, advance) {
+  function drive(linear, ticks) {
+    for (let tick = 0; tick < ticks; tick++) advance({ linear });
+  }
+  function ride(origin, destination, cargo) {
+    advance({ elevator: true });
+    assert.equal(read().floorLabel, origin);
+    assert.equal(read().inTransit, true);
+    assert.equal(read().liftAvailable, false);
+    assert.equal(read().carrying, cargo);
+    let ticks = 0;
+    while (read().inTransit && ticks++ < 180) advance({ linear: 1, recover: true, elevator: true });
+    assert.equal(read().inTransit, false);
+    assert.equal(read().floorLabel, destination);
+    assert.equal(read().carrying, cargo);
+    assert.equal(ticks, 90);
+  }
+  advance({ elevator: true });
+  assert.equal(read().floorLabel, 'Ground Floor');
+  for (const [index, upstairsSteps] of [35, 78].entries()) {
+    drive(1, 100);
+    assert.equal(read().liftAvailable, true);
+    assert.equal(read().liftDestination, 'Upper Floor');
+    ride('Ground Floor', 'Upper Floor', false);
+    drive(1, upstairsSteps);
+    advance({ recover: true });
+    assert.equal(read().carrying, true);
+    advance({ recover: true });
+    assert.equal(read().delivered, index);
+    drive(-1, upstairsSteps);
+    ride('Upper Floor', 'Ground Floor', true);
+    drive(-1, 100);
+    advance({ recover: true });
+    assert.equal(read().carrying, false);
+    assert.equal(read().delivered, index + 1);
+  }
+  assert.equal(read().phase, 'complete');
+}
+
+test('playable mission uses one-slot cargo and completes two elevator round trips', () => {
+  const sim = createTwoFloorMission(data, registry);
+  sim.start();
+  runRescue(sim.observe, sim.step);
+  sim.reset();
+  assert.equal(sim.observe().delivered, 0);
+  assert.equal(sim.observe().floorLabel, 'Ground Floor');
+  assert.equal(sim.observe().phase, 'ready');
+});
+
+test('the generated HTML starts the two-floor scenario and dispatches normal control events', () => {
+  const html = readFileSync('dist/foundation/index.html', 'utf8');
+  assert.match(html, /href="https:\/\/chicagobots\.org"[^>]*>CHIBOTS - CHICAGO AREA ROBOTICS GROUP/);
+  assert.match(html, /href="https:\/\/chicagobots\.org\/2026\/12\/05\/chibots-rescue-mission-intro\/"[^>]*>ChiBots: RESCUE MISSION/);
+  assert.match(html, /id="timer"[^]*?<span id="hint"[^]*?<div id="view"/);
+  assert.match(html, /#hud\{grid-template-columns:minmax\(0,1fr\)/);
+  assert.match(html, /-webkit-user-select:none/);
+  const source = html.match(/<script>\n([\s\S]*)<\/script>/)[1];
+  const nodes = new Map();
+  const keyboard = {};
+  const canvas = {
+    createLinearGradient: () => ({ addColorStop() {} }),
+    fillRect() {}, beginPath() {}, closePath() {}, moveTo() {}, lineTo() {}, arc() {},
+    fill() {}, stroke() {}, save() {}, translate() {}, rotate() {}, restore() {}
+  };
+  function node(id) {
+    if (!nodes.has(id)) nodes.set(id, {
+      width: 800, height: 450, hidden: false, value: '', style: {},
+      children: [{ style: {} }, { style: {} }],
+      handlers: {},
+      add() {}, addEventListener(type, handler) { this.handlers[type] = handler; },
+      before(element) { element.parent = 'above-camera'; },
+      insertBefore(element) { element.parent = 'camera'; },
+      setAttribute(key, value) { this[key] = value; }, getContext: () => canvas
+    });
+    return nodes.get(id);
+  }
+  let frame;
+  const environment = {
+    structuredClone, performance: { now: () => 0 },
+    document: {
+      body: { dataset: {}, style: { setProperty(name, value) { this[name] = value; } } },
+      getElementById: node, addEventListener() {}, querySelectorAll: () => []
+    },
+    window: { addEventListener: (event, handler) => { keyboard[event] = handler; } },
+    navigator: {}, Option: class {},
+    requestAnimationFrame: callback => { frame = callback; }
+  };
+  new Script(source).runInNewContext(environment);
+  const mode = node('display-mode');
+  assert.equal(mode.value, 'mobile');
+  assert.equal(node('hud').parent, 'above-camera');
+  mode.value = 'onscreen';
+  mode.handlers.change();
+  assert.equal(node('hud').parent, 'camera');
+  mode.value = 'dashboard';
+  mode.handlers.change();
+  assert.equal(node('hud').parent, 'above-camera');
+  assert.equal(node('dashboard-options').hidden, false);
+  assert.equal(node('dashboard-skin').value, 'ems');
+  assert.equal(node('dashboard-accent').value, '#f1ac48');
+  const skin = node('dashboard-skin');
+  const accent = node('dashboard-accent');
+  skin.value = 'night';
+  skin.handlers.change();
+  assert.equal(accent.value, '#bda4ff');
+  accent.value = '#abcdef';
+  accent.handlers.input();
+  assert.equal(environment.document.body.style['--panel-accent'], '#abcdef');
+  node('reset-skin').onclick();
+  assert.equal(accent.value, '#bda4ff');
+  mode.value = 'mobile';
+  mode.handlers.change();
+  assert.equal(node('dashboard-options').hidden, true);
+  assert.equal(node('headline').textContent, data.title);
+  assert.equal(node('lift').hidden, false);
+  assert.match(node('intro').textContent, /one target per trip/);
+  node('start').onclick();
+  const event = { key: 'w', preventDefault() {} };
+  keyboard.keydown(event);
+  for (let tick = 1; tick <= 101; tick++) frame(tick * 1000 / 60);
+  keyboard.keyup(event);
+  assert.equal(node('hint').textContent, 'On elevator pad · Press F to ride');
+  assert.equal(node('lift').textContent, 'Ride to Upper Floor / F');
+  assert.equal(node('lift')['data-ready'], 'true');
+  node('lift').onclick();
+  frame(103 * 1000 / 60);
+  assert.match(node('cargo').textContent, /^Ground Floor/);
+  assert.equal(node('lift-doors').hidden, false);
+  assert.equal(node('lift').disabled, true);
+  for (let tick = 104; tick <= 195; tick++) frame(tick * 1000 / 60);
+  assert.match(node('cargo').textContent, /^Upper Floor/);
+  assert.equal(node('lift-doors').hidden, true);
+  assert.equal(node('lift').disabled, false);
+  assert.match(node('status').textContent, /Elevator arrived/);
+});
