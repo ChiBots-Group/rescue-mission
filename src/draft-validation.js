@@ -67,8 +67,9 @@ function collectDraftDiagnostics(mission, validate, robotRef, references = {}) {
   }
 
   const allowed = mission.allowedRobotRefs ?? [mission.robotRef];
-  if (!allowed.includes(mission.robotRef) || allowed.some(id => references.robotIds && !references.robotIds.includes(id))) {
-    error('ROBOT_SELECTION', 'Choose a built-in default robot and include it in the allowed list.',
+  const customRobotIds = (mission.customRobots ?? []).map(robot => robot.id);
+  if (!allowed.includes(mission.robotRef) || allowed.some(id => references.robotIds && !references.robotIds.includes(id) && !customRobotIds.includes(id))) {
+    error('ROBOT_SELECTION', 'Choose an available default robot and include it in the allowed list.',
       { field: 'default-robot', panel: 'mission-settings' });
   }
 
