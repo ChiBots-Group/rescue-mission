@@ -100,8 +100,10 @@ body[data-display=dashboard] #lift[data-travel=true]{background:#4b3d64;border-c
       <option value="spawn">Place robot start</option>
       <option value="zone">Place delivery zone</option>
       <option value="target">Add rescue target</option>
+      <option value="obstacle">Add solid obstacle</option>
+      <option value="door">Add decorative door</option>
       <option value="elevator">Place linked elevator pair</option>
-      <option value="remove">Remove target or elevator pair</option>
+      <option value="remove">Remove target, fixture, or elevator pair</option>
     </select></label>
   </div>
   <div class="options">
@@ -116,7 +118,7 @@ body[data-display=dashboard] #lift[data-travel=true]{background:#4b3d64;border-c
       <option value="-1.5707963267948966">North</option>
     </select></label>
   </div>
-  <p>Tap a tile or drag a wall stroke. To look around a zoomed plan, choose Pan and drag. S = start, E = elevator, T = target, D = delivery zone. For an elevator pair, choose a tile on each of two floors.</p>
+  <p>Tap a tile or drag a wall stroke. To look around a zoomed plan, choose Pan and drag. S = start, E = elevator, T = target, D = delivery zone, X = solid obstacle, P = decorative doorway. For an elevator pair, choose a tile on each of two floors.</p>
   <div class="options">
     <label>Zoom <input id="edit-zoom" type="range" min="100" max="250" value="100" step="25"></label>
     <output id="edit-zoom-value" for="edit-zoom">100%</output>
@@ -146,6 +148,7 @@ body[data-display=dashboard] #lift[data-travel=true]{background:#4b3d64;border-c
     <summary>Entity properties</summary>
     <div class="options">
       <label>Entity <select id="inspect-entity"></select></label>
+      <label>Destination floor <select id="inspect-floor"></select></label>
       <label>Column <input id="inspect-x" type="number" min="2"></label>
       <label>Row <input id="inspect-y" type="number" min="2"></label>
       <label id="inspect-heading-field">Heading <select id="inspect-heading">
@@ -157,6 +160,7 @@ body[data-display=dashboard] #lift[data-travel=true]{background:#4b3d64;border-c
         <option value="core/person">Gold target</option><option value="core/marker">Blue target</option>
       </select></label>
       <button id="apply-entity" type="button">Apply Properties</button>
+      <button id="duplicate-entity" type="button" hidden>Duplicate to Location</button>
     </div>
     <p id="inspect-info"></p>
   </details>
@@ -638,6 +642,24 @@ function createTwoFloorMission(input, registry) {
     return floor && [point.x, point.y].every(Number.isFinite) &&
       rescueClearAt(floor, point.x, point.y, radius);
   }
+  const fixtures = mission.fixtures ?? [];
+  if (!Array.isArray(fixtures) || fixtures.length > 256) throw Error('A mission can contain up to 256 fixtures.');
+  const fixtureIds = new Set();
+  for (const fixture of fixtures) {
+    if (!fixture || typeof fixture.id !== 'string' || !fixture.id || fixtureIds.has(fixture.id) ||
+        !['obstacle', 'door'].includes(fixture.type) || !traversable(fixture)) {
+      throw Error('Invalid obstacle or decorative door: ' + (fixture?.id ?? 'unknown'));
+    }
+    fixtureIds.add(fixture.id);
+    const floor = floors.get(fixture.floorId);
+    if (fixture.type === 'obstacle') {
+      const row = Math.floor(fixture.y);
+      const column = Math.floor(fixture.x);
+      floor.obstacleTiles ??= new Set();
+      floor.obstacleTiles.add(column + ':' + row);
+      floor.tiles[row] = floor.tiles[row].slice(0, column) + '1' + floor.tiles[row].slice(column + 1);
+    }
+  }
   if (!traversable(spawn, robot.radius) || !Number.isFinite(spawn.heading) ||
       !traversable(zone) || !Number.isFinite(zone.radius) || zone.radius <= 0) {
     throw Error('Invalid rescue spawn or delivery zone.');
@@ -791,9 +813,10 @@ function createTwoFloorMission(input, registry) {
     const floor = floors.get(pose.floorId);
     const cargo = carried();
     return {
-      world: { tiles: floor.tiles, home: zone.floorId === floor.id ? { x: zone.x, y: zone.y } : null },
+      world: { tiles: floor.tiles, obstacleTiles: floor.obstacleTiles, home: zone.floorId === floor.id ? { x: zone.x, y: zone.y } : null },
       definition: { title: mission.title, deliveryRadius: zone.radius },
       asset: cargo ? definitions.get(cargo.id).asset : definitions.values().next().value.asset,
+      doors: fixtures.filter(fixture => fixture.type === 'door' && fixture.floorId === floor.id),
       elevators: endpoints.filter(endpoint => endpoint.floorId === floor.id),
       sprites: custody.snapshot().filter(target => target.floorId === floor.id &&
         ['unlocated', 'located'].includes(target.custody))
@@ -822,7 +845,8 @@ function entitiesOf(mission) {
     { key: 'spawn', type: 'spawn', entity: mission.spawn },
     { key: 'zone', type: 'zone', entity: mission.zone },
     ...mission.targets.map(entity => ({ key: 'target:' + entity.id, type: 'target', entity })),
-    ...mission.endpoints.map(entity => ({ key: 'elevator:' + entity.id, type: 'elevator', entity }))
+    ...mission.endpoints.map(entity => ({ key: 'elevator:' + entity.id, type: 'elevator', entity })),
+    ...(mission.fixtures ?? []).map(entity => ({ key: 'fixture:' + entity.id, type: entity.type, entity }))
   ];
 }
 
@@ -926,7 +950,7 @@ function createMissionDraft(template) {
 
   function allocateId(prefix) {
     const ids = new Set([world.spawn, world.zone, ...world.floors, ...world.targets,
-      ...world.endpoints, ...world.objectives].map(entity => entity.id));
+      ...world.endpoints, ...(world.fixtures ?? []), ...world.objectives].map(entity => entity.id));
     let id;
     do id = prefix + '-' + nextId++;
     while (ids.has(id));
@@ -953,35 +977,63 @@ function createMissionDraft(template) {
     return tilePose(floorId, x, y);
   }
 
-  function place(kind, floorId, x, y, heading = 0) {
-    const pose = requireOpenTile(floorId, x, y);
-    if (kind === 'spawn' || kind === 'zone') {
-      return edit(next => Object.assign(next[kind], pose, kind === 'spawn' ? { heading } : {}));
+  function checkPlacement(kind, pose, excludedKey) {
+    const neighbors = entitiesOf(world).filter(({ key, entity }) => key !== excludedKey && sameTile(entity, pose));
+    if (neighbors.some(({ type }) => type === 'obstacle') || (kind === 'obstacle' && neighbors.length)) {
+      throw Error('Solid obstacles need an empty tile away from other entities.');
     }
-    if (kind === 'target') {
-      if (world.targets.some(target => sameTile(target, pose))) throw Error('This tile already has a target.');
-      const id = allocateId('target');
-      return edit(next => {
-        next.targets.push({ ...pose, id, units: 1, definitionRef: 'core/victim' });
-        // Keep the starter objective's all-target delivery rule as targets are added.
+    if (['target', 'elevator', 'door'].includes(kind) && neighbors.some(({ type }) => type === kind)) {
+      throw Error('This tile already has an entity of this type.');
+    }
+  }
+
+  function addReusable(kind, pose, original) {
+    checkPlacement(kind, pose);
+    if (kind !== 'target' && (world.fixtures?.length ?? 0) >= 256) throw Error('This editor supports up to 256 fixtures.');
+    const id = allocateId(kind);
+    edit(next => {
+      if (kind === 'target') {
+        const defaults = { units: 1, definitionRef: 'core/victim' };
+        next.targets.push({ ...defaults, ...original, ...pose, id });
         const objective = next.objectives.find(entry => entry.id === 'deliver-both');
-        if (objective?.autoInclude !== false && objective?.countState === 'delivered' && objective.zoneId === next.zone.id) {
+        if (objective?.autoInclude !== false && objective?.countState === 'delivered' &&
+            objective.zoneId === next.zone.id) {
           const requiresAll = objective.requiredCount === objective.targets.length;
           objective.targets.push(id);
           if (requiresAll) objective.requiredCount++;
         }
-      });
+      } else {
+        next.fixtures ??= [];
+        next.fixtures.push({ ...pose, id, type: kind });
+      }
+    });
+    return (kind === 'target' ? 'target:' : 'fixture:') + id;
+  }
+
+  function place(kind, floorId, x, y, heading = 0) {
+    const pose = requireOpenTile(floorId, x, y);
+    if (kind === 'spawn' || kind === 'zone') {
+      checkPlacement(kind, pose, kind);
+      return edit(next => Object.assign(next[kind], pose, kind === 'spawn' ? { heading } : {}));
     }
+    if (['target', 'obstacle', 'door'].includes(kind)) return addReusable(kind, pose);
     throw Error('Choose a supported placement tool.');
+  }
+
+  function duplicateEntity(key, floorId, x, y) {
+    const record = entitiesOf(world).find(entry => entry.key === key);
+    if (!record || !['target', 'obstacle', 'door'].includes(record.type)) {
+      throw Error('Only targets, obstacles, and decorative doors can be duplicated.');
+    }
+    return addReusable(record.type, requireOpenTile(floorId, x, y), record.entity);
   }
 
   function placePair(first, second, heading) {
     const source = requireOpenTile(first.floorId, first.x, first.y);
     const destination = requireOpenTile(second.floorId, second.x, second.y);
     if (source.floorId === destination.floorId) throw Error('Place the second elevator endpoint on another floor.');
-    if (world.endpoints.some(endpoint => [source, destination].some(point => sameTile(endpoint, point)))) {
-      throw Error('An elevator endpoint already occupies one of these tiles.');
-    }
+    checkPlacement('elevator', source);
+    checkPlacement('elevator', destination);
     const sourceId = allocateId('lift');
     const destinationId = allocateId('lift');
     const defaults = { bidirectional: true, capacity: 1, range: 0.9 };
@@ -993,6 +1045,8 @@ function createMissionDraft(template) {
 
   function remove(floorId, x, y) {
     const pose = tilePose(floorId, x, y);
+    const fixture = (world.fixtures ?? []).find(entry => sameTile(entry, pose));
+    if (fixture) return edit(next => { next.fixtures = next.fixtures.filter(entry => entry.id !== fixture.id); });
     const target = world.targets.find(entry => sameTile(entry, pose));
     if (target) {
       if (world.targets.length === 1) throw Error('Keep at least one rescue target in this preview.');
@@ -1008,7 +1062,7 @@ function createMissionDraft(template) {
     if (endpoint) return edit(next => {
       next.endpoints = next.endpoints.filter(entry => entry.id !== endpoint.id && entry.id !== endpoint.destinationId);
     });
-    throw Error('Choose a target or elevator endpoint to remove. Use the placement tools to move the start or delivery zone.');
+    throw Error('Choose a target, fixture, or elevator endpoint to remove. Use the placement tools to move the start or delivery zone.');
   }
 
   function assessResize(floorId, width, height) {
@@ -1045,8 +1099,9 @@ function createMissionDraft(template) {
   function setEntity(key, properties) {
     const record = entitiesOf(world).find(entry => entry.key === key);
     if (!record) throw Error('Choose an entity.');
-    const { x, y } = properties;
-    const pose = requireOpenTile(record.entity.floorId, x, y);
+    const { x, y, floorId = record.entity.floorId } = properties;
+    const pose = requireOpenTile(floorId, x, y);
+    checkPlacement(record.type, pose, key);
     const { angle, radius, appearance } = properties;
     const allowedHeadings = [0, Math.PI / 2, Math.PI, -Math.PI / 2];
     const updated = sameTile(record.entity, pose) ? {} : { ...pose };
@@ -1060,14 +1115,11 @@ function createMissionDraft(template) {
     }
     if (record.type === 'target') {
       if (!['core/person', 'core/marker'].includes(appearance)) throw Error('Choose a target appearance.');
-      if (world.targets.some(target => target.id !== record.entity.id && sameTile(target, pose))) {
-        throw Error('This tile already has a target.');
-      }
       updated.appearanceRef = appearance;
     }
     if (record.type === 'elevator' && world.endpoints.some(endpoint =>
-      endpoint.id !== record.entity.id && sameTile(endpoint, pose))) {
-      throw Error('An elevator endpoint already occupies this tile.');
+      endpoint.id === record.entity.destinationId && endpoint.floorId === floorId)) {
+      throw Error('Linked elevator endpoints must stay on different floors.');
     }
     return edit(next => Object.assign(entitiesOf(next).find(entry => entry.key === key).entity, updated));
   }
@@ -1143,7 +1195,7 @@ function createMissionDraft(template) {
 
   return Object.freeze({
     snapshot, dirty, paint, paintStroke, renameFloor, moveFloor, title, addFloor, assessResize, resizeFloor, place, placePair, remove,
-    setEntity, addObjective, setObjective, removeObjective, newDraft, exportDraft, replaceDraft,
+    setEntity, duplicateEntity, addObjective, setObjective, removeObjective, newDraft, exportDraft, replaceDraft,
     undo: () => moveHistory(undo, redo),
     redo: () => moveHistory(redo, undo),
     canUndo: () => Boolean(undo.length),
@@ -1406,16 +1458,18 @@ function setupMissionEditor({ template, validate, testPlay, exitTest }) {
   }
 
   function describeEntity({ key, type, entity }) {
-    const label = { spawn: 'Robot start', zone: 'Delivery zone', target: 'Target', elevator: 'Elevator' }[type];
+    const label = { spawn: 'Robot start', zone: 'Delivery zone', target: 'Target', elevator: 'Elevator', obstacle: 'Obstacle', door: 'Decorative door' }[type];
     return [key, entity.id && type !== 'zone' ? label + ' ' + entity.id : label];
   }
 
-  function syncInspector(mission, floor) {
+  function syncInspector(mission, floor, preferred) {
     const picker = $('inspect-entity');
     const records = entitiesOf(mission).filter(({ entity }) => entity.floorId === floor.id);
-    fillPicker(picker, records.map(describeEntity));
+    fillPicker(picker, records.map(describeEntity), preferred);
     const record = records.find(entry => entry.key === picker.value);
-    for (const id of ['inspect-x', 'inspect-y', 'apply-entity']) $(id).disabled = !record;
+    fillPicker($('inspect-floor'), mission.floors.map(entry => [entry.id, entry.label]), record?.entity.floorId);
+    $('duplicate-entity').hidden = !['target', 'obstacle', 'door'].includes(record?.type);
+    for (const id of ['inspect-x', 'inspect-y', 'inspect-floor', 'apply-entity']) $(id).disabled = !record;
     $('inspect-heading-field').hidden = !['spawn', 'elevator'].includes(record?.type);
     $('inspect-radius-field').hidden = !['zone', 'elevator'].includes(record?.type);
     $('inspect-art-field').hidden = record?.type !== 'target';
@@ -1475,7 +1529,7 @@ function setupMissionEditor({ template, validate, testPlay, exitTest }) {
     $('edit-title').value = mission.title;
     $('resize-width').value = floor.tiles[0].length;
     $('resize-height').value = floor.tiles.length;
-    syncInspector(mission, floor);
+    syncInspector(mission, floor, options.entity);
     syncObjective(mission, options.objective);
     $('edit-undo').disabled = !draft.canUndo();
     $('edit-redo').disabled = !draft.canRedo();
@@ -1487,7 +1541,12 @@ function setupMissionEditor({ template, validate, testPlay, exitTest }) {
       { ...mission.spawn, label: 'Start', symbol: 'S' },
       { ...mission.zone, label: 'Delivery zone', symbol: 'D' },
       ...mission.endpoints.map(endpoint => ({ ...endpoint, label: 'Elevator', symbol: 'E' })),
-      ...mission.targets.map(target => ({ ...target, label: 'Target ' + target.id, symbol: 'T' }))
+      ...mission.targets.map(target => ({ ...target, label: 'Target ' + target.id, symbol: 'T' })),
+      ...(mission.fixtures ?? []).map(fixture => ({
+        ...fixture,
+        label: fixture.type === 'obstacle' ? 'Solid obstacle' : 'Decorative door',
+        symbol: fixture.type === 'obstacle' ? 'X' : 'P'
+      }))
     ];
     const tiles = [];
     floor.tiles.forEach((row, y) => [...row].forEach((value, x) => {
@@ -1633,14 +1692,30 @@ function setupMissionEditor({ template, validate, testPlay, exitTest }) {
     const mission = draft.snapshot();
     syncInspector(mission, mission.floors.find(floor => floor.id === floorPicker.value));
   };
+  function inspectionLocation() {
+    return { floorId: $('inspect-floor').value,
+      x: Number($('inspect-x').value) - 1, y: Number($('inspect-y').value) - 1 };
+  }
+  function showEditedEntity(floorId, key) {
+    syncFloors(floorId);
+    draw({ entity: key });
+  }
   $('apply-entity').onclick = () => applyEdit(() => {
-    draft.setEntity($('inspect-entity').value, {
-      x: Number($('inspect-x').value) - 1, y: Number($('inspect-y').value) - 1,
+    const location = inspectionLocation();
+    const key = $('inspect-entity').value;
+    draft.setEntity(key, {
+      ...location,
       angle: Number($('inspect-heading').value), radius: Number($('inspect-radius').value),
       appearance: $('inspect-art').value
     });
-    draw();
+    showEditedEntity(location.floorId, key);
     status.textContent = 'Entity properties updated.';
+  });
+  $('duplicate-entity').onclick = () => applyEdit(() => {
+    const { floorId, x, y } = inspectionLocation();
+    const key = draft.duplicateEntity($('inspect-entity').value, floorId, x, y);
+    showEditedEntity(floorId, key);
+    status.textContent = 'Entity duplicated.';
   });
   $('edit-objective').onchange = () => syncObjective(draft.snapshot());
   $('add-objective').onclick = () => applyEdit(() => {
@@ -1751,9 +1826,9 @@ const [bodyColor, faceColor, trimColor] = asset.colors;
 const  horizon=H*.48,proj=W/(2*Math.tan(FOV/2));let g=ctx.createLinearGradient(0,0,0,horizon);g.addColorStop(0,'#19262b');g.addColorStop(1,'#465359');ctx.fillStyle=g;ctx.fillRect(0,0,W,horizon);g=ctx.createLinearGradient(0,horizon,0,H);g.addColorStop(0,'#41494a');g.addColorStop(1,'#222a2b');ctx.fillStyle=g;ctx.fillRect(0,horizon,W,H-horizon);
 // Floor projection: checker tiles and green deployment zone.
 for(let sy=Math.ceil(horizon)+2;sy<H;sy+=3){let dist=.5*proj/(sy-horizon);for(let sx=0;sx<W;sx+=4){let lateral=(sx-W/2)/proj*dist,wx=p.x+Math.cos(p.heading)*dist-Math.sin(p.heading)*lateral,wy=p.y+Math.sin(p.heading)*dist+Math.cos(p.heading)*lateral;if(elevators.some(elevator => Math.hypot(wx-elevator.x,wy-elevator.y)<elevator.range)){ctx.fillStyle='#7359ac';ctx.fillRect(sx,sy,4,3)}else if(HOME && Math.hypot(wx-HOME.x,wy-HOME.y)<definition.deliveryRadius){ctx.fillStyle=((Math.floor(wx*5)+Math.floor(wy*5))%2===0)?'#327d58':'#28694b';ctx.fillRect(sx,sy,4,3)}else if((Math.floor(wx)+Math.floor(wy))%2===0){ctx.fillStyle='rgba(190,210,204,.035)';ctx.fillRect(sx,sy,4,3)}}}
-for(let x=0;x<W;x+=2){let a=p.heading+Math.atan((x-W/2)/proj),r=castRay(world,p.x,p.y,a),d=Math.max(.04,r.d*Math.cos(a-p.heading)),h=proj/d,top=horizon-h*.5,shade=Math.max(.22,1/(1+d*.15))*(r.side?.75:1),stripe=(Math.floor(r.u*8)%8===0)?.82:1,base=(r.mx+r.my)%2===0?[119,132,130]:[145,150,138];ctx.fillStyle=`rgb(${base.map(v=>Math.floor(v*shade*stripe)).join(',')})`;ctx.fillRect(x,top,2,h);ctx.fillStyle=`rgba(18,26,28,${.45*shade})`;ctx.fillRect(x,top+h*.84,2,h*.035);depth[x]=depth[x+1]=d;}
+for(let x=0;x<W;x+=2){let a=p.heading+Math.atan((x-W/2)/proj),r=castRay(world,p.x,p.y,a),d=Math.max(.04,r.d*Math.cos(a-p.heading)),h=proj/d,top=horizon-h*.5,shade=Math.max(.22,1/(1+d*.15))*(r.side?.75:1),stripe=(Math.floor(r.u*8)%8===0)?.82:1,base=world.obstacleTiles?.has(r.mx+':'+r.my)?[151,99,54]:(r.mx+r.my)%2===0?[119,132,130]:[145,150,138];ctx.fillStyle=`rgb(${base.map(v=>Math.floor(v*shade*stripe)).join(',')})`;ctx.fillRect(x,top,2,h);ctx.fillStyle=`rgba(18,26,28,${.45*shade})`;ctx.fillRect(x,top+h*.84,2,h*.035);depth[x]=depth[x+1]=d;}
 // Project an open elevator frame onto its approach pad, with wall occlusion.
-function drawElevatorFrame(elevator) {
+function drawFrame(elevator, color) {
   if (!elevator) return;
   const dx = elevator.x - p.x;
   const dy = elevator.y - p.y;
@@ -1767,14 +1842,15 @@ function drawElevatorFrame(elevator) {
   const top = bottom - height;
   const left = center - width / 2;
   const thickness = Math.max(3, width * .08);
-  ctx.fillStyle = '#c5abff';
+  ctx.fillStyle = color;
   for (let x = Math.max(0, Math.floor(left)); x < Math.min(W, left + width); x++) {
     if (depth[x] < z) continue;
     const edge = x < left + thickness || x > left + width - thickness;
     ctx.fillRect(x, top, 1, edge ? height : thickness);
   }
 }
-for (const elevator of elevators) drawElevatorFrame(elevator);
+for (const elevator of elevators) drawFrame(elevator, '#c5abff');
+for (const door of scene.doors ?? []) drawFrame(door, '#cf9858');
 // Billboard target with per-column wall occlusion.
 const sprites = (scene.sprites ?? (p.carrying ? [] : [{ ...VICTIM, asset }])).slice();
 const forwardDepth = sprite => (sprite.x - p.x) * Math.cos(p.heading) + (sprite.y - p.y) * Math.sin(p.heading);
@@ -1784,7 +1860,7 @@ const [bodyColor, faceColor, trimColor] = sprite.asset.colors;
 let dx=sprite.x-p.x,dy=sprite.y-p.y,z=dx*Math.cos(p.heading)+dy*Math.sin(p.heading),l=-dx*Math.sin(p.heading)+dy*Math.cos(p.heading);if(z>.05){let cx=W/2+proj*l/z,sz=proj*.46/z,cy=horizon+proj*.25/z;for(let x=Math.max(0,Math.floor(cx-sz/2));x<Math.min(W,cx+sz/2);x++){if(depth[x]<z)continue;let u=(x-cx)/(sz/2);if(Math.abs(u)<.85){ctx.fillStyle=bodyColor;ctx.fillRect(x,cy-sz*.28,1,sz*.65)}if(Math.abs(u)<.55){let h=Math.sqrt(1-(u/.55)**2)*sz*.23;ctx.fillStyle=faceColor;ctx.fillRect(x,cy-sz*.44-h,1,h*2)}if(Math.abs(u)<.2){ctx.fillStyle=trimColor;ctx.fillRect(x,cy-sz*.05,1,sz*.15)}}}}
 // Robot nose, gripper and crosshair.
 ctx.fillStyle='#b69b42';ctx.beginPath();ctx.moveTo(W*.29,H);ctx.lineTo(W*.37,H*.9);ctx.lineTo(W*.63,H*.9);ctx.lineTo(W*.71,H);ctx.fill();ctx.strokeStyle='#a8b9bd';ctx.lineWidth=9;ctx.beginPath();ctx.moveTo(W*.36,H*.96);ctx.lineTo(W*.29,H*.84);ctx.lineTo(W*.32,H*.8);ctx.moveTo(W*.64,H*.96);ctx.lineTo(W*.71,H*.84);ctx.lineTo(W*.68,H*.8);ctx.stroke();if(p.carrying){ctx.fillStyle=bodyColor;ctx.fillRect(W*.44,H*.82,W*.12,H*.12);ctx.fillStyle=faceColor;ctx.beginPath();ctx.arc(W*.5,H*.82,18,0,Math.PI*2);ctx.fill()}ctx.strokeStyle=observation.recoveryAvailable?'#86ffbe':'#d2e0de88';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(W/2-10,horizon);ctx.lineTo(W/2+10,horizon);ctx.moveTo(W/2,horizon-10);ctx.lineTo(W/2,horizon+10);ctx.stroke();
-if(!mc.hidden){m.fillStyle='#111b1e';m.fillRect(0,0,160,160);const s=Math.min(150/LEVEL[0].length,138/LEVEL.length),ox=5,oy=11;LEVEL.forEach((row,y)=>[...row].forEach((v,x)=>{m.fillStyle=v==='1'?'#748380':'#26373a';m.fillRect(ox+x*s,oy+y*s,s-.6,s-.6)}));if(HOME){m.fillStyle='#62d197';m.fillRect(ox+(HOME.x-.65)*s,oy+(HOME.y-.65)*s,1.3*s,1.3*s);}
+if(!mc.hidden){m.fillStyle='#111b1e';m.fillRect(0,0,160,160);const s=Math.min(150/LEVEL[0].length,138/LEVEL.length),ox=5,oy=11;LEVEL.forEach((row,y)=>[...row].forEach((v,x)=>{m.fillStyle=world.obstacleTiles?.has(x+':'+y)?'#a6693a':v==='1'?'#748380':'#26373a';m.fillRect(ox+x*s,oy+y*s,s-.6,s-.6)}));if(HOME){m.fillStyle='#62d197';m.fillRect(ox+(HOME.x-.65)*s,oy+(HOME.y-.65)*s,1.3*s,1.3*s);}
 for(const elevator of elevators){m.fillStyle='#aa8af9';m.fillRect(ox+(elevator.x-.4)*s,oy+(elevator.y-.4)*s,.8*s,.8*s);}m.save();m.translate(ox+p.x*s,oy+p.y*s);m.rotate(p.heading);m.fillStyle='#f6d36b';m.beginPath();m.moveTo(7,0);m.lineTo(-5,-4);m.lineTo(-5,4);m.closePath();m.fill();m.restore()}
 let sec=Math.floor(p.elapsed);$('timer').textContent='TIME '+String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');$('cargo').textContent=observation.floorLabel ? observation.floorLabel + ' · Cargo ' + Number(p.carrying) + '/1 · Delivered ' + observation.delivered + '/' + observation.total : 'VICTIM '+(p.carrying?'1':'0')+'/1';$('status').textContent=notices[p.notice];$('hint').textContent=p.carrying?'Return to the green deployment zone.':observation.recoveryAvailable?'Target in reach — press Recover / E':'Search for the rescue target.';if(observation.floorLabel){
   const hint = observation.inTransit ? 'Elevator in transit' :
