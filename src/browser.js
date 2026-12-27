@@ -35,13 +35,46 @@ function applyDisplay() {
   else $('telemetry').append(hud);
 }
 
+const previewPalettes = {
+  ems: { accent: '#f1ac48', panel: '#304338', console: '#192822', edge: '#688071', background: 'diagonal' },
+  workshop: { accent: '#91dce8', panel: '#394b58', console: '#26313a', edge: '#8196a3', background: 'grid' },
+  night: { accent: '#bda4ff', panel: '#30274b', console: '#181529', edge: '#75649d', background: 'glow' }
+};
+function updateSkinPreview() {
+  const preview = document.querySelector?.('.skin-preview-console');
+  if (!preview) return;
+  const palette = previewPalettes[skinPicker.value] ?? previewPalettes.ems;
+  for (const key of ['accent', 'panel', 'console', 'edge']) {
+    preview.style.setProperty('--preview-' + key, key === 'accent' ? accentPicker.value : palette[key]);
+  }
+  preview.dataset.pattern = palette.background;
+}
+function applyRobotPresentation() {
+  const visual = simulation.cameraScene?.().robotPresentation ?? scene.robot?.presentation;
+  $('robot-presentation-info').hidden = !visual?.description;
+  $('robot-presentation-description').textContent = visual?.description ?? '';
+  if (!visual) return;
+  if (Object.hasOwn(skinAccents, visual.skin)) {
+    skinPicker.value = visual.skin;
+    applySkin();
+  }
+  for (const key of ['accent', 'panel', 'console', 'edge']) {
+    drivingConsole.style?.setProperty?.(key === 'edge' ? '--panel-edge' : '--' + (key === 'accent' ? 'panel-accent' : key), visual[key]);
+  }
+  document.body.dataset.robotBackground = visual.background;
+  $('active-robot').title = visual.description;
+}
+
 function applySkin() {
   clearControls();
   const skin = skinPicker.value;
+  document.body.dataset.robotBackground = '';
+  for (const key of ['--panel-accent', '--panel', '--console', '--panel-edge']) drivingConsole.style?.removeProperty?.(key);
   document.body.dataset.skin = skin;
   savePreference(skinStorageKey, skin);
   accentPicker.value = customAccents.get(skin) ?? skinAccents[skin];
   document.body.style.setProperty('--panel-accent', accentPicker.value);
+  updateSkinPreview();
 }
 
 const keys = new Set();
@@ -65,7 +98,7 @@ let sharedMission;
 let selectedMission;
 let playView = 'mission-selection';
 const viewNavigation = {
-  'mission-selection': 'nav-play', briefing: 'nav-play', 'play-screen': 'nav-play',
+  'mission-selection': 'nav-play', 'open-package': 'nav-play', briefing: 'nav-play', 'play-screen': 'nav-play',
   editor: 'create-mission', settings: 'nav-settings', about: 'nav-about'
 };
 
@@ -76,7 +109,7 @@ function showView(view, focusId) {
     if (id === viewNavigation[view]) $(id).setAttribute('aria-current', 'page');
     else $(id).removeAttribute('aria-current');
   }
-  $('package-status').hidden = view !== 'mission-selection' && view !== 'briefing';
+  $('package-status').hidden = !['mission-selection', 'open-package', 'briefing'].includes(view);
   if (focusId) $(focusId).focus();
 }
 
@@ -217,8 +250,13 @@ function showMissionSelection() {
 }
 
 renderCards();
+$('open-package-card').onclick = () => {
+  playView = 'open-package';
+  showView(playView, 'open-package-heading');
+};
+$('open-package-back').onclick = showMissionSelection;
 $('nav-play').onclick = () => showView(playView, {
-  'mission-selection': 'play-heading', briefing: 'briefing-title', 'play-screen': 'operator-panel'
+  'mission-selection': 'play-heading', 'open-package': 'open-package-heading', briefing: 'briefing-title', 'play-screen': 'operator-panel'
 }[playView]);
 $('nav-settings').onclick = () => showView('settings', 'settings-heading');
 $('nav-about').onclick = () => showView('about', 'about-heading');
@@ -238,6 +276,8 @@ $('briefing-start').onclick = async () => {
 };
 
 function describeControls(explicitDelivery, hasElevators = explicitDelivery, hasTargets = true) {
+  $('guide-recover').hidden = !hasTargets;
+  $('guide-elevator').hidden = !hasElevators;
   $('lift').hidden = !hasElevators;
   $('map-key').textContent = planLegend(hasElevators ? ['zone', 'elevator'] : ['zone']);
   $('grab').hidden = !hasTargets;
@@ -345,6 +385,7 @@ for (const button of document.querySelectorAll('[data-key]')) {
 function startMission() {
   clearControls();
   simulation.start();
+  applyRobotPresentation();
   $('overlay').hidden = true;
   drivingConsole.focus({ preventScroll: true });
 }
@@ -409,7 +450,7 @@ function frame(now) {
       recover = false;
       accumulator -= fixedDt;
     }
-    render({ ...(simulation.cameraScene?.() ?? scene), artworkImages: activeArtwork },
+    render({ ...(simulation.cameraScene?.() ?? scene), robotPresentation: simulation.cameraScene?.().robotPresentation ?? scene.robot?.presentation, artworkImages: activeArtwork },
       simulation.snapshot(), simulation.observe());
   }
   previousTime = now;
@@ -481,7 +522,7 @@ missionPackagePicker.onchange = async () => {
     const check = createTwoFloorMission(mission, registry);
     const { images, failures } = await decodeSessionArtwork(check);
     const bundled = dependencies.map(({ id, version }) => id + ' ' + version).join(', ');
-    if ($('mission-selection').hidden) return;
+    if ($('open-package').hidden) return;
     const credits = $('package-credits');
     credits.replaceChildren();
     for (const record of [...check.artwork().values(), ...check.libraryArtwork().values()]) {
@@ -500,3 +541,4 @@ missionPackagePicker.onchange = async () => {
     openingPackage = false;
   }
 };
+
