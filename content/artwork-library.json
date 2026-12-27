@@ -16,12 +16,22 @@
     {
       "id": "warehouse",
       "title": "Warehouse",
-      "description": "Industrial storage, steel panels and safety markings."
+      "description": "Industrial storage, steel panels and safety markings.",
+      "wallVariants": [
+        "warehouse/wall",
+        "warehouse/wall-2",
+        "warehouse/wall-3"
+      ]
     },
     {
       "id": "garage",
       "title": "Garage",
-      "description": "Workshop panels, cabinets and equipment."
+      "description": "Workshop panels, cabinets and equipment.",
+      "wallVariants": [
+        "garage/wall",
+        "garage/wall-2",
+        "garage/wall-3"
+      ]
     }
   ],
   "assets": [
@@ -596,6 +606,58 @@
       "license": "Preview artwork; publication license pending ChiBots review",
       "provenance": "Original procedural illustration. Original themed design; illustrative and invented for playability.",
       "data": "iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAYAAADDPmHLAAAFK0lEQVR4nO3W2W9WVRQFcP4kn53p8HUeiANKW+jc0nkAKRRITEyMaLVUqBUQQUHBaIwao6igIqgooqKoKCqK+m9cz40vpnTtfHfnJGc3e63k97i/Zp27HrpmDcMwDMMwDMMwDMMwDMMwDMMwDMMwDMMwDMMwDMMwDMMwDMMwDMMwDMMwDMMwDMP8l/l3TmdUXOrvFi1zb53KqLjU3y1a9rz+dkbFpf5u0fLoq29kVFzq7xYtj5x4LaPiUn+3aHn42MmMikv93aJl95HjGRWX+rtFy+yhoxkVl/q7RcvM0uGMikv93aJl6/4DGRWX+rtFy9TexYyKS/3domV8biEr1z+vrIOK/E5KsTqk/m7RckupKfu/1und0N8n10HSnSXaDsvfKfV3i5abB7ALkh8P31mi7eBmAC1Tu6C/TrRC0p0l2g6OBrATuhEeCZHuLNF28DOAyZ3QjZdbIenOEm0HNwNonpyF/gyPhEh3lmg7+BnAxCz0x0stkHRnibaDowHsgK6HR0KkO0u0HdwMoGl8B3T9eAsk3Vmi7eBoANuh38MjIdKdJdoOfgYwth367VgzJN1Zou3gZgCNYzOQ9HjSnSXaDn4GMDoD/fpiMyTdWaLt4GgA26Br4ZEQ6c4SbQc3A2gY2QZde6EJQjcH33w3iZgdco4G8BD0S3gkBN2kG0C8Djk/AxjeCv18tAlCN8kGELFDzs0A6kNZ5Gp4JATdpBpAzA71vgawBbp6pBFCN8s/zPK/F8vNA4jXIednAENboJ/CIyHoJtkAInbIuRlA3dA09OPzjRC6STWAmB1yfgaweRoSHw/cpPofIGaHnKMBTEE/HG6A0E26AcTrkHMzgNrBKehKeCQE3aQaQMwOOUcDmISuPNcAoZt0A4jXIednAAOT0PfhkRB0k2wAETvk3AygZmAC+u5QPYRuUg0gZoecnwH0T0CXwyMh6CbZACJ2yDkawDh0+WA9hG7SDSBeh5ybAZT6xqFvwyMh6CbVAGJ2yDkawBj0zYE6SLqzRNvBzwB6xyDx8YQ7S7Qd3AyguncU+vrZOki6s0Tbwc8AekahS0t1kHRnibaDowGMQJeWaiHpzhJtBzcDqOoegb56phaS7izRdnA0gGHoYngkRLqzRNvBzwC6hqGLi7WQdGeJtoObAVR2DUFfLtZA0p0l2g5+BtC5Gfpifw0k3Vmi7cABBBfCIyGpP2y5tB3cDKCicxC6sK8Gku4s0XbwM4BNg9Dn+0qQdGeJtoOjAQxAnz1dgqQ7S7Qd3Axg7cYBSHo86c4SbQdHA+iHPl0oQdKdJdoOfgbQ0Q+dX6iGpDtLtB3cDODujj7o/N5qSLqzRNvBzwDa+6Bz4ZEQ6c4SbQdHA+iFPpmvhqQ7S7Qd3AzgrrZe6Ox8FSTdWaLt4GgAPdDZp6og6c4SbQc/A9jQA30cHgmR7izRdnAzgDs3dEMfPVkFSXeWaDv4GcCD3ZD4eMKdJdoOjgbQBX04VwlJd5ZoO7gZwB0PdEFnwiMh0p0l2g6OBtAJnXmiEpLuLNF28DOA9Z3Q6fBIiHRnibaDmwHcvn4T9MHjFZB0Z4m2g58B3L8Rej88EiLdWaLtwAHkj7enAkr9YcsegLKDmwHcdl8H9F54JES6s0TbgQMITj22Fkr9Ycul7eBoAO2Q/Hj4zhJtBzcDuPXedlqBowG00Qr8DOCeNlqBmwFQeVJ/t2hJ/ZCrVervFi2pH3K1Sv3doiX1Q65Wqb8bwzAMwzAMwzAMwzAMwzAMwzAMs8rzL8T2IdubgsvbAAAAAElFTkSuQmCC"
+    },
+    {
+      "id": "warehouse/wall-2",
+      "library": "warehouse",
+      "usage": "wall",
+      "title": "Wall variation 2",
+      "width": 128,
+      "height": 128,
+      "mime": "image/png",
+      "creator": "ChiBots project preview",
+      "license": "Preview artwork; publication license pending ChiBots review",
+      "provenance": "Original procedural industrial illustration.",
+      "data": "iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAYAAADDPmHLAAAFnElEQVR4nO3dyW4bRxDGcT5TgLxBDjll353FoqxdIinuixZKlBeJsiVbsuwkPuaQB0geKc/hzAQwSUTVM1VUzdTQ9R1+hwzQ7GbXH3QGCeDShx99/Bb8KlkfABAAFCGA5cEQHCED+OPvv8ABBOAcGUC5f2h+MMhHPGsE4FgwAPADATh3O4DeAThyK4Cl6CH4gQCcQwDO3Q6guw+OzB2A9X+8gGQIwLm5A7gfPeSw/oKQTDrHaQCdPRbrLwgpAQjniADeMyYBjG7egAEE4JxqAL90BizUpscvfwcD1Cykc5wG0B6wIIDiIAMQzlElgKPr38z/5ceb0J0jACcyCKDPQh7m6lfz/83Jm/jO6QBkc5wE8HOrz0JtOkQAuRsGApDOUSmA12CgOAG8eA0GlAPosVCbHkaHgfzRAcjmOA2g2WMhA3j+CgyQAQjnOAngp+ghB7XpQXQYyB81C+kcdQK4vMn8vRd4d36HALosCKAYwgHI5jgNoNFloTbdv3xp/l7sTXznZADCOeoEcIEAcg/golABXIMB1QB+bHRYqE33nl2DAWoW0jkqBXAFBnQDqHdYqE0HT6/AABmAcI4IYIEpB9BmoQN4kfl7L/DuXDrHSQD3oocc1Kb9cwSQt9CdS+c4DWC3zUIf5rn5e7E38Z2TAQjnqBPAGAHkHsBYPYAWC7Vpb3wJBugAZHPUCeDsEgyoBvBDrcVCbdo9uwAD1Cykc0QAC0w5gCYLGcDpBRigA5DNUSWAzumzzN97gXfn8wdQbbKQh3mCAHIPIHDn0jkqBfDU/L3Ym/jOVQP4vtpgoTZtP0YAeYvvnJqFdI5KAZyDgcIE0Hp0DgZ0A6g0WOgAxmCADEA4RwSwwFQD+K5SZ6E2bT4cgwFqFtI5KgVwlvl7L/DufP4Aduos5GFOEEDuAQTuXDpHlQAaJ6fm78XexHeuHMAuCxnACAHkHsAoFIBsjpMAvo0eclCb1kdPwAA1C+kcpwFs77IggOIgAxDOUSeA48dgQDmAGgu16W50GMgfHYBsjjoBHD0CA6oBfLNVYwkFcNf3WpAJ3bl0jioB1IYIIG+hO79DAFUW+jAPzd+LvYnvnA5ANkeVAKoIIHdV9QA2qyxkAIcnYIAMQDhHBLDAVAP4erPCQm1aORiBAWoW0jkigAVWnAD2j8GAbgAbFRZq053AYSA7oTuXznEmgB0WBFAM4QBkc5wE8FX0kIPadHvvyPy92Jv4zqlZSOeIABaUfgDrOyxkAIMhGCADEM5xJoBtFmrTregwkD86ANkcdQLoH4IB1QC+jB5yIIDioGYhneM0gLVtFmrTzf4BGCADEM5xJoAtFjKAHn0YyE7ozqVzVAlgAwHkLnTnNgF0983fi72J71w1gC9Wt1gQQDGEApDOcSaATRZq0/XOHhigA5DNEQEssAIFMAADhQlgrT0AA7oBrGyw0AH0wQAZgHCOkwA+jx5yUJuutujDQHZCdy6do1IAPdUvB5wA6Du3CaDZM38v9ia+c90AHqyzUJuuIIDcrYQCEM5RKYAuGFAN4LPoIQcZQKMLBqhZSOeoEsCDRgcM6AawvMZCBlDvgAEyAOEcVQJYrrfBQHECCPydwpCd0J3PHcCn0UMO+jD0XygJWQZA37l0jtMAyqss1Kbl6DDW78XelEMBCOeYGsA/f36Q6L8AauEA0tanfVGsT7//pADS1pfefUhSLWkfUq41E2F9tuvTfgFSA4il/WSkHWKp2kyE9dmun/eXvDT7D3ePoJEI67NdP88veen/Dz5ZWkmUdoj7lUYirM92vXR+twJI+5C4svQvUU+E9dmul0RABpD0Ie/+rEk7RNp7LNZnu54bQTCA0Ics0iV4X8/5JS+Nbt68Bb8QgHMIwLlS2p8z8H5DAM4hAOcQgHMIwDkE4BwCcA4BOIcAnPsXtCbvEMvAde0AAAAASUVORK5CYII="
+    },
+    {
+      "id": "warehouse/wall-3",
+      "library": "warehouse",
+      "usage": "wall",
+      "title": "Wall variation 3",
+      "width": 128,
+      "height": 128,
+      "mime": "image/png",
+      "creator": "ChiBots project preview",
+      "license": "Preview artwork; publication license pending ChiBots review",
+      "provenance": "Original procedural industrial illustration.",
+      "data": "iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAYAAADDPmHLAAAEo0lEQVR4nO2dSW4UQRBF+0xI3IAFK0YxzzPY4PY8MkncgRVLFhwAjsQ5oI2UoVBGOSuduDoz4//FW7jCYeUrP7kLIbdn5y9c/ENwmdU+AGEApIUAnh19JkAMBvD9108CAAMAZzCAp4efqh+MLIfj7zUDAObEAALHH3/5+u0f8cwL6I4MANzRBnDwUTCLauYFdEcTwJPFxUC8qGdeQHfMCuD4gcH7zUF1TAYQPzXWFpkCdEcbwP4HYeifDnruAXTHUwVQW2QZN6f2eZbtmAzAvHY0IHPWoDuaAB4vLgbip0c98wK6ow1g771gFtXMC+iODADckQGAOzIAcEcTwKO9IyFe1DMvoDvaAHaPBLOoZmOEr1eT3HOWOvZCypEBMIBpAwj7y4QB/FcAh4JdPMymjQDyzlnq2AspRxPAw51DIV7UszFaCCD3nKWOvZByZAAMYLkB/P5x7sxhAGcawIFgFw+yaSOAvHOWOvZCytEGsH0gmEU1G6OJADLPWerYCylHE8CDxcVAvKhnY7TwDJB7zlLHXkg5MgAGEAewL9jF/WzaCCDvnKWOvZBytAFs7QtmUc3GOCmAcL2EUweQec5Sx15IOTIABrDcAJb6EsAATh/A/a09IV7UszFaCCD3nKWOvZByZAAMIApgc08wi2o2RhMBZJ6z1LEXUo4MgAHEAewKdnE3mzYCyDtnqWMvpBxNAPcWFwPxop6N0UIAuecsdeyFlKMNYGNXMItqNkYTAWSes9SxF1KOkwdQEwZQFMCOYBd3sqn9zc897/849kLKcbIAegHd0QRwd31HiBf1zAvojgwA3HEggG3BLm67A92RAYA72gDm24JZVDMvoDtmBRDeXKi2yJQ3B9XRBHBnviXEby+mZ15AdzxVAB5vELojfwKAO9oA1raE+LVDz7yA7pgVQHh6rC0y5c1BdTQB3F7bFOJFPfMCuiMDAHe0AbzbFMyimnkB3ZEBgDsOBLAh2MUNd6A7mgBuLS4G4kU98wK6ow3g7YZgFtXMC+iODADccSCAdcEurrsD3ZEBgDuaAG6urgvxop55Ad2RAYA7DgQwF+zi3B3ojgwA3NEGsDIXzKKaeQHdkQGAO5oAbqysCfGinnkB3ZEBgDtKAGPvyB0+8SS43/c+AwDfn7VwCO7X25+1cAju19tnAOD7sxYOwf16+7MWDsH9evsMAHzfBNCjBPfL9wcD6E2C++X7DAB8/8QAepLgfvm+BHD91apw/LH+TwQ98wK6o/kJcO3lqhAv6pkX0B0HAlgR7OKKO9AdGQC4IwMAd2QA4I42gBdvBLOoZl5AdzQBXF1cDMSLeuYFdEcGAO7IAMAdbQDPXwtmUc28gO7IAMAdTQBXFhcD8aKeeQHdkQGAO9oAnr0SzKKaeQHdMSuA8DbjtUWmvDmojskA4j80UFtkCtAdTQCXFxcDQ39qRM89gO5oA3j6UjBLauYFdMdkAPFrR22RKUB3zAogPD3WFpny5qA6MgBwRwYA7mgCuPTkhRAv6pkX0B0ZALgjAwB3ZADgjhJA+ASCCQMAhwGAk/z1cOIfBgAOAwCHAYDDAMBhAOAwAHAYADgMAJy/KqPMDYeGW/cAAAAASUVORK5CYII="
+    },
+    {
+      "id": "garage/wall-2",
+      "library": "garage",
+      "usage": "wall",
+      "title": "Wall variation 2",
+      "width": 128,
+      "height": 128,
+      "mime": "image/png",
+      "creator": "ChiBots project preview",
+      "license": "Preview artwork; publication license pending ChiBots review",
+      "provenance": "Original procedural industrial illustration.",
+      "data": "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"
+    },
+    {
+      "id": "garage/wall-3",
+      "library": "garage",
+      "usage": "wall",
+      "title": "Wall variation 3",
+      "width": 128,
+      "height": 128,
+      "mime": "image/png",
+      "creator": "ChiBots project preview",
+      "license": "Preview artwork; publication license pending ChiBots review",
+      "provenance": "Original procedural industrial illustration.",
+      "data": "iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAYAAADDPmHLAAAFHUlEQVR4nO2d24oVRxSG+3XyDBISczBHY66jcz7uOTuaqOOVIRdBhCBCCARhwFyEISD4ML7OTt/sqlrVXdTWrr9qyfovvpuid+9vjR/u3t012n308bU5sUvXWoAwAKIhgB8f3yOGGA3g+dUlMQADMM54ABfnzcVIpQD6P+tBALcYgBlupQIgdoAE8Pa/G4LWQ5ZG43zv6zQIoASxTOvvuKXRON9Up+6fN6/npYhlSp5bAxrnm+rUvbz6d16KWKbkuTWgcb6pTt2fry7npYhlSp5bAxrnm+rU/fH3X/NSxDIlz60BjfNNdep+f/F8XopYpuS5NaBxvqlO3ZNnT+eliGVKnlsDGueb6tRd/PbrvBSxTMlza0DjfFOdeB/gA59v8n0ATTLa0ThfsQBuPjidTCxT4pya0Djf+zpBAiAfDgzAOMMAfjklhhgJ4IQYggEYZxDA9/1iSOuvNzH0w/j5AH4+EbQWHgxAP4hfEMCxYLGu5RcY6IfxYwDG/fIBXJw3hX5YPx/A/WPBYr31rlf6Yf0YgHE/F8B3948EboBH502hH9ZviQDuNoV+WD8fwL0jgboB6AfxywbwQ3+SltAP65cP4OFZU+iH9QsCOBToG4B+CD8XwLf9YkhqgMU6itT70Q/j5wM4PxS4Ez44E8AHSLwf/TB+2QDirUTof70itXWJfhi/IIADQWqAVnvX6IfxywegZO8a/TB+PoC7BwI/wPhWIhSp96Mfxo8BGPdzAXzTL4Ys1uOtROiLmNTWJfph/IIAZoLUALWhH9bPB3A2E/gBjptCP6zfOweA/gyb+gOmX+kAEjtJYAMk3o9+GL8ggH3BYj3eSIC+iEltXKAfxs8F8PXpviA1QG3oh/XLBxA9R64N/bB+7xwA+jNs6g+YfsUDGN9IgBtg/P3oh/ELAtgTLNbjx4joi5jUY0v6Yfx8ACd7gtQAtaEf1m+JAA6aQj+snwvgq34xxA2QeIqEIvV+9MP4BQHsCvQNQD+Enw/geFewWI8fI6IvYlKPLemH8VsigFlT6If1ywcQPUSoDf2wfgzAuJ8L4MbRjsAPsN8U+mH9sgHEtxBrQz+sHwMw7scAjPv5AA63BW6A6BZibeiH9WMAxv2yAcT3kGtDP6yfC+DLfjEk9f2xNvTD+vkADrYF6gagH8QvCGBLoG8A+iH8lghgB0b8f9mPHUM/rF82gPj7Y0niAcaOoR/WjwEY93MBfDHbFGgbgH4Yv3wA0ffHkgwGGDmGflg/BmDcLxtAfAOhJPEAY8fQD+vnA9jfFKQuHkoyGGDkGPph/YIANgT6BqAfwo8BGPdzAXzeL4a4AWZbMAYDjBxDP6yfD2BvQ5C6eChJPMDYMfTD+gUBrAv0DUA/hF/TAJaBfli/fADRxUNt6If18wHsrgvUDUA/iF82gPjqsTb0w/q5AD7bXROkrh5rQz+s3xIBrDeFflg/BmDczwewsyZIfXbUhn5Yv2wAcTm1oR/WLwhgVaBvAPoh/FwA1/vFkFQ5taEf1s8HsL0qUDcA/SB+SwSw2hT6Yf2CAFYEqb86akM/rF8+gKic2tAP6+cD2FoRpF5YG/ph/RiAcT8XwKf9YkjqhbWhH9YvCOCOIPXC2tAP6+cD2LwjSL2wNvTD+mUD0AL9MH4MwLhfEMBtYohBAJ/0i8QOwwA2bhNDMADjMADjjATwEzGECyD+BUNiCwZgHAZgnC5154jYgAEYhwEYhwEYhwEYhwEYhwEYhwEYhwEY53/RUVauhUPEJgAAAABJRU5ErkJggg=="
     }
   ]
 }
