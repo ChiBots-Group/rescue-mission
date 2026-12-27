@@ -14,6 +14,27 @@ function validateRobotProfile(robot, customOnly = false) {
       !Number.isFinite(robot.gripperReach) || robot.gripperReach < 0 || robot.gripperReach > 3) {
     throw Error('Robot values are outside the supported ranges.');
   }
+  const visual = robot.presentation;
+  if (visual !== undefined) {
+    if (!visual || !['ems', 'workshop', 'night'].includes(visual.skin) ||
+        !['diagonal', 'grid', 'glow', 'plain'].includes(visual.background) ||
+        !['claw', 'none'].includes(visual.gripperStyle) ||
+        typeof visual.description !== 'string' || visual.description.length > 160 ||
+        !['accent', 'panel', 'console', 'edge'].every(key => /^#[0-9a-f]{6}$/i.test(visual[key] ?? ''))) {
+      throw Error('Invalid robot presentation.');
+    }
+    for (const key of ['open', 'closed']) {
+      const image = visual.gripperImages?.[key];
+      if (!image) continue;
+      const bytes = (typeof module === 'object' ? require('./mission-artwork.js').artworkFromBase64 : artworkFromBase64)(image.data);
+      const inspect = typeof module === 'object' ? require('./mission-artwork.js').inspectArtwork : inspectArtwork;
+      const header = inspect(bytes);
+      if (bytes.length > 262144 || header.width > 512 || header.height > 512 ||
+          image.mime !== header.mime || image.width !== header.width || image.height !== header.height) {
+        throw Error('Gripper images must be valid PNG or WebP under 256 KB and 512 pixels per side.');
+      }
+    }
+  }
   return robot;
 }
 
@@ -46,7 +67,7 @@ function writeRobotZip(robot) {
 function readRobotZip(bytes) {
   const files = robotZip.readMissionZip(bytes);
   const json = files.get('robot.json');
-  if (files.size !== 1 || !json || json.length > 65536) throw Error('Invalid robot ZIP.');
+  if (files.size !== 1 || !json || json.length > 1048576) throw Error('Invalid robot ZIP.');
   return readRobotTransfer(JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(json)));
 }
 
