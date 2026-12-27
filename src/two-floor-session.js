@@ -9,10 +9,11 @@ const rescueLibrary = typeof module === 'object' ? require('./artwork-library.js
 const rescueObjectives = typeof module === 'object' ? require('./rescue-events.js') : { validateObjectives, resolveObjectives };
 
 function resolveMissionRobots(mission, registry) {
+  const profiles = (typeof module === 'object' ? require('./robot-library.js').missionRobotProfiles : missionRobotProfiles)(mission);
   const allowed = mission.allowedRobotRefs ?? [mission.robotRef];
   if (!Array.isArray(allowed) || !allowed.length || new Set(allowed).size !== allowed.length ||
       !allowed.includes(mission.robotRef)) throw Error('The default robot must be among the allowed robots.');
-  return allowed.map(id => registry.get(id, 'robot'));
+  return allowed.map(id => profiles.get(id) ?? registry.get(id, 'robot'));
 }
 
 function resolveMissionRules(mission) {
@@ -89,6 +90,27 @@ function createTwoFloorMission(input, registry, selectedRobotRef = input.robotRe
     if (!traversable(spawn, allowed.radius)) throw Error('Robot spawn is blocked for ' + (allowed.title ?? allowed.id) + '.');
   }
   const portal = definePortals(floors, endpoints, Math.max(...allowedRobots.map(entry => entry.radius)));
+  // Place architectural features on the nearest fixed wall face. The floor
+  // endpoint remains the interaction location for lifts.
+  function wallSurface(floor, point) {
+    const x = Math.floor(point.x), y = Math.floor(point.y);
+    const directions = [[1, 0, 'west'], [0, 1, 'north'], [-1, 0, 'east'], [0, -1, 'south']];
+    const limit = Math.max(floor.renderTiles.length, floor.renderTiles[0].length);
+    for (let distance = 1; distance <= limit; distance++) {
+      for (const [dx, dy, face] of directions) {
+        const xx = x + dx * distance, yy = y + dy * distance;
+        if (floor.renderTiles[yy]?.[xx] === '1') return xx + ':' + yy + ':' + face;
+      }
+    }
+    return null;
+  }
+  for (const floor of floors.values()) floor.wallSurfaces = new Map();
+  for (const feature of [...endpoints, ...fixtures.filter(item => ['door', 'window'].includes(item.type))]) {
+    const floor = floors.get(feature.floorId);
+    if (!floor) continue;
+    const key = wallSurface(floor, feature);
+    if (key && !floor.wallSurfaces.has(key)) floor.wallSurfaces.set(key, feature);
+  }
   const artwork = rescueArt(mission);
   const libraryArtwork = rescueLibrary(mission);
   const definitions = new Map();
@@ -293,7 +315,7 @@ function createTwoFloorMission(input, registry, selectedRobotRef = input.robotRe
     const floor = floors.get(pose.floorId);
     const cargo = carried();
     return {
-      world: { tiles: floor.tiles, renderTiles: floor.renderTiles, obstacleTiles: floor.obstacleTiles, obstacleArt: floor.obstacleArt, home: zone.floorId === floor.id ? { x: zone.x, y: zone.y } : null },
+      world: { tiles: floor.tiles, renderTiles: floor.renderTiles, obstacleTiles: floor.obstacleTiles, obstacleArt: floor.obstacleArt, wallSurfaces: floor.wallSurfaces, home: zone.floorId === floor.id ? { x: zone.x, y: zone.y } : null },
       definition: { title: mission.title, deliveryRadius: zone.radius },
       wallArtRef: floor.wallArtRef,
       wallArtVariants: floor.wallArtVariants,
@@ -301,7 +323,7 @@ function createTwoFloorMission(input, registry, selectedRobotRef = input.robotRe
       zoneArtRef: zone.artworkRef,
       robotArtRef: mission.robotArtRef,
       asset: cargo ? definitions.get(cargo.id).asset : defaultAsset,
-      doors: fixtures.filter(fixture => ['door', 'window'].includes(fixture.type) && fixture.floorId === floor.id),
+      doors: [],
       elevators: endpoints.filter(endpoint => endpoint.floorId === floor.id),
       sprites: custody.snapshot().filter(target => target.floorId === floor.id &&
         ['unlocated', 'located'].includes(target.custody))
